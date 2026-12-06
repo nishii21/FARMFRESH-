@@ -116,5 +116,23 @@ showCart();
 }
 showProducts();
 </script>
+
+<script>
+var configuration = {
+  widgetId:"366c6665326d303435363634",
+  tokenAuth:"597019TraHAuzHJLwl6b1505cdP1",
+  success: (data) => {
+    console.log("OTP verified", data);
+  },
+  failure: (error) => {
+    console.log("OTP error", error);
+  }
+};
+</script>
+
+<script src="https://verify.msg91.com/otp-provider.js"
+  onload="initSendOTP(configuration)">
+</script>
+
 </body>
 </html>
