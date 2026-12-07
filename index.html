@@ -123,6 +123,7 @@ var configuration = {
   tokenAuth:"597019TraHAuzHJLwl6b1505cdP1",
   success: (data) => {
 console.log("OTP verified", data.type);
+console.log("OTP response data:", data);
   },
   failure: (error) => {
     console.log("OTP error", error);
