@@ -4,21 +4,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FarmFresh | Fresh From Farmers</title>
+<title>FarmFresh</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f7faf5;color:#243b2b}
+body.login-active{overflow:hidden}
 header{background:#176b3a;color:white;padding:20px;text-align:center}
 header h1{margin:0;font-size:30px}
-header p{margin:7px 0 0}
-nav{background:#fff;padding:13px;text-align:center;position:sticky;top:0;box-shadow:0 2px 5px #ddd}
+nav{background:white;padding:13px;text-align:center;position:sticky;top:0}
 nav a{color:#176b3a;text-decoration:none;margin:0 10px;font-weight:bold}
 .hero{padding:45px 20px;text-align:center;background:#e0f2df}
-.hero h2{font-size:30px;color:#176b3a}
-.hero p{font-size:17px}
-button{background:#198447;color:white;border:0;padding:11px 17px;border-radius:7px;font-weight:bold;cursor:pointer}
+.hero h2{color:#176b3a}
+button{background:#198447;color:white;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer}
 .search{display:block;width:90%;max-width:450px;margin:20px auto;padding:13px;border:1px solid #bbb;border-radius:8px;font-size:16px}
-h2.section{text-align:center;color:#176b3a}
+.section{text-align:center;color:#176b3a}
 .categories,.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px;padding:15px;max-width:1000px;margin:auto}
 .category,.product{background:white;border-radius:12px;padding:17px;text-align:center;box-shadow:0 2px 9px #ddd}
 .category{font-size:18px}
@@ -27,114 +27,360 @@ h2.section{text-align:center;color:#176b3a}
 .price{color:#168044;font-weight:bold;font-size:19px}
 .cart{background:#e4f2e4;padding:20px;margin:20px auto;max-width:700px;border-radius:10px}
 footer{background:#176b3a;color:white;text-align:center;padding:22px;margin-top:30px}
+
+/* LOGIN SCREENS */
+#loginScreen{
+ position:fixed;inset:0;z-index:99999;
+ background:#f7faf5;display:flex;
+ flex-direction:column;justify-content:center;
+ align-items:center;padding:25px;
+ text-align:center;overflow-y:auto;
+}
+#loginScreen input{
+ width:100%;max-width:320px;padding:14px;
+ margin:9px;border:1px solid #aaa;
+ border-radius:8px;font-size:16px;
+}
+#loginScreen button{width:100%;max-width:320px;margin:9px}
+#loginMessage{color:#176b3a;font-weight:bold;max-width:320px}
+#otpSection,#detailsSection{display:none}
 </style>
 </head>
-<body>
+
+<body class="login-active">
+
+<!-- LOGIN -->
+<div id="loginScreen">
+ <h1>🌿 FarmFresh</h1>
+ <h2 id="loginTitle">Welcome!</h2>
+ <p id="loginDescription">Login with your mobile number</p>
+
+ <div id="phoneSection">
+  <input id="mobileNumber" type="tel" maxlength="10"
+   placeholder="Enter 10 digit mobile number">
+  <button onclick="sendFarmFreshOTP()">Send OTP</button>
+ </div>
+
+ <div id="otpSection">
+  <input id="otpCode" type="text" maxlength="9"
+   placeholder="Enter OTP">
+  <button onclick="verifyFarmFreshOTP()">Verify OTP</button>
+  <button onclick="resendFarmFreshOTP()">Resend OTP</button>
+ </div>
+
+ <div id="detailsSection">
+  <input id="customerName" type="text" placeholder="Your Name">
+  <input id="customerAddress" type="text" placeholder="Delivery Address">
+  <button onclick="openFarmFreshHome()">Continue to Home</button>
+ </div>
+
+ <p id="loginMessage">Loading OTP service...</p>
+</div>
+
+<!-- HOME PAGE -->
 <header>
-<h1>🌿 FarmFresh</h1>
-<p>Fresh From Farmers to Your Home</p>
+ <h1>🌿 FarmFresh</h1>
+ <p>Fresh From Farmers to Your Home</p>
 </header>
 
 <nav>
-<a href="#home">Home</a>
-<a href="#categories">Categories</a>
-<a href="#products">Products</a>
-<a href="#cart">Cart 🛒</a>
+ <a href="#home">Home</a>
+ <a href="#categories">Categories</a>
+ <a href="#products">Products</a>
+ <a href="#cart">Cart 🛒</a>
 </nav>
 
 <section class="hero" id="home">
-<h2>Welcome to FarmFresh!</h2>
-<p>Your online marketplace for fresh and quality products.</p>
-<p>Supporting farmers. Delivering freshness.</p>
-<button onclick="document.getElementById('products').scrollIntoView()">Shop Now</button>
+ <h2>Welcome to FarmFresh!</h2>
+ <p>Your online marketplace for fresh and quality products.</p>
+ <p>Supporting farmers. Delivering freshness.</p>
+ <button onclick="document.getElementById('products').scrollIntoView()">
+ Shop Now
+ </button>
 </section>
 
-<input class="search" id="search" placeholder="🔍 Search products..." oninput="showProducts()">
+<input class="search" id="search" placeholder="🔍 Search products..."
+ oninput="showProducts()">
 
 <h2 class="section" id="categories">Shop by Category</h2>
 <div class="categories">
-<div class="category">🌾<br>Farming</div>
-<div class="category">🥛<br>Milk & Dairy</div>
-<div class="category">🐟<br>Fish & Seafood</div>
-<div class="category">🐔<br>Poultry</div>
+ <div class="category">🌾<br>Farming</div>
+ <div class="category">🥛<br>Milk & Dairy</div>
+ <div class="category">🐟<br>Fish & Seafood</div>
+ <div class="category">🐔<br>Poultry</div>
 </div>
 
 <h2 class="section" id="products">Fresh Products</h2>
 <div class="products" id="productList"></div>
 
 <div class="cart" id="cart">
-<h2>🛒 Your Shopping Cart</h2>
-<div id="cartItems">Your cart is empty.</div>
-<h3 id="total">Total: ₹0</h3>
-<button onclick="alert('Demo checkout only. Real payments will be added later.')">Proceed to Checkout</button>
+ <h2>🛒 Your Shopping Cart</h2>
+ <div id="cartItems">Your cart is empty.</div>
+ <h3 id="total">Total: ₹0</h3>
+ <button onclick="alert('Demo checkout only. Real payments will be added later.')">
+ Proceed to Checkout
+ </button>
 </div>
 
 <footer>
-<h3>🌿 FarmFresh</h3>
-<p>Connecting Farmers, Sellers and Customers.</p>
-<p>© 2026 FarmFresh. All rights reserved.</p>
+ <h3>🌿 FarmFresh</h3>
+ <p>Connecting Farmers, Sellers and Customers.</p>
+ <p>© 2026 FarmFresh. All rights reserved.</p>
 </footer>
 
 <script>
+/* PRODUCTS */
+
 const products=[
-{name:"Fresh Tomatoes",price:40,emoji:"🍅",category:"Farming"},
-{name:"Fresh Rice (1 kg)",price:65,emoji:"🌾",category:"Farming"},
-{name:"Fresh Milk (1 L)",price:60,emoji:"🥛",category:"Milk"},
-{name:"Butter (200 g)",price:100,emoji:"🧈",category:"Milk"},
-{name:"Fresh Fish (1 kg)",price:250,emoji:"🐟",category:"Fishing"},
-{name:"Prawns (1 kg)",price:350,emoji:"🦐",category:"Fishing"},
-{name:"Country Eggs (12)",price:100,emoji:"🥚",category:"Poultry"},
-{name:"Chicken (1 kg)",price:220,emoji:"🍗",category:"Poultry"}
+ {name:"Fresh Tomatoes",price:40,emoji:"🍅",category:"Farming"},
+ {name:"Fresh Rice (1 kg)",price:65,emoji:"🌾",category:"Farming"},
+ {name:"Fresh Milk (1 L)",price:60,emoji:"🥛",category:"Milk"},
+ {name:"Butter (200 g)",price:100,emoji:"🧈",category:"Milk"},
+ {name:"Fresh Fish (1 kg)",price:250,emoji:"🐟",category:"Fishing"},
+ {name:"Prawns (1 kg)",price:350,emoji:"🦐",category:"Fishing"},
+ {name:"Country Eggs (12)",price:100,emoji:"🥚",category:"Poultry"},
+ {name:"Chicken (1 kg)",price:220,emoji:"🍗",category:"Poultry"}
 ];
+
 let cart=[];
+
 function showProducts(){
-let q=document.getElementById("search").value.toLowerCase();
-document.getElementById("productList").innerHTML=products.filter(p=>p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)).map((p,i)=>`
-<div class="product">
-<div class="emoji">${p.emoji}</div>
-<h3>${p.name}</h3>
-<p>${p.category}</p>
-<p class="price">₹${p.price}</p>
-<button onclick="addCart('${p.name}')">Add to Cart</button>
-</div>`).join("");
+ const q=document.getElementById("search").value.toLowerCase();
+ document.getElementById("productList").innerHTML=
+ products.filter(p=>p.name.toLowerCase().includes(q)||
+ p.category.toLowerCase().includes(q)).map(p=>`
+ <div class="product">
+ <div class="emoji">${p.emoji}</div>
+ <h3>${p.name}</h3>
+ <p>${p.category}</p>
+ <p class="price">₹${p.price}</p>
+ <button onclick="addCart('${p.name}')">Add to Cart</button>
+ </div>`).join("");
 }
+
 function addCart(name){
-let item=cart.find(p=>p.name===name);
-if(item)item.qty++;
-else cart.push({...products.find(p=>p.name===name),qty:1});
-showCart();
+ const item=cart.find(p=>p.name===name);
+ if(item)item.qty++;
+ else cart.push({...products.find(p=>p.name===name),qty:1});
+ showCart();
 }
+
 function showCart(){
-document.getElementById("cartItems").innerHTML=cart.length?cart.map(p=>`
-<p>${p.name} × ${p.qty} — ₹${p.price*p.qty}
-<button onclick="removeCart('${p.name}')">Remove</button></p>`).join(""):"Your cart is empty.";
-document.getElementById("total").innerText="Total: ₹"+cart.reduce((s,p)=>s+p.price*p.qty,0);
+ document.getElementById("cartItems").innerHTML=
+ cart.length?cart.map(p=>`
+ <p>${p.name} × ${p.qty} — ₹${p.price*p.qty}
+ <button onclick="removeCart('${p.name}')">Remove</button></p>
+ `).join(""):"Your cart is empty.";
+
+ document.getElementById("total").innerText=
+ "Total: ₹"+cart.reduce((s,p)=>s+p.price*p.qty,0);
 }
+
 function removeCart(name){
-cart=cart.filter(p=>p.name!==name);
-showCart();
+ cart=cart.filter(p=>p.name!==name);
+ showCart();
 }
+
 showProducts();
 </script>
 
 <script>
-var configuration = {
-  widgetId:"366c6665326d303435363634",
-  tokenAuth:"597019TraHAuzHJLwl6b1505cdP1",
-exposeMethods: true,
-  success: (data) => {
-  alert("OTP Verified Successfully!");
-  console.log("OTP verified", data);
-},
-failure: (error) => {
-  alert("OTP Verification Failed!");
-  console.log(error);
-}
+/* MSG91 CONFIGURATION */
+
+var configuration={
+ widgetId:"YOUR_WIDGET_ID",
+ tokenAuth:"YOUR_TOKEN_AUTH",
+ exposeMethods:true,
+
+ success:(data)=>{
+  console.log("MSG91 success:",data);
+ },
+
+ failure:(error)=>{
+  console.log("MSG91 failure:",error);
+ }
 };
+
+let otpRequestId="";
+let otpServiceReady=false;
+let otpVerified=false;
+
+/* MSG91 LOAD */
+
+function msg91Loaded(){
+ try{
+  if(typeof window.initSendOTP!=="function"){
+   document.getElementById("loginMessage").innerText=
+   "MSG91 could not initialize.";
+   return;
+  }
+
+  window.initSendOTP(configuration);
+
+  otpServiceReady=true;
+  document.getElementById("loginMessage").innerText=
+  "Enter your mobile number to continue.";
+
+ }catch(error){
+  console.log(error);
+  document.getElementById("loginMessage").innerText=
+  "OTP service initialization failed.";
+ }
+}
+
+/* SEND OTP */
+
+function sendFarmFreshOTP(){
+
+ const mobile=document.getElementById("mobileNumber").value.trim();
+ const message=document.getElementById("loginMessage");
+
+ if(!/^[6-9][0-9]{9}$/.test(mobile)){
+  message.innerText="Enter a valid 10 digit mobile number.";
+  return;
+ }
+
+ if(!otpServiceReady||typeof window.sendOtp!=="function"){
+  message.innerText="OTP service is not ready.";
+  return;
+ }
+
+ message.innerText="Sending OTP...";
+
+ window.sendOtp(
+  "91"+mobile,
+
+  (data)=>{
+   console.log("OTP sent:",data);
+
+   otpRequestId=data && data.message ? data.message : "";
+
+   if(!otpRequestId){
+    message.innerText="OTP request ID missing. Please try again.";
+    return;
+   }
+
+   document.getElementById("phoneSection").style.display="none";
+   document.getElementById("otpSection").style.display="block";
+   document.getElementById("loginTitle").innerText="OTP Verification";
+   document.getElementById("loginDescription").innerText=
+   "Enter the OTP sent to your mobile.";
+
+   message.innerText="OTP sent successfully.";
+  },
+
+  (error)=>{
+   console.log(error);
+   message.innerText="OTP sending failed. Please try again.";
+  }
+ );
+}
+
+/* RESEND OTP */
+
+function resendFarmFreshOTP(){
+
+ const message=document.getElementById("loginMessage");
+
+ if(!otpRequestId){
+  message.innerText="Please send OTP first.";
+  return;
+ }
+
+ message.innerText="Resending OTP...";
+
+ window.retryOtp(
+  null,
+
+  (data)=>{
+   console.log("Resend response:",data);
+   message.innerText="OTP sent again. Check your phone.";
+  },
+
+  (error)=>{
+   console.log(error);
+   message.innerText="Could not resend OTP.";
+  },
+
+  otpRequestId
+ );
+}
+
+/* VERIFY OTP */
+
+function verifyFarmFreshOTP(){
+
+ const otp=document.getElementById("otpCode").value.trim();
+ const message=document.getElementById("loginMessage");
+
+ if(!otp){
+  message.innerText="Please enter OTP.";
+  return;
+ }
+
+ if(!otpRequestId){
+  message.innerText="Please send OTP first.";
+  return;
+ }
+
+ message.innerText="Verifying OTP...";
+
+ window.verifyOtp(
+  otp,
+
+  (data)=>{
+   console.log("OTP verified:",data);
+
+   otpVerified=true;
+
+   document.getElementById("otpSection").style.display="none";
+   document.getElementById("detailsSection").style.display="block";
+
+   document.getElementById("loginTitle").innerText="Customer Details";
+   document.getElementById("loginDescription").innerText=
+   "Enter your delivery details.";
+
+   message.innerText="OTP verified successfully!";
+  },
+
+  (error)=>{
+   console.log(error);
+   message.innerText="Invalid OTP. Please try again.";
+  },
+
+  otpRequestId
+ );
+}
+
+/* OPEN HOME */
+
+function openFarmFreshHome(){
+
+ if(!otpVerified){
+  document.getElementById("loginMessage").innerText=
+  "Please verify OTP first.";
+  return;
+ }
+
+ const name=document.getElementById("customerName").value.trim();
+ const address=document.getElementById("customerAddress").value.trim();
+
+ if(!name||!address){
+  document.getElementById("loginMessage").innerText=
+  "Please enter your name and address.";
+  return;
+ }
+
+ document.getElementById("loginScreen").style.display="none";
+ document.body.classList.remove("login-active");
+ window.scrollTo(0,0);
+}
 </script>
 
-<script src="https://verify.msg91.com/otp-provider.js"
-  onload="initSendOTP(configuration)">
+<script
+ src="https://verify.msg91.com/otp-provider.js"
+ onload="msg91Loaded()"
+ onerror="document.getElementById('loginMessage').innerText='MSG91 script failed to load.'">
 </script>
 
 </body>
