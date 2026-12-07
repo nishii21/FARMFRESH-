@@ -272,7 +272,8 @@ function sendFarmFreshOTP(){
 
   (error)=>{
    console.log(error);
-   message.innerText="OTP sending failed. Please try again.";
+   console.log("OTP ERROR DETAILS:",error);
+message.innerText="Error: "+JSON.stringify(error);
 
   }
  );
