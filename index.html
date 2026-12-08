@@ -45,6 +45,28 @@ footer{background:#176b3a;color:white;text-align:center;padding:22px;margin-top:
 #loginMessage{color:#176b3a;font-weight:bold;max-width:320px}
 #otpSection,#detailsSection{display:none}
 </style>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import { getFirestore } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  import { getAuth } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA-VJLDtgrFAmIF8sEPZ1t_2bbjOksMaDM",
+    authDomain: "farmfresh-85d51.firebaseapp.com",
+    projectId: "farmfresh-85d51",
+    storageBucket: "farmfresh-85d51.firebasestorage.app",
+    messagingSenderId: "654306257247",
+    appId: "1:654306257247:web:43ec1a465b19dc1ff3aeea",
+    measurementId: "G-QSXN6REK2D"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  window.farmFreshDB = db;
+  window.farmFreshAuth = auth;
+</script>
 </head>
 
 <body class="login-active">
