@@ -195,7 +195,47 @@ function msg(text){$("loginMessage").textContent=text}
 function showFarmerRegistration(){$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("farmerRegistrationSection").classList.remove("hidden");$("loginTitle").textContent="Farmer Registration";$("loginDescription").textContent="Register to sell on FarmFresh";msg("")}
 function showCustomerLogin(){$("farmerRegistrationSection").classList.add("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Welcome!";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
 function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){msg("OTP service could not initialize. Check MSG91 settings.");return}window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.")}catch(e){console.error(e);msg("OTP service initialization failed.")}}
-function sendFarmFreshOTP(){const mobile=$("mobileNumber").value.trim();if(!/^[6-9]\d{9}$/.test(mobile))return msg("Enter a valid 10 digit mobile number.");if(typeof window.sendOtp!=="function")return msg("OTP service is not ready. Refresh and try again.");msg("Sending OTP...");window.sendOtp("91"+mobile,data=>{otpRequestId=data?.message||"";if(!otpRequestId)return msg("OTP request ID missing. Try again.");$("phoneSection").classList.add("hidden");$("otpSection").classList.remove("hidden");$("loginTitle").textContent="OTP Verification";msg("OTP sent. Enter the code.")},err=>{console.error(err);msg("OTP sending failed. Please try again.")})}
+function sendFarmFreshOTP() {
+  const mobile = $("mobileNumber").value.trim();
+
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    return msg("Enter a valid 10 digit mobile number.");
+  }
+
+  if (typeof window.sendOtp !== "function") {
+    return msg("OTP service is not ready. Refresh and try again.");
+  }
+
+  msg("Sending OTP...");
+
+  window.sendOtp(
+    "91" + mobile,
+    data => {
+      otpRequestId = data?.message || "";
+
+      if (!otpRequestId) {
+        return msg("OTP request ID missing. Try again.");
+      }
+
+      $("phoneSection").classList.add("hidden");
+      $("otpSection").classList.remove("hidden");
+      $("loginTitle").textContent = "OTP Verification";
+      msg("OTP sent. Enter the code.");
+    },
+    err => {
+      console.error("MSG91 Customer OTP Error:", err);
+
+      const reason =
+        err?.message ||
+        err?.error ||
+        err?.description ||
+        err?.code ||
+        "Unknown MSG91 error";
+
+      msg("OTP failed: " + String(reason).slice(0, 180));
+    }
+  );
+}
 function resendFarmFreshOTP(){if(!otpRequestId)return msg("Send OTP first.");if(typeof window.retryOtp!=="function")return msg("OTP service is not ready.");msg("Resending OTP...");window.retryOtp(null,()=>msg("OTP sent again. Check your phone."),e=>{console.error(e);msg("Could not resend OTP.")},otpRequestId)}
 function verifyFarmFreshOTP(){const otp=$("otpCode").value.trim();if(!otp||!otpRequestId)return msg("Send OTP first and enter the OTP.");msg("Verifying OTP...");window.verifyOtp(otp,data=>{window.farmFreshAccessToken=data?.message||"";otpVerified=!!window.farmFreshAccessToken;if(!otpVerified)return msg("OTP token missing. Try again.");$("otpSection").classList.add("hidden");$("detailsSection").classList.remove("hidden");$("loginTitle").textContent="Customer Details";msg("OTP verified successfully.")},e=>{console.error(e);msg("Invalid OTP. Please try again.")},otpRequestId)}
 async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value=address;$("checkoutAddress").value=address;loadProducts();loadOrders()}catch(e){console.error(e);msg("Server connection failed. Please try again.")}}
