@@ -167,6 +167,23 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
   <button class="secondary" onclick="stopDeliverySharing()">Stop Sharing</button>
   <p id="deliveryMessage" class="muted">Delivery partner feature.</p>
  </section>
+<section class="panel" id="dashboard">
+  <h2 class="section">👤 My Customer Dashboard</h2>
+  <div class="status">
+    <b>Name:</b> <span id="profileName">—</span><br>
+    <b>Mobile:</b> <span id="profileMobile">—</span><br>
+    <b>Delivery Address:</b> <span id="profileAddress">—</span>
+  </div>
+  <label>Update Delivery Address</label>
+  <input id="profileAddressEdit" placeholder="Enter your delivery address">
+  <div class="row">
+    <button onclick="saveProfileAddress()">Save Address</button>
+    <button class="secondary" onclick="document.getElementById('orders').scrollIntoView({behavior:'smooth'})">My Orders</button>
+    <button class="secondary" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">My Cart</button>
+  </div>
+  <p id="profileMessage" class="muted small"></p>
+  <button class="danger" onclick="logoutFarmFresh()">Logout</button>
+</section>
 </main>
 <footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p>© 2026 FarmFresh</p></footer>
 
@@ -238,7 +255,8 @@ function sendFarmFreshOTP() {
 }
 function resendFarmFreshOTP(){if(!otpRequestId)return msg("Send OTP first.");if(typeof window.retryOtp!=="function")return msg("OTP service is not ready.");msg("Resending OTP...");window.retryOtp(null,()=>msg("OTP sent again. Check your phone."),e=>{console.error(e);msg("Could not resend OTP.")},otpRequestId)}
 function verifyFarmFreshOTP(){const otp=$("otpCode").value.trim();if(!otp||!otpRequestId)return msg("Send OTP first and enter the OTP.");msg("Verifying OTP...");window.verifyOtp(otp,data=>{window.farmFreshAccessToken=data?.message||"";otpVerified=!!window.farmFreshAccessToken;if(!otpVerified)return msg("OTP token missing. Try again.");$("otpSection").classList.add("hidden");$("detailsSection").classList.remove("hidden");$("loginTitle").textContent="Customer Details";msg("OTP verified successfully.")},e=>{console.error(e);msg("Invalid OTP. Please try again.")},otpRequestId)}
-async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value=address;$("checkoutAddress").value=address;loadProducts();loadOrders()}catch(e){console.error(e);msg("Server connection failed. Please try again.")}}
+async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
+renderDashboard();$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value =address;$("checkoutAddress").value=address;loadProducts();loadOrders()}catch(e){console.error(e);msg("Server connection failed. Please try again.")}}
 function sendFarmerOTP(){const mobile=$("farmerMobile").value.trim();if(!/^[6-9]\d{9}$/.test(mobile))return alert("Enter valid 10 digit farmer mobile number.");if(typeof window.sendOtp!=="function")return alert("OTP service is not ready.");window.sendOtp("91"+mobile,data=>{farmerOtpRequestId=data?.message||"";alert(farmerOtpRequestId?"Farmer OTP sent.":"OTP request ID missing.")},e=>{console.error(e);alert("Farmer OTP sending failed.")})}
 function verifyFarmerOTP(){const otp=$("farmerOtpCode").value.trim();if(!otp||!farmerOtpRequestId)return alert("Send OTP first and enter OTP.");window.verifyOtp(otp,data=>{window.farmFreshFarmerAccessToken=data?.message||"";farmerOtpVerified=!!window.farmFreshFarmerAccessToken;alert(farmerOtpVerified?"Farmer mobile verified successfully!":"OTP token missing. Try again.")},e=>{console.error(e);alert("Invalid Farmer OTP.")},farmerOtpRequestId)}
 async function registerFarmer(){if(!farmerOtpVerified||!window.farmFreshFarmerAccessToken)return alert("Please verify Farmer OTP first.");const name=$("farmerName").value.trim(),mobile=$("farmerMobile").value.trim(),farmName=$("farmName").value.trim(),address=$("farmerAddress").value.trim(),category=$("farmerCategory").value.trim();if(!name||!mobile||!farmName||!address||!category)return alert("Please fill all Farmer details.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"farmer",accessToken:window.farmFreshFarmerAccessToken,name,mobile,farmName,address,category})});const result=await res.json();if(!res.ok||!result.success)return alert("Registration failed: "+(result.error||"Please try again."));alert("Farmer Registration successful!");$("farmerRegistrationSection").classList.add("hidden");showCustomerLogin()}catch(e){console.error(e);alert("Server connection failed.")}}
@@ -261,7 +279,51 @@ function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.cl
 function startVoiceSearch(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert("Voice search is not supported in this browser. Try Chrome.");const r=new SR();r.lang=$("language").value==="te"?"te-IN":$("language").value==="hi"?"hi-IN":"en-IN";r.onresult=e=>{$("search").value=e.results[0][0].transcript;renderProducts()};r.onerror=()=>alert("Voice search could not hear you. Try again.");r.start()}
 const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
 function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
-function restoreUser(){try{const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");if(u?.name){currentUser=u;$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value=u.address||"";$("checkoutAddress").value=u.address||"";loadOrders()}}catch(e){}}
+function renderDashboard(){
+if(!$("profileName"))return;
+$("profileName").textContent=currentUser.name||"—";
+$("profileMobile").textContent=currentUser.mobile||"—";
+$("profileAddress").textContent=currentUser.address||"—";
+$("profileAddressEdit").value=currentUser.address||"";
+}
+
+function saveProfileAddress(){
+const address=$("profileAddressEdit").value.trim();
+if(!address)return $("profileMessage").textContent="Please enter an address.";
+if(!currentUser.name)return $("profileMessage").textContent="Please login first.";
+currentUser.address=address;
+localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
+$("deliveryAddress").value=address;
+$("checkoutAddress").value=address;
+renderDashboard();
+$("profileMessage").textContent="Delivery address saved on this device.";
+}
+
+function logoutFarmFresh(){
+if(!confirm("Are you sure you want to logout?"))return;
+localStorage.removeItem("farmfreshUser");
+currentUser={name:"",mobile:"",address:""};
+cart=[];
+showCart();
+$("loginScreen").style.display="flex";
+document.body.classList.add("login-active");
+showCustomerLogin();
+renderDashboard();
+}
+function restoreUser(){
+try{
+const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");
+if(u?.name){
+currentUser=u;
+renderDashboard();
+$("loginScreen").style.display="none";
+document.body.classList.remove("login-active");
+$("deliveryAddress").value=u.address||"";
+$("checkoutAddress").value=u.address||"";
+loadOrders();
+}
+}catch(e){}
+}
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();
 </script>
