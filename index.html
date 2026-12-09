@@ -1,603 +1,230 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="te">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FarmFresh</title>
-
+<meta name="theme-color" content="#176b3a">
+<title>FarmFresh | Fresh From Farmers</title>
 <style>
+:root{--green:#176b3a;--green2:#198447;--pale:#e8f5e9;--bg:#f7faf5;--ink:#243b2b}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f7faf5;color:#243b2b}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
 body.login-active{overflow:hidden}
-header{background:#176b3a;color:white;padding:20px;text-align:center}
-header h1{margin:0;font-size:30px}
-nav{background:white;padding:13px;text-align:center;position:sticky;top:0}
-nav a{color:#176b3a;text-decoration:none;margin:0 10px;font-weight:bold}
-.hero{padding:45px 20px;text-align:center;background:#e0f2df}
-.hero h2{color:#176b3a}
-button{background:#198447;color:white;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer}
-.search{display:block;width:90%;max-width:450px;margin:20px auto;padding:13px;border:1px solid #bbb;border-radius:8px;font-size:16px}
-.section{text-align:center;color:#176b3a}
-.categories,.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px;padding:15px;max-width:1000px;margin:auto}
-.category,.product{background:white;border-radius:12px;padding:17px;text-align:center;box-shadow:0 2px 9px #ddd}
-.category{font-size:18px}
-.product .emoji{font-size:45px}
-.product h3{margin:10px 0}
-.price{color:#168044;font-weight:bold;font-size:19px}
-.cart{background:#e4f2e4;padding:20px;margin:20px auto;max-width:700px;border-radius:10px}
-footer{background:#176b3a;color:white;text-align:center;padding:22px;margin-top:30px}
-
-/* LOGIN SCREENS */
-#loginScreen{
- position:fixed;inset:0;z-index:99999;
- background:#f7faf5;display:flex;
- flex-direction:column;justify-content:center;
- align-items:center;padding:25px;
- text-align:center;overflow-y:auto;
-}
-#loginScreen input{
- width:100%;max-width:320px;padding:14px;
- margin:9px;border:1px solid #aaa;
- border-radius:8px;font-size:16px;
-}
-#loginScreen button{width:100%;max-width:320px;margin:9px}
-#loginMessage{color:#176b3a;font-weight:bold;max-width:320px}
-#otpSection,#detailsSection{display:none}
+header{background:var(--green);color:#fff;padding:17px;text-align:center}
+header h1{margin:0;font-size:28px}
+nav{background:#fff;padding:12px;display:flex;gap:15px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:20;box-shadow:0 2px 6px #0001}
+nav a{color:var(--green);text-decoration:none;font-weight:bold}
+button,.btn{background:var(--green2);color:#fff;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer}
+button.secondary{background:#e5efe6;color:var(--green)}
+button.danger{background:#b42318}
+button:disabled{opacity:.55}
+input,select,textarea{width:100%;padding:12px;border:1px solid #bbc8bc;border-radius:8px;font-size:16px;background:#fff;color:#203326}
+label{display:block;text-align:left;font-weight:bold;margin:10px 0 5px}
+.hero{padding:38px 18px;text-align:center;background:var(--pale)}
+.hero h2,.section{color:var(--green)}
+.wrap{max-width:1100px;margin:auto;padding:16px}
+.section{text-align:center;margin:28px 0 12px}
+.search{display:block;max-width:620px;margin:18px auto}
+.categories,.products,.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px}
+.category,.product,.panel,.feature{background:#fff;border-radius:12px;padding:15px;box-shadow:0 2px 8px #0000000c}
+.category{text-align:center;font-weight:bold}
+.product{text-align:center}
+.emoji{font-size:42px}
+.price{color:var(--green2);font-size:19px;font-weight:bold}
+.muted{color:#647568;font-size:14px}
+.panel{margin:15px 0}
+.panel h3{margin-top:0;color:var(--green)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.hidden{display:none!important}
+.cart{background:#e8f5e9;padding:18px;border-radius:12px;margin:20px 0}
+#loginScreen{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;overflow:auto}
+.login-card{width:min(100%,420px);background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 20px #0001}
+.login-card input{margin:7px 0}
+.login-card button{width:100%;margin:6px 0}
+#loginMessage{color:var(--green);font-weight:bold;overflow-wrap:anywhere}
+footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-top:30px}
+#mapFrame{width:100%;height:260px;border:0;border-radius:10px;background:#eee}
+.status{padding:10px;background:#f0f6ef;border-radius:8px;margin:8px 0}
+.small{font-size:13px}
+@media(max-width:480px){header h1{font-size:24px}.hero{padding:25px 14px}nav{gap:10px;font-size:14px}.wrap{padding:12px}}
 </style>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-  import { getFirestore } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-  import { getAuth } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyA-VJLDtgrFAmIF8sEPZ1t_2bbjOksMaDM",
-    authDomain: "farmfresh-85d51.firebaseapp.com",
-    projectId: "farmfresh-85d51",
-    storageBucket: "farmfresh-85d51.firebasestorage.app",
-    messagingSenderId: "654306257247",
-    appId: "1:654306257247:web:43ec1a465b19dc1ff3aeea",
-    measurementId: "G-QSXN6REK2D"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
-
-  window.farmFreshDB = db;
-  window.farmFreshAuth = auth;
-</script>
 </head>
-
 <body class="login-active">
-
-<!-- LOGIN -->
 <div id="loginScreen">
- <h1>🌿 FarmFresh</h1>
- <h2 id="loginTitle">Welcome!</h2>
- <p id="loginDescription">Login with your mobile number</p>
-
- <div id="phoneSection">
-  <input id="mobileNumber" type="tel" maxlength="10"
-   placeholder="Enter 10 digit mobile number">
-  <button onclick="sendFarmFreshOTP()">Send OTP</button>
+ <div class="login-card">
+  <h1>🌿 FarmFresh</h1>
+  <h2 id="loginTitle">Welcome!</h2>
+  <p id="loginDescription">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
+  <div id="phoneSection">
+   <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
+   <button onclick="sendFarmFreshOTP()">Send OTP</button>
+  </div>
+  <div id="otpSection" class="hidden">
+   <input id="otpCode" type="text" maxlength="9" inputmode="numeric" placeholder="Enter OTP">
+   <button onclick="verifyFarmFreshOTP()">Verify OTP</button>
+   <button class="secondary" onclick="resendFarmFreshOTP()">Resend OTP</button>
+  </div>
+  <div id="detailsSection" class="hidden">
+   <input id="customerName" placeholder="Your Name">
+   <input id="customerAddress" placeholder="Delivery Address / Village">
+   <button onclick="openFarmFreshHome()">Continue to FarmFresh</button>
+  </div>
+  <button class="secondary" onclick="showFarmerRegistration()">🌾 Register as Farmer / Seller</button>
+  <div id="farmerRegistrationSection" class="hidden">
+   <h3>Farmer Registration</h3>
+   <input id="farmerName" placeholder="Farmer Name">
+   <input id="farmerMobile" type="tel" maxlength="10" inputmode="numeric" placeholder="Mobile Number">
+   <button onclick="sendFarmerOTP()">Send Farmer OTP</button>
+   <input id="farmerOtpCode" inputmode="numeric" maxlength="9" placeholder="Enter Farmer OTP">
+   <button onclick="verifyFarmerOTP()">Verify Farmer OTP</button>
+   <input id="farmName" placeholder="Farm / Shop Name">
+   <input id="farmerAddress" placeholder="Village, Mandal, District">
+   <input id="farmerCategory" placeholder="Products you sell">
+   <button onclick="registerFarmer()">Complete Farmer Registration</button>
+   <button class="secondary" onclick="showCustomerLogin()">Back to Customer Login</button>
+  </div>
+  <p id="loginMessage">Loading OTP service...</p>
  </div>
-
- <div id="otpSection">
-  <input id="otpCode" type="text" maxlength="9"
-   placeholder="Enter OTP">
-  <button onclick="verifyFarmFreshOTP()">Verify OTP</button>
-  <button onclick="resendFarmFreshOTP()">Resend OTP</button>
- </div>
-
- <div id="detailsSection">
-  <input id="customerName" type="text" placeholder="Your Name">
-  <input id="customerAddress" type="text" placeholder="Delivery Address">
-  <button onclick="openFarmFreshHome()">Continue to Home</button>
- </div>
-
- <p id="loginMessage">Loading OTP service...</p>
-<button type="button" onclick="showFarmerRegistration()">
-  Register as Farmer / Seller
-</button>
-
-<div id="farmerRegistrationSection" style="display:none">
-  <h2>Farmer Registration 🌾</h2>
-  <input id="farmerName" placeholder="Farmer Name">
-  <input id="farmerMobile" type="tel" maxlength="10"
-         placeholder="Mobile Number">
-<button type="button" onclick="sendFarmerOTP()">Send Farmer OTP</button>
-<input id="farmerOtpCode" type="text" maxlength="9"
-       placeholder="Enter Farmer OTP">
-
-<button type="button" onclick="verifyFarmerOTP()">
-  Verify Farmer OTP
-</button>
-  <input id="farmName" placeholder="Farm Name">
-  <input id="farmerAddress" placeholder="Farm Address">
-  <input id="farmerCategory" placeholder="Products Category">
-<button type="button" onclick="registerFarmer()">
-  Register Farmer
-</button>
-  <button type="button" onclick="showCustomerLogin()">
-    Back to Customer Login
-  </button>
-</div>
 </div>
 
-<!-- HOME PAGE -->
-<header>
- <h1>🌿 FarmFresh</h1>
- <p>Fresh From Farmers to Your Home</p>
-</header>
-
+<header><h1>🌿 FarmFresh</h1><p id="tagline">Fresh From Farmers to Your Home</p></header>
 <nav>
- <a href="#home">Home</a>
- <a href="#categories">Categories</a>
- <a href="#products">Products</a>
- <a href="#cart">Cart 🛒</a>
+ <a href="#home">Home</a><a href="#categories">Categories</a><a href="#products">Products</a>
+ <a href="#farmer">Sell Products</a><a href="#location">Location</a><a href="#orders">My Orders</a><a href="#cart">Cart 🛒</a>
+ <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()">
+  <option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option>
+ </select>
 </nav>
 
 <section class="hero" id="home">
- <h2>Welcome to FarmFresh!</h2>
- <p>Your online marketplace for fresh and quality products.</p>
- <p>Supporting farmers. Delivering freshness.</p>
- <button onclick="document.getElementById('products').scrollIntoView()">
- Shop Now
- </button>
+ <h2 id="heroTitle">రైతు నుంచి నేరుగా మీ ఇంటికి!</h2>
+ <p id="heroText">గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు.</p>
+ <div class="row" style="max-width:420px;margin:15px auto">
+  <button onclick="document.getElementById('products').scrollIntoView()">Shop Now</button>
+  <button class="secondary" onclick="startVoiceSearch()">🎙️ Voice Search</button>
+ </div>
 </section>
 
-<input class="search" id="search" placeholder="🔍 Search products..."
- oninput="showProducts()">
+<main class="wrap">
+ <input class="search" id="search" placeholder="🔍 Search vegetables, rice, milk, village..." oninput="renderProducts()">
+ <h2 class="section" id="categories">Shop by Category</h2>
+ <div class="categories">
+  <div class="category">🥬<br>Vegetables</div><div class="category">🍎<br>Fruits</div>
+  <div class="category">🌾<br>Grains & Pulses</div><div class="category">🥛<br>Milk & Dairy</div>
+  <div class="category">🥚<br>Eggs & Poultry</div><div class="category">🐟<br>Fish & Seafood</div>
+  <div class="category">🌱<br>Seeds & Farm Supplies</div><div class="category">🧺<br>Village Products</div>
+ </div>
 
-<h2 class="section" id="categories">Shop by Category</h2>
-<div class="categories">
- <div class="category">🌾<br>Farming</div>
- <div class="category">🥛<br>Milk & Dairy</div>
- <div class="category">🐟<br>Fish & Seafood</div>
- <div class="category">🐔<br>Poultry</div>
-</div>
+ <h2 class="section" id="products">Fresh Products</h2>
+ <p class="muted" style="text-align:center">రైతులు జోడించిన ఉత్పత్తులు ఇక్కడ కనిపిస్తాయి. ఇంటర్నెట్ / Firebase అనుమతులు అవసరం.</p>
+ <div class="products" id="productList"></div>
 
-<h2 class="section" id="products">Fresh Products</h2>
-<div class="products" id="productList"></div>
+ <section class="panel" id="farmer">
+  <h2 class="section">🌾 Farmer Product Listing</h2>
+  <p class="muted">మీ ఉత్పత్తి వివరాలు జోడించండి. Firebase Firestore అనుమతులు ఉంటే అందరికీ కనిపిస్తాయి.</p>
+  <div class="grid2">
+   <div><label>Product Name</label><input id="newProductName" placeholder="ఉదా: Fresh Tomatoes"></div>
+   <div><label>Price (₹)</label><input id="newProductPrice" type="number" min="1" placeholder="Price"></div>
+   <div><label>Quantity / Unit</label><input id="newProductQty" placeholder="ఉదా: 20 kg"></div>
+   <div><label>Category</label><select id="newProductCategory"><option>Vegetables</option><option>Fruits</option><option>Grains & Pulses</option><option>Milk & Dairy</option><option>Eggs & Poultry</option><option>Fish & Seafood</option><option>Seeds & Farm Supplies</option><option>Village Products</option><option>Other</option></select></div>
+   <div><label>Village / Town</label><input id="newProductVillage" placeholder="Village, Mandal, District"></div>
+   <div><label>Photo URL (optional)</label><input id="newProductImage" type="url" placeholder="https://... image link"></div>
+  </div>
+  <label>Product Details</label><textarea id="newProductDetails" rows="2" placeholder="Freshness, harvest date, delivery details..."></textarea>
+  <button onclick="addFarmerProduct()">Add Product</button>
+  <p id="farmerMessage" class="muted"></p>
+ </section>
 
-<div class="cart" id="cart">
- <h2>🛒 Your Shopping Cart</h2>
- <div id="cartItems">Your cart is empty.</div>
- <h3 id="total">Total: ₹0</h3>
- <button onclick="alert('Demo checkout only. Real payments will be added later.')">
- Proceed to Checkout
- </button>
-</div>
+ <section class="panel" id="location">
+  <h2 class="section">📍 Delivery Location</h2>
+  <label>Delivery Address / Village</label><input id="deliveryAddress" placeholder="House, village, mandal, district">
+  <div class="row" style="margin-top:10px"><button onclick="getMyLocation()">Use My Current Location</button><button class="secondary" onclick="openMap()">Open Map</button></div>
+  <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p>
+  <p id="coordinates" class="small"></p>
+  <iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
+ </section>
 
-<footer>
- <h3>🌿 FarmFresh</h3>
- <p>Connecting Farmers, Sellers and Customers.</p>
- <p>© 2026 FarmFresh. All rights reserved.</p>
-</footer>
+ <section class="panel" id="cart">
+  <h2>🛒 Your Shopping Cart</h2><div id="cartItems">Your cart is empty.</div>
+  <h3 id="total">Total: ₹0</h3>
+  <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
+  <button onclick="placeOrder()">Place Order (Cash on Delivery request)</button>
+  <p class="muted small">ఇది COD order request మాత్రమే. Online payment ఇంకా కనెక్ట్ కాలేదు.</p>
+ </section>
+
+ <section class="panel" id="orders">
+  <h2 class="section">📦 My Orders & Tracking</h2>
+  <div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div>
+  <p class="muted small">Live tracking కోసం delivery person తన deviceలో location sharing ప్రారంభించాలి; Firestore rules కూడా configure చేయాలి.</p>
+ </section>
+
+ <section class="panel" id="delivery">
+  <h2 class="section">🚚 Delivery Partner Location Update</h2>
+  <label>Order ID</label><input id="deliveryOrderId" placeholder="Order ID">
+  <button onclick="startDeliverySharing()">Start Sharing My Location</button>
+  <button class="secondary" onclick="stopDeliverySharing()">Stop Sharing</button>
+  <p id="deliveryMessage" class="muted">Delivery partner feature.</p>
+ </section>
+</main>
+<footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p>© 2026 FarmFresh</p></footer>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import {getFirestore,collection,addDoc,getDocs,doc,onSnapshot,updateDoc,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {getAuth} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+const firebaseConfig={apiKey:"AIzaSyA-VJLDtgrFAmIF8sEPZ1t_2bbjOksMaDM",authDomain:"farmfresh-85d51.firebaseapp.com",projectId:"farmfresh-85d51",storageBucket:"farmfresh-85d51.firebasestorage.app",messagingSenderId:"654306257247",appId:"1:654306257247:web:43ec1a465b19dc1ff3aeea",measurementId:"G-QSXN6REK2D"};
+try{const app=initializeApp(firebaseConfig);window.farmFreshDB=getFirestore(app);window.farmFreshAuth=getAuth(app);window.farmFreshFirestore={collection,addDoc,getDocs,doc,onSnapshot,updateDoc,serverTimestamp,query,orderBy,limit};window.dispatchEvent(new Event("farmfresh-firebase-ready"))}catch(e){console.error("Firebase init:",e);window.farmFreshFirebaseError=e}
+</script>
 
 <script>
-/* PRODUCTS */
-
-const products=[
- {name:"Fresh Tomatoes",price:40,emoji:"🍅",category:"Farming"},
- {name:"Fresh Rice (1 kg)",price:65,emoji:"🌾",category:"Farming"},
- {name:"Fresh Milk (1 L)",price:60,emoji:"🥛",category:"Milk"},
- {name:"Butter (200 g)",price:100,emoji:"🧈",category:"Milk"},
- {name:"Fresh Fish (1 kg)",price:250,emoji:"🐟",category:"Fishing"},
- {name:"Prawns (1 kg)",price:350,emoji:"🦐",category:"Fishing"},
- {name:"Country Eggs (12)",price:100,emoji:"🥚",category:"Poultry"},
- {name:"Chicken (1 kg)",price:220,emoji:"🍗",category:"Poultry"}
+const WORKER_URL="https://farmfresh-api.nishanthgangadhari666.workers.dev";
+const MSG91_CONFIG={widgetId:"366c6665326d303435363634",tokenAuth:"597019TScnh1Fz6b19234eP1",exposeMethods:true,success:data=>console.log("MSG91 success",data),failure:error=>console.error("MSG91 failure",error)};
+let otpRequestId="",otpVerified=false,farmerOtpRequestId="",farmerOtpVerified=false;
+let cart=[],products=[
+ {id:"demo1",name:"Fresh Tomatoes",price:40,qty:"1 kg",emoji:"🍅",category:"Vegetables",village:"Local"},
+ {id:"demo2",name:"Fresh Rice",price:65,qty:"1 kg",emoji:"🌾",category:"Grains & Pulses",village:"Local"},
+ {id:"demo3",name:"Fresh Milk",price:60,qty:"1 L",emoji:"🥛",category:"Milk & Dairy",village:"Local"},
+ {id:"demo4",name:"Country Eggs",price:100,qty:"12 pcs",emoji:"🥚",category:"Eggs & Poultry",village:"Local"},
+ {id:"demo5",name:"Fresh Fish",price:250,qty:"1 kg",emoji:"🐟",category:"Fish & Seafood",village:"Local"}
 ];
-
-let cart=[];
-
-function showProducts(){
- const q=document.getElementById("search").value.toLowerCase();
- document.getElementById("productList").innerHTML=
- products.filter(p=>p.name.toLowerCase().includes(q)||
- p.category.toLowerCase().includes(q)).map(p=>`
- <div class="product">
- <div class="emoji">${p.emoji}</div>
- <h3>${p.name}</h3>
- <p>${p.category}</p>
- <p class="price">₹${p.price}</p>
- <button onclick="addCart('${p.name}')">Add to Cart</button>
- </div>`).join("");
-}
-
-function addCart(name){
- const item=cart.find(p=>p.name===name);
- if(item)item.qty++;
- else cart.push({...products.find(p=>p.name===name),qty:1});
- showCart();
-}
-
-function showCart(){
- document.getElementById("cartItems").innerHTML=
- cart.length?cart.map(p=>`
- <p>${p.name} × ${p.qty} — ₹${p.price*p.qty}
- <button onclick="removeCart('${p.name}')">Remove</button></p>
- `).join(""):"Your cart is empty.";
-
- document.getElementById("total").innerText=
- "Total: ₹"+cart.reduce((s,p)=>s+p.price*p.qty,0);
-}
-
-function removeCart(name){
- cart=cart.filter(p=>p.name!==name);
- showCart();
-}
-
-showProducts();
+let currentUser={name:"",mobile:"",address:""},currentCoords=null,deliveryWatch=null,unsubscribeOrder=null;
+const $=id=>document.getElementById(id);
+function msg(text){$("loginMessage").textContent=text}
+function showFarmerRegistration(){$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("farmerRegistrationSection").classList.remove("hidden");$("loginTitle").textContent="Farmer Registration";$("loginDescription").textContent="Register to sell on FarmFresh";msg("")}
+function showCustomerLogin(){$("farmerRegistrationSection").classList.add("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Welcome!";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
+function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){msg("OTP service could not initialize. Check MSG91 settings.");return}window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.")}catch(e){console.error(e);msg("OTP service initialization failed.")}}
+function sendFarmFreshOTP(){const mobile=$("mobileNumber").value.trim();if(!/^[6-9]\d{9}$/.test(mobile))return msg("Enter a valid 10 digit mobile number.");if(typeof window.sendOtp!=="function")return msg("OTP service is not ready. Refresh and try again.");msg("Sending OTP...");window.sendOtp("91"+mobile,data=>{otpRequestId=data?.message||"";if(!otpRequestId)return msg("OTP request ID missing. Try again.");$("phoneSection").classList.add("hidden");$("otpSection").classList.remove("hidden");$("loginTitle").textContent="OTP Verification";msg("OTP sent. Enter the code.")},err=>{console.error(err);msg("OTP sending failed. Please try again.")})}
+function resendFarmFreshOTP(){if(!otpRequestId)return msg("Send OTP first.");if(typeof window.retryOtp!=="function")return msg("OTP service is not ready.");msg("Resending OTP...");window.retryOtp(null,()=>msg("OTP sent again. Check your phone."),e=>{console.error(e);msg("Could not resend OTP.")},otpRequestId)}
+function verifyFarmFreshOTP(){const otp=$("otpCode").value.trim();if(!otp||!otpRequestId)return msg("Send OTP first and enter the OTP.");msg("Verifying OTP...");window.verifyOtp(otp,data=>{window.farmFreshAccessToken=data?.message||"";otpVerified=!!window.farmFreshAccessToken;if(!otpVerified)return msg("OTP token missing. Try again.");$("otpSection").classList.add("hidden");$("detailsSection").classList.remove("hidden");$("loginTitle").textContent="Customer Details";msg("OTP verified successfully.")},e=>{console.error(e);msg("Invalid OTP. Please try again.")},otpRequestId)}
+async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value=address;$("checkoutAddress").value=address;loadProducts();loadOrders()}catch(e){console.error(e);msg("Server connection failed. Please try again.")}}
+function sendFarmerOTP(){const mobile=$("farmerMobile").value.trim();if(!/^[6-9]\d{9}$/.test(mobile))return alert("Enter valid 10 digit farmer mobile number.");if(typeof window.sendOtp!=="function")return alert("OTP service is not ready.");window.sendOtp("91"+mobile,data=>{farmerOtpRequestId=data?.message||"";alert(farmerOtpRequestId?"Farmer OTP sent.":"OTP request ID missing.")},e=>{console.error(e);alert("Farmer OTP sending failed.")})}
+function verifyFarmerOTP(){const otp=$("farmerOtpCode").value.trim();if(!otp||!farmerOtpRequestId)return alert("Send OTP first and enter OTP.");window.verifyOtp(otp,data=>{window.farmFreshFarmerAccessToken=data?.message||"";farmerOtpVerified=!!window.farmFreshFarmerAccessToken;alert(farmerOtpVerified?"Farmer mobile verified successfully!":"OTP token missing. Try again.")},e=>{console.error(e);alert("Invalid Farmer OTP.")},farmerOtpRequestId)}
+async function registerFarmer(){if(!farmerOtpVerified||!window.farmFreshFarmerAccessToken)return alert("Please verify Farmer OTP first.");const name=$("farmerName").value.trim(),mobile=$("farmerMobile").value.trim(),farmName=$("farmName").value.trim(),address=$("farmerAddress").value.trim(),category=$("farmerCategory").value.trim();if(!name||!mobile||!farmName||!address||!category)return alert("Please fill all Farmer details.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"farmer",accessToken:window.farmFreshFarmerAccessToken,name,mobile,farmName,address,category})});const result=await res.json();if(!res.ok||!result.success)return alert("Registration failed: "+(result.error||"Please try again."));alert("Farmer Registration successful!");$("farmerRegistrationSection").classList.add("hidden");showCustomerLogin()}catch(e){console.error(e);alert("Server connection failed.")}}
+function renderProducts(){const q=$("search").value.toLowerCase();$("productList").innerHTML=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q)).map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p><button onclick="addCart('${String(p.id).replace(/'/g,"")}')">Add to Cart</button></article>`).join("")||"<p>No products found.</p>"}
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function escapeAttr(s){return escapeHTML(s)}
+function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);if(item)item.count++;else cart.push({...p,count:1});showCart()}
+function showCart(){$("cartItems").innerHTML=cart.length?cart.map(p=>`<p>${escapeHTML(p.name)} × ${p.count} — ₹${p.price*p.count} <button class="danger" onclick="removeCart('${p.id}')">Remove</button></p>`).join(""):"Your cart is empty.";$("total").textContent="Total: ₹"+cart.reduce((s,p)=>s+p.price*p.count,0)}
+function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart()}
+async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
+async function loadProducts(){try{if(!await dbReady())return renderProducts();const {collection,getDocs}=window.farmFreshFirestore;const snap=await getDocs(collection(window.farmFreshDB,"products"));const remote=snap.docs.map(d=>({id:d.id,...d.data()}));products=[...products.filter(p=>String(p.id).startsWith("demo")), ...remote];renderProducts()}catch(e){console.warn("Could not load Firestore products. Check Firestore rules.",e);renderProducts()}}
+async function addFarmerProduct(){const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=$("newProductImage").value.trim(),details=$("newProductDetails").value.trim();if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";if(image&&!/^https?:\/\//i.test(image))return $("farmerMessage").textContent="Photo URL must start with http:// or https://.";try{if(!await dbReady())throw Error("Firebase not ready");const {collection,addDoc}=window.farmFreshFirestore;const ref=await addDoc(collection(window.farmFreshDB,"products"),{name,price,qty,category,village,image,details,farmerName:currentUser.name||"FarmFresh Seller",createdAt:window.farmFreshFirestore.serverTimestamp()});products.push({id:ref.id,name,price,qty,category,village,image,details});renderProducts();$("farmerMessage").textContent="Product added successfully.";["newProductName","newProductPrice","newProductQty","newProductVillage","newProductImage","newProductDetails"].forEach(id=>$(id).value="")}catch(e){console.error(e);$("farmerMessage").textContent="Could not save product. Firestore database/rules access must be enabled."}}
+async function placeOrder(){if(!cart.length)return alert("Your cart is empty.");const address=$("checkoutAddress").value.trim();if(!address)return alert("Enter delivery address.");if(!currentUser.name)return alert("Please login first.");try{if(!await dbReady())throw Error("Firebase not ready");const {collection,addDoc,serverTimestamp}=window.farmFreshFirestore;const order={customerName:currentUser.name,customerMobile:currentUser.mobile||"",address,items:cart.map(p=>({productId:p.id,name:p.name,price:p.price,quantity:p.count,unit:p.qty||""})),total:cart.reduce((s,p)=>s+p.price*p.count,0),status:"Order placed",createdAt:serverTimestamp(),customerLocation:currentCoords||null};const ref=await addDoc(collection(window.farmFreshDB,"orders"),order);alert("Order request saved! Your Order ID: "+ref.id);cart=[];showCart();loadOrders()}catch(e){console.error(e);alert("Order save failed. Firebase Firestore rules/database setup is required.")}}
+async function loadOrders(){try{if(!await dbReady())return;const {collection,getDocs,query,orderBy,limit}=window.farmFreshFirestore;const q=query(collection(window.farmFreshDB,"orders"),orderBy("createdAt","desc"),limit(30));const snap=await getDocs(q);const list=snap.docs.filter(d=>!currentUser.mobile||d.data().customerMobile===currentUser.mobile);$("orderList").innerHTML=list.length?list.map(d=>`<div class="status"><b>Order:</b> ${d.id}<br><b>Status:</b> ${escapeHTML(d.data().status||"Pending")}<br><b>Address:</b> ${escapeHTML(d.data().address||"")}<br><button class="secondary" onclick="watchOrder('${d.id}')">Track this order</button><div id="track-${d.id}" class="small"></div></div>`).join(""):"No orders found."}catch(e){console.warn("Order list unavailable:",e);$("orderList").textContent="Orders unavailable. Check Firestore rules."}}
+function watchOrder(id){if(unsubscribeOrder)unsubscribeOrder();const {doc,onSnapshot}=window.farmFreshFirestore;unsubscribeOrder=onSnapshot(doc(window.farmFreshDB,"orders",id),snap=>{if(!snap.exists())return;const d=snap.data();const target=$("track-"+id);if(target)target.innerHTML="Status: "+escapeHTML(d.status||"Pending")+(d.deliveryLocation?` · Delivery location: ${d.deliveryLocation.latitude.toFixed(4)}, ${d.deliveryLocation.longitude.toFixed(4)}`:" · Delivery location not shared yet.");},e=>console.error(e))}
+function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="This browser does not support GPS."; $("locationMessage").textContent="Getting your location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("coordinates").textContent=`Latitude: ${currentCoords.latitude.toFixed(6)}, Longitude: ${currentCoords.longitude.toFixed(6)}`;$("locationMessage").textContent="Location captured with your permission.";$("deliveryAddress").value=$("deliveryAddress").value||"GPS location selected";openMap()},err=>{$("locationMessage").textContent="Could not get location: "+err.message},{enableHighAccuracy:true,timeout:15000})}
+function openMap(){const address=$("deliveryAddress").value.trim();const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:address;if(!q)return $("locationMessage").textContent="Enter an address or use current location first.";$("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Verify the address before ordering."}
+function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
+function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
+function startVoiceSearch(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert("Voice search is not supported in this browser. Try Chrome.");const r=new SR();r.lang=$("language").value==="te"?"te-IN":$("language").value==="hi"?"hi-IN":"en-IN";r.onresult=e=>{$("search").value=e.results[0][0].transcript;renderProducts()};r.onerror=()=>alert("Voice search could not hear you. Try again.");r.start()}
+const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
+function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
+function restoreUser(){try{const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");if(u?.name){currentUser=u;$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value=u.address||"";$("checkoutAddress").value=u.address||"";loadOrders()}}catch(e){}}
+window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
+showCart();renderProducts();restoreUser();
 </script>
-
-<script>
-/* MSG91 CONFIGURATION */
-
-var configuration={
- widgetId:"366c6665326d303435363634",
- tokenAuth:"597019TScnh1Fz6b19234eP1",
- exposeMethods:true,
-
- success:(data)=>{
-  console.log("MSG91 success:",data);
- },
-
- failure:(error)=>{
-  console.log("MSG91 failure:",error);
- }
-
-};
-
-let otpRequestId="";
-let otpServiceReady=false;
-let otpVerified=false;
-
-/* MSG91 LOAD */
-
-function msg91Loaded(){
- try{
-  if(typeof window.initSendOTP!=="function"){
-   document.getElementById("loginMessage").innerText=
-   "MSG91 could not initialize.";
-   return;
-  }
-
-  window.initSendOTP(configuration);
-
-  otpServiceReady=true;
-  document.getElementById("loginMessage").innerText=
-  "Enter your mobile number to continue.";
-
- }catch(error){
-  console.log(error);
-  document.getElementById("loginMessage").innerText=
-  "OTP service initialization failed.";
- }
-}
-
-/* SEND OTP */
-
-function sendFarmFreshOTP(){
-
- const mobile=document.getElementById("mobileNumber").value.trim();
- const message=document.getElementById("loginMessage");
-
- if(!/^[6-9][0-9]{9}$/.test(mobile)){
-  message.innerText="Enter a valid 10 digit mobile number.";
-  return;
- }
-
- if(!otpServiceReady||typeof window.sendOtp!=="function"){
-  message.innerText="OTP service is not ready.";
-  return;
- }
-
- message.innerText="Sending OTP...";
-
- window.sendOtp(
-  "91"+mobile,
-
-  (data)=>{
-   console.log("OTP sent:",data);
-
-   otpRequestId=data && data.message ? data.message : "";
-
-   if(!otpRequestId){
-    message.innerText="OTP request ID missing. Please try again.";
-    return;
-   }
-
-   document.getElementById("phoneSection").style.display="none";
-   document.getElementById("otpSection").style.display="block";
-   document.getElementById("loginTitle").innerText="OTP Verification";
-   document.getElementById("loginDescription").innerText=
-   "Enter the OTP sent to your mobile.";
-
-   message.innerText="OTP sent successfully.";
-  },
-
-  (error)=>{
-   console.log(error);
-   console.log("OTP ERROR DETAILS:",error);
-message.innerText="Error: "+JSON.stringify(error);
-
-  }
- );
-}
-
-/* RESEND OTP */
-
-function resendFarmFreshOTP(){
-
- const message=document.getElementById("loginMessage");
-
- if(!otpRequestId){
-  message.innerText="Please send OTP first.";
-  return;
- }
-
- message.innerText="Resending OTP...";
-
- window.retryOtp(
-  null,
-
-  (data)=>{
-   console.log("Resend response:",data);
-   message.innerText="OTP sent again. Check your phone.";
-  },
-
-  (error)=>{
-   console.log(error);
-   message.innerText="Could not resend OTP.";
-  },
-
-  otpRequestId
- );
-}
-
-/* VERIFY OTP */
-
-function verifyFarmFreshOTP(){
-
- const otp=document.getElementById("otpCode").value.trim();
- const message=document.getElementById("loginMessage");
-
- if(!otp){
-  message.innerText="Please enter OTP.";
-  return;
- }
-
- if(!otpRequestId){
-  message.innerText="Please send OTP first.";
-  return;
- }
-
- message.innerText="Verifying OTP...";
-
- window.verifyOtp(
-  otp,
-
-  (data)=>{
-   console.log("OTP verified:",data);
-window.farmFreshAccessToken = data.message;
-
-   otpVerified=true;
-
-   document.getElementById("otpSection").style.display="none";
-   document.getElementById("detailsSection").style.display="block";
-
-   document.getElementById("loginTitle").innerText="Customer Details";
-   document.getElementById("loginDescription").innerText=
-   "Enter your delivery details.";
-
-   message.innerText="OTP verified successfully!";
-  },
-
-  (error)=>{
-   console.log(error);
-   message.innerText="Invalid OTP. Please try again.";
-  },
-
-  otpRequestId
- );
-}
-
-/* OPEN HOME */
-
-async function openFarmFreshHome(){
-
- if(!otpVerified){
-  document.getElementById("loginMessage").innerText=
-  "Please verify OTP first.";
-  return;
- }
-
- const name=document.getElementById("customerName").value.trim();
- const address=document.getElementById("customerAddress").value.trim();
-
- if(!name||!address){
-  document.getElementById("loginMessage").innerText=
-  "Please enter your name and address.";
-  return;
- }
-
-if(!window.farmFreshAccessToken){
-  document.getElementById("loginMessage").innerText=
-  "OTP token missing. Please login again.";
-  return;
-}
-
-try {
-  const response = await fetch(
-    "https://farmfresh-api.nishanthgangadhari666.workers.dev",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        accessToken: window.farmFreshAccessToken,
-        name: name,
-        address: address
-      })
-    }
-  );
-
-  const result = await response.json();
-
-  if(!response.ok || !result.success){
-    document.getElementById("loginMessage").innerText=
-    "Saving failed: " + (result.error || "Please try again.");
-    return;
-  }
-
-} catch(error) {
-  document.getElementById("loginMessage").innerText=
-  "Server connection failed. Please try again.";
-  return;
-}
-
- document.getElementById("loginScreen").style.display="none";
- document.body.classList.remove("login-active");
- window.scrollTo(0,0);
-}
-function showFarmerRegistration(){
- document.getElementById("phoneSection").style.display="none";
- document.getElementById("otpSection").style.display="none";
- document.getElementById("detailsSection").style.display="none";
- document.getElementById("farmerRegistrationSection").style.display="block";
-
- document.getElementById("loginTitle").innerText="Farmer Registration";
- document.getElementById("loginDescription").innerText="Register to sell your products on FarmFresh.";
- document.getElementById("loginMessage").innerText="";
-}
-
-function showCustomerLogin(){
- document.getElementById("farmerRegistrationSection").style.display="none";
- document.getElementById("phoneSection").style.display="block";
-
- document.getElementById("loginTitle").innerText="Welcome!";
- document.getElementById("loginDescription").innerText="Login with your mobile number";
- document.getElementById("loginMessage").innerText="Enter your mobile number to continue.";
-}
-let farmerOtpRequestId = "";
-let farmerOtpVerified = false;
-
-function sendFarmerOTP(){
- const mobile = document.getElementById("farmerMobile").value.trim();
-
- if(!/^[6-9][0-9]{9}$/.test(mobile)){
-  alert("Enter valid 10 digit farmer mobile number.");
-  return;
- }
-
- window.sendOtp(
-  "91" + mobile,
-  (data)=>{
-   farmerOtpRequestId = data && data.message ? data.message : "";
-   if(farmerOtpRequestId){
-    alert("Farmer OTP sent successfully.");
-   }else{
-    alert("OTP request ID missing. Try again.");
-   }
-  },
-  (error)=>{
-   console.log(error);
-   alert("Farmer OTP sending failed.");
-  }
- );
-}
-
-function verifyFarmerOTP(){
- const otp = document.getElementById("farmerOtpCode").value.trim();
-
- if(!otp || !farmerOtpRequestId){
-  alert("Send OTP first and enter the OTP.");
-  return;
- }
-
- window.verifyOtp(
-  otp,
-  (data)=>{
-   farmerOtpVerified = true;
-   window.farmerFreshFarmerAccessToken = data.message;
-   alert("Farmer mobile verified successfully!");
-  },
-  (error)=>{
-   console.log(error);
-   alert("Invalid Farmer OTP.");
-  },
-  farmerOtpRequestId
- );
-}
-
-/* SAVE FARMER REGISTRATION */
-
-async function registerFarmer(){
-
- if(!farmerOtpVerified ||
-    !window.farmFreshFarmerAccessToken){
-  alert("Please verify Farmer OTP first.");
-  return;
- }
-
- const name = document.getElementById("farmerName").value.trim();
- const mobile = document.getElementById("farmerMobile").value.trim();
- const farmName = document.getElementById("farmName").value.trim();
- const address = document.getElementById("farmerAddress").value.trim();
- const category = document.getElementById("farmerCategory").value.trim();
-
- if(!name || !mobile || !farmName || !address || !category){
-  alert("Please fill all Farmer details.");
-  return;
- }
-
- try{
-
-  const response = await fetch(
-   "https://farmfresh-api.nishanthgangadhari666.workers.dev",
-   {
-    method:"POST",
-    headers:{
-     "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-     role:"farmer",
-     accessToken:window.farmFreshFarmerAccessToken,
-     name:name,
-     mobile:mobile,
-     farmName:farmName,
-     address:address,
-     category:category
-    })
-   }
-  );
-
-  const result = await response.json();
-
-  if(!response.ok || !result.success){
-   alert("Farmer Registration failed: " +
-    (result.error || "Please try again."));
-   return;
-  }
-
-  alert("Farmer Registration successful!");
-
- }catch(error){
-  console.log(error);
-  alert("Server connection failed.");
- }
-}
-
-</script>
-
-<script
- src="https://verify.msg91.com/otp-provider.js"
- onload="msg91Loaded()"
- onerror="document.getElementById('loginMessage').innerText='MSG91 script failed to load.'">
-</script>
-
+<script src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script failed to load.'"></script>
 </body>
 </html>
