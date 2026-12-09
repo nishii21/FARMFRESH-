@@ -106,9 +106,19 @@ footer{background:#176b3a;color:white;text-align:center;padding:22px;margin-top:
   <input id="farmerName" placeholder="Farmer Name">
   <input id="farmerMobile" type="tel" maxlength="10"
          placeholder="Mobile Number">
+<button type="button" onclick="sendFarmerOTP()">Send Farmer OTP</button>
+<input id="farmerOtpCode" type="text" maxlength="9"
+       placeholder="Enter Farmer OTP">
+
+<button type="button" onclick="verifyFarmerOTP()">
+  Verify Farmer OTP
+</button>
   <input id="farmName" placeholder="Farm Name">
   <input id="farmerAddress" placeholder="Farm Address">
   <input id="farmerCategory" placeholder="Products Category">
+<button type="button" onclick="registerFarmer()">
+  Register Farmer
+</button>
   <button type="button" onclick="showCustomerLogin()">
     Back to Customer Login
   </button>
@@ -471,6 +481,56 @@ function showCustomerLogin(){
  document.getElementById("loginTitle").innerText="Welcome!";
  document.getElementById("loginDescription").innerText="Login with your mobile number";
  document.getElementById("loginMessage").innerText="Enter your mobile number to continue.";
+}
+let farmerOtpRequestId = "";
+let farmerOtpVerified = false;
+
+function sendFarmerOTP(){
+ const mobile = document.getElementById("farmerMobile").value.trim();
+
+ if(!/^[6-9][0-9]{9}$/.test(mobile)){
+  alert("Enter valid 10 digit farmer mobile number.");
+  return;
+ }
+
+ window.sendOtp(
+  "91" + mobile,
+  (data)=>{
+   farmerOtpRequestId = data && data.message ? data.message : "";
+   if(farmerOtpRequestId){
+    alert("Farmer OTP sent successfully.");
+   }else{
+    alert("OTP request ID missing. Try again.");
+   }
+  },
+  (error)=>{
+   console.log(error);
+   alert("Farmer OTP sending failed.");
+  }
+ );
+}
+
+function verifyFarmerOTP(){
+ const otp = document.getElementById("farmerOtpCode").value.trim();
+
+ if(!otp || !farmerOtpRequestId){
+  alert("Send OTP first and enter the OTP.");
+  return;
+ }
+
+ window.verifyOtp(
+  otp,
+  (data)=>{
+   farmerOtpVerified = true;
+   window.farmerFreshFarmerAccessToken = data.message;
+   alert("Farmer mobile verified successfully!");
+  },
+  (error)=>{
+   console.log(error);
+   alert("Invalid Farmer OTP.");
+  },
+  farmerOtpRequestId
+ );
 }
 </script>
 
