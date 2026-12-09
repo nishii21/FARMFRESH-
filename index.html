@@ -97,6 +97,22 @@ footer{background:#176b3a;color:white;text-align:center;padding:22px;margin-top:
  </div>
 
  <p id="loginMessage">Loading OTP service...</p>
+<button type="button" onclick="showFarmerRegistration()">
+  Register as Farmer / Seller
+</button>
+
+<div id="farmerRegistrationSection" style="display:none">
+  <h2>Farmer Registration 🌾</h2>
+  <input id="farmerName" placeholder="Farmer Name">
+  <input id="farmerMobile" type="tel" maxlength="10"
+         placeholder="Mobile Number">
+  <input id="farmName" placeholder="Farm Name">
+  <input id="farmerAddress" placeholder="Farm Address">
+  <input id="farmerCategory" placeholder="Products Category">
+  <button type="button" onclick="showCustomerLogin()">
+    Back to Customer Login
+  </button>
+</div>
 </div>
 
 <!-- HOME PAGE -->
@@ -436,6 +452,25 @@ try {
  document.getElementById("loginScreen").style.display="none";
  document.body.classList.remove("login-active");
  window.scrollTo(0,0);
+}
+function showFarmerRegistration(){
+ document.getElementById("phoneSection").style.display="none";
+ document.getElementById("otpSection").style.display="none";
+ document.getElementById("detailsSection").style.display="none";
+ document.getElementById("farmerRegistrationSection").style.display="block";
+
+ document.getElementById("loginTitle").innerText="Farmer Registration";
+ document.getElementById("loginDescription").innerText="Register to sell your products on FarmFresh.";
+ document.getElementById("loginMessage").innerText="";
+}
+
+function showCustomerLogin(){
+ document.getElementById("farmerRegistrationSection").style.display="none";
+ document.getElementById("phoneSection").style.display="block";
+
+ document.getElementById("loginTitle").innerText="Welcome!";
+ document.getElementById("loginDescription").innerText="Login with your mobile number";
+ document.getElementById("loginMessage").innerText="Enter your mobile number to continue.";
 }
 </script>
 
