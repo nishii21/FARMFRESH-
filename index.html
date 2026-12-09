@@ -355,6 +355,7 @@ function verifyFarmFreshOTP(){
 
   (data)=>{
    console.log("OTP verified:",data);
+window.farmFreshAccessToken = data.message;
 
    otpVerified=true;
 
@@ -379,7 +380,7 @@ function verifyFarmFreshOTP(){
 
 /* OPEN HOME */
 
-function openFarmFreshHome(){
+async function openFarmFreshHome(){
 
  if(!otpVerified){
   document.getElementById("loginMessage").innerText=
@@ -395,6 +396,42 @@ function openFarmFreshHome(){
   "Please enter your name and address.";
   return;
  }
+
+if(!window.farmFreshAccessToken){
+  document.getElementById("loginMessage").innerText=
+  "OTP token missing. Please login again.";
+  return;
+}
+
+try {
+  const response = await fetch(
+    "https://farmfresh-api.nishanthgangadhari666.workers.dev",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        accessToken: window.farmFreshAccessToken,
+        name: name,
+        address: address
+      })
+    }
+  );
+
+  const result = await response.json();
+
+  if(!response.ok || !result.success){
+    document.getElementById("loginMessage").innerText=
+    "Saving failed: " + (result.error || "Please try again.");
+    return;
+  }
+
+} catch(error) {
+  document.getElementById("loginMessage").innerText=
+  "Server connection failed. Please try again.";
+  return;
+}
 
  document.getElementById("loginScreen").style.display="none";
  document.body.classList.remove("login-active");
