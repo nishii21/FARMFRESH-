@@ -151,6 +151,7 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
   <h3 id="total">Total: ₹0</h3>
   <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
   <button onclick="placeOrder()">Place Order (Cash on Delivery request)</button>
+  <p id="orderMessage" class="muted small" aria-live="polite"></p>
   <p class="muted small">ఇది COD order request మాత్రమే. Online payment ఇంకా కనెక్ట్ కాలేదు.</p>
  </section>
 
@@ -281,11 +282,13 @@ async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return
 async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=[...products.filter(p=>String(p.id).startsWith("demo")), ...remote];renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
 async function addFarmerProduct(){const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=$("newProductImage").value.trim(),details=$("newProductDetails").value.trim();if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";if(image&&!/^https?:\/\//i.test(image))return $("farmerMessage").textContent="Photo URL must start with http:// or https://.";try{const product={name,price,qty,category,village,image,details};const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||"Product save failed");products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();$("farmerMessage").textContent="Product added successfully.";["newProductName","newProductPrice","newProductQty","newProductVillage","newProductImage","newProductDetails"].forEach(id=>$(id).value="")}catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}}
 async function placeOrder(){
- if(!cart.length)return alert("Your cart is empty.");
+ const message=$("orderMessage");
+ const showOrderMessage=(text,isError=false)=>{message.textContent=text;message.style.color=isError?"#b42318":"#176b3a";};
+ if(!cart.length)return showOrderMessage("Your cart is empty.",true);
  const address=$("checkoutAddress").value.trim();
- if(!address)return alert("Enter delivery address.");
- if(!currentUser.name)return alert("Please login first.");
- if(!window.farmFreshCustomerSessionToken)return alert("Your secure login session expired. Please login again with OTP.");
+ if(!address)return showOrderMessage("Please enter your delivery address.",true);
+ if(!currentUser.name)return showOrderMessage("Please login first.",true);
+ if(!window.farmFreshCustomerSessionToken)return showOrderMessage("Your secure login session expired. Please login again with OTP.",true);
  const order={
   customerName:currentUser.name,
   address,
@@ -293,18 +296,19 @@ async function placeOrder(){
   total:cart.reduce((s,p)=>s+Number(p.price)*p.count,0),
   customerLocation:currentCoords||null
  };
+ showOrderMessage("Placing your order...");
  try{
   const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshCustomerSessionToken,order})});
   const result=await res.json();
   if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
-  alert("Order placed successfully! Your Order ID: "+result.id);
   cart=[];
   showCart();
   renderProducts();
+  showOrderMessage("Order placed successfully! Order ID: "+result.id);
   await loadOrders();
  }catch(e){
   console.error("Place order failed:",e);
-  alert("Order save failed: "+e.message);
+  showOrderMessage("Order save failed: "+e.message,true);
  }
 }
 async function loadOrders(){
