@@ -116,92 +116,71 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
 </section></div>
 
 <main class="wrap">
- <input class="search" id="search" placeholder="🔍 Search vegetables, rice, milk, village..." oninput="renderProducts()">
- <div id="page-shop" class="app-page"><h2 class="section" id="categories">Shop by Category</h2>
- <div class="categories">
-  <div class="category">🥬<br>Vegetables</div><div class="category">🍎<br>Fruits</div>
-  <div class="category">🌾<br>Grains & Pulses</div><div class="category">🥛<br>Milk & Dairy</div>
-  <div class="category">🥚<br>Eggs & Poultry</div><div class="category">🐟<br>Fish & Seafood</div>
-  <div class="category">🌱<br>Seeds & Farm Supplies</div><div class="category">🧺<br>Village Products</div>
+ <div id="page-shop" class="app-page">
+  <input class="search" id="search" placeholder="🔍 Search vegetables, rice, milk, village..." oninput="renderProducts()">
+  <h2 class="section" id="categories">Shop by Category</h2>
+  <div class="categories">
+   <div class="category">🥬<br>Vegetables</div><div class="category">🍎<br>Fruits</div>
+   <div class="category">🌾<br>Grains & Pulses</div><div class="category">🥛<br>Milk & Dairy</div>
+   <div class="category">🥚<br>Eggs & Poultry</div><div class="category">🐟<br>Fish & Seafood</div>
+   <div class="category">🌱<br>Seeds & Farm Supplies</div><div class="category">🧺<br>Village Products</div>
+  </div>
+  <h2 class="section" id="products">Fresh Products</h2>
+  <p class="muted" style="text-align:center">రైతులు జోడించిన ఉత్పత్తులు ఇక్కడ కనిపిస్తాయి.</p>
+  <div class="products" id="productList"></div>
  </div>
-
- <h2 class="section" id="products">Fresh Products</h2>
- <p class="muted" style="text-align:center">రైతులు జోడించిన ఉత్పత్తులు ఇక్కడ కనిపిస్తాయి. ఇంటర్నెట్ / Firebase అనుమతులు అవసరం.</p>
- <div class="products" id="productList"></div></div>
-
- <div id="page-seller" class="app-page"><section class="panel" id="farmer">
-  <h2 class="section">🌾 Farmer Product Listing</h2>
-  <p class="muted">మీ ఉత్పత్తి వివరాలు జోడించండి. Firebase Firestore అనుమతులు ఉంటే అందరికీ కనిపిస్తాయి.</p>
-  <div class="grid2">
-   <div><label>Product Name</label><input id="newProductName" placeholder="ఉదా: Fresh Tomatoes"></div>
-   <div><label>Price (₹)</label><input id="newProductPrice" type="number" min="1" placeholder="Price"></div>
-   <div><label>Quantity / Unit</label><input id="newProductQty" placeholder="ఉదా: 20 kg"></div>
-   <div><label>Category</label><select id="newProductCategory"><option>Vegetables</option><option>Fruits</option><option>Grains & Pulses</option><option>Milk & Dairy</option><option>Eggs & Poultry</option><option>Fish & Seafood</option><option>Seeds & Farm Supplies</option><option>Village Products</option><option>Other</option></select></div>
-   <div><label>Village / Town</label><input id="newProductVillage" placeholder="Village, Mandal, District"></div>
-   <div><label>Photo URL (optional)</label><input id="newProductImage" type="url" placeholder="https://... image link"></div>
-  </div>
-  <label>Product Details</label><textarea id="newProductDetails" rows="2" placeholder="Freshness, harvest date, delivery details..."></textarea>
-  <button onclick="addFarmerProduct()">Add Product</button>
-  <p id="farmerMessage" class="muted"></p>
-  <div class="panel" id="sellerOrdersPanel">
-   <h3>📦 My Customer Orders</h3>
-   <button class="secondary" onclick="loadSellerOrders()">🔄 Load My Orders</button>
-   <p id="sellerOrdersMessage" class="muted small" aria-live="polite">Farmer login అయిన తర్వాత మీ products ఉన్న orders ఇక్కడ కనిపిస్తాయి.</p>
-   <div id="sellerOrdersList"></div>
-  </div>
- </section></div>
-
- <div id="page-delivery" class="app-page"><section class="panel" id="location">
-  <h2 class="section">📍 Delivery Location</h2>
-  <label>Delivery Address / Village</label><input id="deliveryAddress" placeholder="House, village, mandal, district">
-  <div class="row" style="margin-top:10px"><button onclick="getMyLocation()">Use My Current Location</button><button class="secondary" onclick="openMap()">Open Map</button></div>
-  <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p>
-  <p id="coordinates" class="small"></p>
-  <iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
- </section>
-
- <section class="panel" id="delivery">
-  <h2>🛒 Your Shopping Cart</h2><div id="cartItems">Your cart is empty.</div>
-  <h3 id="total">Total: ₹0</h3>
-  <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
-  <button onclick="placeOrder()">Place Order (Cash on Delivery request)</button>
-  <p id="orderMessage" class="muted small" aria-live="polite"></p>
-  <p class="muted small">ఇది COD order request మాత్రమే. Online payment ఇంకా కనెక్ట్ కాలేదు.</p>
- </section></div>
-
- <div id="page-orders" class="app-page"><section class="panel" id="orders">
-  <h2 class="section">📦 My Orders & Tracking</h2>
-  <button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button>
-  <div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div>
-  <p class="muted small">Order status seller / admin update చేసినప్పుడు ఇక్కడ refresh చేసి చూడవచ్చు. Live map tracking ఇంకా configure చేయాలి.</p>
- </section>
-
+ <div id="page-seller" class="app-page">
+  <section class="panel" id="farmer">
+   <h2 class="section">🌾 Farmer Product Listing</h2>
+   <p class="muted">మీ ఉత్పత్తి వివరాలు జోడించండి.</p>
+   <div class="grid2">
+    <div><label>Product Name</label><input id="newProductName" placeholder="ఉదా: Fresh Tomatoes"></div>
+    <div><label>Price (₹)</label><input id="newProductPrice" type="number" min="1" placeholder="Price"></div>
+    <div><label>Quantity / Unit</label><input id="newProductQty" placeholder="ఉదా: 20 kg"></div>
+    <div><label>Category</label><select id="newProductCategory"><option>Vegetables</option><option>Fruits</option><option>Grains & Pulses</option><option>Milk & Dairy</option><option>Eggs & Poultry</option><option>Fish & Seafood</option><option>Seeds & Farm Supplies</option><option>Village Products</option><option>Other</option></select></div>
+    <div><label>Village / Town</label><input id="newProductVillage" placeholder="Village, Mandal, District"></div>
+    <div><label>Photo URL (optional)</label><input id="newProductImage" type="url" placeholder="https://... image link"></div>
+   </div>
+   <label>Product Details</label><textarea id="newProductDetails" rows="2" placeholder="Freshness, harvest date, delivery details..."></textarea>
+   <button onclick="addFarmerProduct()">Add Product</button>
+   <p id="farmerMessage" class="muted"></p>
+   <div class="panel" id="sellerOrdersPanel"><h3>📦 My Customer Orders</h3><button class="secondary" onclick="loadSellerOrders()">🔄 Load My Orders</button><p id="sellerOrdersMessage" class="muted small" aria-live="polite">Farmer login అయిన తర్వాత మీ products ఉన్న orders ఇక్కడ కనిపిస్తాయి.</p><div id="sellerOrdersList"></div></div>
+  </section>
  </div>
-
- <div id="page-cart" class="app-page"><section class="panel" id="cart">
-  <h2 class="section">🚚 Delivery Partner Location Update</h2>
-  <label>Order ID</label><input id="deliveryOrderId" placeholder="Order ID">
-  <button onclick="startDeliverySharing()">Start Sharing My Location</button>
-  <button class="secondary" onclick="stopDeliverySharing()">Stop Sharing</button>
-  <p id="deliveryMessage" class="muted">Delivery partner feature.</p>
- </section></div>
-<div id="page-profile" class="app-page"><section class="panel" id="dashboard">
-  <h2 class="section">👤 My Customer Dashboard</h2>
-  <div class="status">
-    <b>Name:</b> <span id="profileName">—</span><br>
-    <b>Mobile:</b> <span id="profileMobile">—</span><br>
-    <b>Delivery Address:</b> <span id="profileAddress">—</span>
-  </div>
-  <label>Update Delivery Address</label>
-  <input id="profileAddressEdit" placeholder="Enter your delivery address">
-  <div class="row">
-    <button onclick="saveProfileAddress()">Save Address</button>
-    <button class="secondary" onclick="document.getElementById('orders').scrollIntoView({behavior:'smooth'})">My Orders</button>
-    <button class="secondary" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})">My Cart</button>
-  </div>
-  <p id="profileMessage" class="muted small"></p>
-  <button class="danger" onclick="logoutFarmFresh()">Logout</button>
-</section></div>
+ <div id="page-delivery" class="app-page">
+  <section class="panel" id="location">
+   <h2 class="section">📍 Delivery Location</h2>
+   <label>Delivery Address / Village</label><input id="deliveryAddress" placeholder="House, village, mandal, district">
+   <div class="row" style="margin-top:10px"><button onclick="getMyLocation()">Use My Current Location</button><button class="secondary" onclick="openMap()">Open Map</button></div>
+   <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p><p id="coordinates" class="small"></p><iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
+  </section>
+  <section class="panel" id="deliveryPartner">
+   <h2 class="section">🚚 Delivery Partner Location Update</h2>
+   <label>Order ID</label><input id="deliveryOrderId" placeholder="Order ID">
+   <button onclick="startDeliverySharing()">Start Sharing My Location</button><button class="secondary" onclick="stopDeliverySharing()">Stop Sharing</button>
+   <p id="deliveryMessage" class="muted">Delivery partner feature.</p>
+  </section>
+ </div>
+ <div id="page-cart" class="app-page">
+  <section class="panel" id="cart">
+   <h2>🛒 Your Shopping Cart</h2><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3>
+   <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
+   <button onclick="placeOrder()">Place Order (Cash on Delivery request)</button><p id="orderMessage" class="muted small" aria-live="polite"></p>
+   <p class="muted small">ఇది COD order request మాత్రమే. Online payment ఇంకా కనెక్ట్ కాలేదు.</p>
+  </section>
+ </div>
+ <div id="page-orders" class="app-page">
+  <section class="panel" id="orders"><h2 class="section">📦 My Orders & Tracking</h2><button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button><div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div><p class="muted small">Order status seller / admin update చేసినప్పుడు ఇక్కడ refresh చేసి చూడవచ్చు. Live map tracking ఇంకా configure చేయాలి.</p></section>
+ </div>
+ <div id="page-profile" class="app-page">
+  <section class="panel" id="dashboard">
+   <h2 class="section">👤 My Customer Dashboard</h2>
+   <div class="status"><b>Name:</b> <span id="profileName">—</span><br><b>Mobile:</b> <span id="profileMobile">—</span><br><b>Delivery Address:</b> <span id="profileAddress">—</span></div>
+   <label>Update Delivery Address</label><input id="profileAddressEdit" placeholder="Enter your delivery address">
+   <div class="row"><button onclick="saveProfileAddress()">Save Address</button><button class="secondary" onclick="showPage('orders')">My Orders</button><button class="secondary" onclick="showPage('cart')">My Cart</button></div>
+   <p id="profileMessage" class="muted small"></p><button class="danger" onclick="logoutFarmFresh()">Logout</button>
+  </section>
+ </div>
 </main>
 <footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p>© 2026 FarmFresh</p></footer>
 
