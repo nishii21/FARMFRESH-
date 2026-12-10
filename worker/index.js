@@ -247,7 +247,7 @@ export default {
       }
 
       if (path === "/seller/products" && request.method === "GET") {
-        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const farmerProducts = (await readCollection(env, "products"))
           .filter(product => product.farmerMobile === farmerMobile);
