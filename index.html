@@ -567,7 +567,7 @@ async function loadOrders(){
   const data=await res.json();
   if(!res.ok||!data.success)throw Error(data.error||"Orders could not load.");
   const list=data.orders||[];
-  $("orderList").innerHTML=list.length?list.map(o=>`<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(sellerStatusLabel(o.status||"placed"))}<br><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`).join(""):"No orders found.";
+  $("orderList").innerHTML=list.length?list.map(o=>{const steps=["placed","accepted","packed","out_for_delivery","delivered"];const active=steps.indexOf(o.status||"placed");const progress=steps.map((st,i)=>`<span class="tracking-step ${i<=active?"done":""} ${i===active?"current":""}">${sellerStatusLabel(st)}</span>`).join("");return `<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(sellerStatusLabel(o.status||"placed"))}<div class="tracking-steps">${progress}</div><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`}).join(""):"No orders found.";
  }catch(e){
   console.warn("Order list unavailable:",e);
   $("orderList").textContent="Orders unavailable: "+e.message;
