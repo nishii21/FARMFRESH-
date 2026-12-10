@@ -313,6 +313,12 @@ let cart=[],products=[
 let currentUser={name:"",mobile:"",address:""},currentCoords=null,deliveryWatch=null,unsubscribeOrder=null;
 const $=id=>document.getElementById(id);
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
+let homeCategoryFilter="";
+function setHomeCategory(category){homeCategoryFilter=category;const input=$("search");if(input)input.value="";const h=$("homeProductsHeading");if(h)h.textContent=category?"🌿 "+category:"🌿 All Fresh Products";renderProducts();}
+function syncHomeSearch(value){const input=$("search");if(input)input.value=value;homeCategoryFilter="";renderProducts();}
+function toggleFarmMenu(close){const p=$("farmMenu");if(!p)return;if(close)p.classList.add("hidden");else p.classList.toggle("hidden");}
+function showFarmHelp(){toggleFarmMenu(true);notify("Help: For order support, open My Orders. For address support, open Delivery Location. Official customer care contact will be added after confirmation.");}
+function getHomeCurrentLocation(){if(!navigator.geolocation){$("homeLocationMessage").textContent="GPS is not supported on this device.";return;} $("homeLocationMessage").textContent="Getting current location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("homeLocationLabel").textContent="Current location selected";$("deliveryAddress").value="Current location selected";$("homeLocationMessage").textContent="Location selected. Add house and village details in Delivery before ordering.";},err=>{$("homeLocationMessage").textContent="Location unavailable: "+err.message;},{enableHighAccuracy:true,timeout:15000});}
 function openFarmFreshFeature(feature){
  if(feature==="map"){showPage("delivery");return}
  if(feature==="live"||feature==="harvest"||feature==="farmer"||feature==="deals"){
@@ -382,7 +388,7 @@ function verifyFarmerOTP(){const otp=$("farmerOtpCode").value.trim();if(!otp||!f
 async function registerFarmer(){if(!farmerOtpVerified||!window.farmFreshFarmerAccessToken)return farmerFormNotice("farmerDetailsMessage","Please complete Farmer OTP login first.",true);const name=$("farmerName").value.trim(),mobile=$("farmerMobile").value.trim(),farmName=$("farmName").value.trim(),address=$("farmerAddress").value.trim(),category=$("farmerCategory").value.trim();if(!name||!mobile||!farmName||!address||!category)return farmerFormNotice("farmerDetailsMessage","Please fill all Farmer details.",true);farmerFormNotice("farmerDetailsMessage","Saving your details...");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"farmer",accessToken:window.farmFreshFarmerAccessToken,name,mobile,farmName,address,category})});const result=await res.json();if(!res.ok||!result.success)return farmerFormNotice("farmerDetailsMessage","Registration failed: "+(result.error||"Please try again."),true);if(!result.sessionToken)return farmerFormNotice("farmerDetailsMessage","Registration completed, but secure farmer session was not created. Please try again.",true);window.farmFreshFarmerSessionToken=result.sessionToken;currentUser={name,mobile,address,farmName,category,role:"farmer"};$("farmerDetailsSection").style.display="none";$("farmer").style.display="block";document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");farmerFormNotice("farmerMessage","");loadFarmerProducts();loadSellerOrders();$("farmer").scrollIntoView({behavior:"smooth"});}catch(e){console.error(e);farmerFormNotice("farmerDetailsMessage","Server connection failed.",true)}}
 function renderProducts(){
  const q=($("search")?.value||"").toLowerCase();
- const filtered=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q));
+ const filtered=products.filter(p=>(!homeCategoryFilter||String(p.category||"").toLowerCase().includes(homeCategoryFilter.toLowerCase()))&&(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q));
  const html=filtered.map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";
  if($("productList"))$("productList").innerHTML=html;
  if($("homeProductList"))$("homeProductList").innerHTML=html;
@@ -599,7 +605,7 @@ const translations={te:{tag:"రైతు నుంచి మీ ఇంటిక
 function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
 function renderDashboard(){
 if(!$("profileName"))return;
-$("profileName").textContent=currentUser.name||"—";
+$("profileName").textContent=currentUser.name||"—";const avatar=$("headerAvatar");if(avatar)avatar.textContent=currentUser.name?currentUser.name.trim().charAt(0).toUpperCase():"👤";
 $("profileMobile").textContent=currentUser.mobile||"—";
 $("profileAddress").textContent=currentUser.address||"—";
 $("profileAddressEdit").value=currentUser.address||"";
@@ -613,7 +619,7 @@ currentUser.address=address;
 localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
 $("deliveryAddress").value=address;
 $("checkoutAddress").value=address;
-renderDashboard();
+renderDashboard();$("homeLocationLabel").textContent=address;
 $("profileMessage").textContent="Delivery address saved on this device.";
 }
 
