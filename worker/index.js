@@ -102,32 +102,43 @@ async function verifyMsg91(accessToken, env) {
   return String(data.message).replace(/\D/g, "");
 }
 
-async function createFarmerSession(mobile, env) {
+async function createUserSession(mobile, role, env) {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.private_key));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const payload = b64url(JSON.stringify({ sub: mobile, role: "farmer", exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60 }));
+  const payload = b64url(JSON.stringify({ sub: mobile, role, exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60 }));
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return payload + "." + b64url(new Uint8Array(signature));
 }
 
-async function verifyFarmerSession(token, env) {
-  if (!token || typeof token !== "string") throw new Error("Farmer session missing. Please login again.");
+async function verifyUserSession(token, env, expectedRole) {
+  if (!token || typeof token !== "string") throw new Error("Secure session missing. Please login again with OTP.");
   const parts = token.split(".");
-  if (parts.length !== 2) throw new Error("Invalid farmer session. Please login again.");
+  if (parts.length !== 2) throw new Error("Invalid secure session. Please login again.");
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.private_key));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   let payload;
   try {
     payload = JSON.parse(atob(parts[0].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[0].length % 4) % 4)));
-  } catch { throw new Error("Invalid farmer session. Please login again."); }
-  const signature = Uint8Array.from(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[1].length % 4) % 4)), ch => ch.charCodeAt(0));
+  } catch { throw new Error("Invalid secure session. Please login again."); }
+  let signature;
+  try {
+    signature = Uint8Array.from(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[1].length % 4) % 4)), ch => ch.charCodeAt(0));
+  } catch { throw new Error("Invalid secure session. Please login again."); }
   const valid = await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(parts[0]));
-  if (!valid || payload.role !== "farmer" || !payload.sub || payload.exp < Math.floor(Date.now() / 1000)) {
-    throw new Error("Farmer session expired or invalid. Please login again.");
+  if (!valid || payload.role !== expectedRole || !payload.sub || payload.exp < Math.floor(Date.now() / 1000)) {
+    throw new Error("Secure session expired or invalid. Please login again.");
   }
   return payload.sub;
+}
+
+async function createFarmerSession(mobile, env) {
+  return createUserSession(mobile, "farmer", env);
+}
+
+async function verifyFarmerSession(token, env) {
+  return verifyUserSession(token, env, "farmer");
 }
 
 async function firestoreRequest(env, path, method = "GET", body) {
@@ -211,7 +222,8 @@ export default {
           name: body.name, mobile, address: body.address,
           role: "customer", createdAt: new Date().toISOString()
         });
-        return json({ success: true, mobile, role: "customer" }, 200, origin);
+        const sessionToken = await createUserSession(mobile, "customer", env);
+        return json({ success: true, mobile, role: "customer", sessionToken }, 200, origin);
       }
 
       if (path === "/products" && request.method === "GET") {
@@ -230,8 +242,8 @@ export default {
         return json({ success: true, id }, 200, origin);
       }
 
-      const accessToken = body.accessToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
-      const mobile = await verifyMsg91(accessToken, env);
+      const sessionToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const mobile = await verifyUserSession(sessionToken, env, "customer");
       if (path === "/orders" && request.method === "POST") {
         const id = crypto.randomUUID();
         await saveDocument(env, "orders", id, {
