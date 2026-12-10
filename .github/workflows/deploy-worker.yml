@@ -23,9 +23,3 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
-          secrets: |
-            FIREBASE_SERVICE_ACCOUNT_JSON
-            MSG91_AUTHKEY
-        env:
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          MSG91_AUTHKEY: ${{ secrets.MSG91_AUTHKEY }}
