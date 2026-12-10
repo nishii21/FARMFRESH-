@@ -243,7 +243,7 @@ export default {
       }
 
       if (path === "/seller/orders" && request.method === "GET") {
-        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const allOrders = await readCollection(env, "orders");
         const sellerOrders = [];
@@ -263,7 +263,7 @@ export default {
       }
 
       if (path === "/orders/status" && request.method === "POST") {
-        const farmerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const farmerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const orderId = String(body.orderId || "");
         const allowedStatuses = new Set(["accepted", "packed", "out_for_delivery", "delivered", "cancelled"]);
