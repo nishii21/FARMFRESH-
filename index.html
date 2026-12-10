@@ -608,49 +608,26 @@ function farmMapplsZoom(delta){
   farmMapplsMap.setZoom(Math.max(5,Math.min(22,z+delta)));
  }else if(farmMap){if(delta>0)farmMap.zoomIn();else farmMap.zoomOut();}
 }
-function updateFarmMapPin(lat,lng,zoom=20){
+function updateFarmMapPin(lat,lng,zoom=19){
  currentCoords={latitude:lat,longitude:lng};
  $("mapPickerCoordinates").textContent=`📍 Selected: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
- if(window.mappls&&window.farmMapplsReady){
-  try{
-   if(!farmMapplsMap){
-    farmMapplsMap=new mappls.Map("farmMap",{center:{lat:lat,lng:lng},zoom:Math.min(22,Math.max(5,zoom)),zoomControl:true,zoomControlOptions:{position:mappls.ControlPosition.RIGHT_CENTER},geolocation:false,scrollZoom:true,fullscreenControl:false,scaleControl:true});
-    farmMapplsMap.addListener("click",e=>{
-     const p=e&&e.lngLat;
-     if(p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)))moveFarmPin(Number(p.lat),Number(p.lng));
-    });
-    farmMapplsMap.addListener("load",()=>{
-     if(!farmMapplsMarker){
-      farmMapplsMarker=new mappls.Marker({map:farmMapplsMap,position:{lat,lng},draggable:true});
-      farmMapplsMarker.addListener("dragend",()=>{
-       const p=farmMapplsMarker.getPosition();
-       if(p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)))moveFarmPin(Number(p.lat),Number(p.lng));
-      });
-     }
-    });
-   }else{
-    if(typeof farmMapplsMap.setCenter==="function")farmMapplsMap.setCenter([lat,lng]);
-    if(typeof farmMapplsMap.setZoom==="function")farmMapplsMap.setZoom(zoom);
-    if(farmMapplsMarker)farmMapplsMarker.setPosition({lat,lng});
-   }
-   setTimeout(()=>{if(farmMapplsMap&&typeof farmMapplsMap.resize==="function")farmMapplsMap.resize();},250);
-   return;
-  }catch(err){console.warn("Mappls map unavailable; using backup map",err);}
- }
  if(!farmMap){
-  farmMap=L.map("farmMap",{zoomControl:true,scrollWheelZoom:true}).setView([lat,lng],zoom);
+  farmMap=L.map("farmMap",{zoomControl:true,scrollWheelZoom:true,maxZoom:20}).setView([lat,lng],zoom);
+  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"});
+  const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Labels &copy; Esri"});
   const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"});
   const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri"});
-  const esriTopo=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri"});
-  const carto=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:19,attribution:"&copy; OpenStreetMap &copy; CARTO"});
-  osm.addTo(farmMap);
-  L.control.layers({"OpenStreetMap":osm,"Esri Street":esriStreet,"Esri Topographic":esriTopo,"CARTO Voyager":carto},null,{position:"topright",collapsed:true}).addTo(farmMap);
+  satellite.addTo(farmMap);
+  labels.addTo(farmMap);
+  L.control.layers({"Satellite":satellite,"Road Map":osm,"Esri Street":esriStreet},{"Place / boundary labels":labels},{position:"topright",collapsed:false}).addTo(farmMap);
   farmCurrentDot=L.circleMarker([lat,lng],{radius:8,color:"#fff",weight:3,fillColor:"#2878ff",fillOpacity:1}).addTo(farmMap);
   farmMapMarker=L.marker([lat,lng],{draggable:true}).addTo(farmMap);
   farmMap.on("click",e=>moveFarmPin(e.latlng.lat,e.latlng.lng));
   farmMapMarker.on("dragend",()=>{const p=farmMapMarker.getLatLng();moveFarmPin(p.lat,p.lng);});
  }else{
-  farmMap.setView([lat,lng],zoom);farmMapMarker.setLatLng([lat,lng]);farmCurrentDot.setLatLng([lat,lng]);
+  farmMap.setView([lat,lng],zoom);
+  farmMapMarker.setLatLng([lat,lng]);
+  farmCurrentDot.setLatLng([lat,lng]);
  }
  setTimeout(()=>farmMap.invalidateSize(),180);
 }
