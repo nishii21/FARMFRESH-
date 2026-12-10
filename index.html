@@ -273,7 +273,7 @@ function showPage(page){const pages=["home","shop","search","seller","orders","c
 function msg(text){$("loginMessage").textContent=text}
 function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
 function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";window.scrollTo({top:0,behavior:"instant"});}
-function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){msg("OTP service could not initialize. Check MSG91 settings.");return}window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.")}catch(e){console.error(e);msg("OTP service initialization failed.")}}
+let msg91InitAttempts=0;function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){if(msg91InitAttempts++<40){window.setTimeout(msg91Loaded,250);return}msg("OTP service could not initialize. Please refresh and try again.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service could not initialize. Please refresh and try again.",true);return}window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service ready. Enter your mobile number.")}catch(e){console.error("MSG91 initialization:",e);msg("OTP service initialization failed. Please refresh.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service initialization failed. Please refresh.",true)}}
 function sendFarmFreshOTP() {
   const mobile = $("mobileNumber").value.trim();
 
@@ -561,6 +561,6 @@ loadOrders();
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();showPage("home");
 </script>
-<script src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script failed to load.'"></script>
+<script src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script failed to load. Check internet and refresh.';var fm=document.getElementById('farmerRegistrationMessage');if(fm){fm.textContent='MSG91 script failed to load. Check internet and refresh.';fm.style.color='#b42318';}"></script>
 </body>
 </html>
