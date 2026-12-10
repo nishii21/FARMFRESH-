@@ -111,6 +111,7 @@ footer p{margin:6px 0;font-size:13px}
 <nav aria-label="Main navigation">
  <button type="button" data-page="home" onclick="showPage('home')">Home</button>
  <button type="button" data-page="shop" onclick="showPage('shop')">Shop</button>
+ <button type="button" data-page="search" onclick="showPage('search')">Search / Voice</button>
  <button type="button" data-page="seller" onclick="showPage('seller')">Farmer / Seller</button>
  <button type="button" data-page="orders" onclick="showPage('orders')">My Orders</button>
  <button type="button" data-page="cart" onclick="showPage('cart')">Cart 🛒 <span id="cartCount" style="display:inline-block;min-width:22px;text-align:center;background:#176b3a;color:#fff;border-radius:20px;padding:2px 6px;font-size:12px">0</span></button>
@@ -157,6 +158,14 @@ footer p{margin:6px 0;font-size:13px}
   <h2 class="section" id="products">Fresh Products</h2>
   <p class="muted" style="text-align:center">రైతులు జోడించిన ఉత్పత్తులు ఇక్కడ కనిపిస్తాయి.</p>
   <div class="products" id="productList"></div>
+ </div>
+ <div id="page-search" class="app-page">
+  <section class="panel">
+   <h2 class="section">🔎 Search with Voice or Text</h2>
+   <div class="row"><input id="voiceSearchInput" placeholder="Search tomatoes, milk, rice..." oninput="document.getElementById('search').value=this.value;renderProducts()"><button class="secondary" onclick="startVoiceSearch()">🎙️ Speak</button></div>
+   <p class="muted small">Telugu / English lo product peru cheppandi. “Open cart”, “Show my orders” ani kuda cheppavachu.</p>
+   <div class="products" id="searchProductList"></div>
+  </section>
  </div>
  <div id="page-seller" class="app-page">
   <section class="panel" id="farmerRegistrationSection">
@@ -250,7 +259,7 @@ let cart=[],products=[
 let currentUser={name:"",mobile:"",address:""},currentCoords=null,deliveryWatch=null,unsubscribeOrder=null;
 const $=id=>document.getElementById(id);
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
-function showPage(page){const pages=["home","shop","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken)loadSellerOrders();if(page==="shop")renderProducts()}
+function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken)loadSellerOrders();if(page==="shop"||page==="search")renderProducts()}
 function msg(text){$("loginMessage").textContent=text}
 function showFarmerRegistration(){$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("farmerRegistrationSection").classList.remove("hidden");$("loginTitle").textContent="Farmer Registration";$("loginDescription").textContent="Register to sell on FarmFresh";msg("")}
 function showCustomerLogin(){$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Welcome!";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
@@ -308,7 +317,7 @@ $("loginScreen").style.display="none";
 document.body.classList.remove("login-active");
 $("farmer").scrollIntoView({behavior:"smooth"});
 }catch(e){console.error(e);notify("Server connection failed.")}}
-function renderProducts(){const q=($("search")?.value||"").toLowerCase();const html=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q)).map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";if($("productList"))$("productList").innerHTML=html;if($("homeProductList"))$("homeProductList").innerHTML=html}
+function renderProducts(){const q=($("search")?.value||"").toLowerCase();const html=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q)).map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";if($("productList"))$("productList").innerHTML=html;if($("homeProductList"))$("homeProductList").innerHTML=html;if($("searchProductList"))$("searchProductList").innerHTML=html}
 function productCartControls(p){const item=cart.find(x=>x.id===p.id);const id=String(p.id).replace(/[^a-zA-Z0-9_-]/g,"");if(!item)return "<button onclick=\"addCart('"+id+"')\">Add to Cart</button>";return "<div class=\"row\" style=\"justify-content:center;gap:8px\"><button class=\"secondary\" style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',-1)\">−</button><b style=\"min-width:24px;text-align:center\">"+item.count+"</b><button style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',1)\">+</button></div>"}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function escapeAttr(s){return escapeHTML(s)}
