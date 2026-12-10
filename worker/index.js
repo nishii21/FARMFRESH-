@@ -1,0 +1,215 @@
+const PROJECT_ID = "farmfresh-85d51";
+const ALLOWED_ORIGINS = new Set([
+  "https://farmfresh.pages.dev",
+  "https://nishii21.github.io"
+]);
+
+function json(data, status = 200, origin = "") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin"
+    }
+  });
+}
+
+function b64url(value) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function toFirestore(value) {
+  if (value === null) return { nullValue: null };
+  if (typeof value === "string") return { stringValue: value };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "number") return Number.isInteger(value)
+    ? { integerValue: String(value) } : { doubleValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toFirestore) } };
+  if (typeof value === "object") {
+    const fields = {};
+    for (const [key, val] of Object.entries(value)) fields[key] = toFirestore(val);
+    return { mapValue: { fields } };
+  }
+  return { nullValue: null };
+}
+
+function fromFirestore(value) {
+  if (!value) return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("integerValue" in value) return Number(value.integerValue);
+  if ("doubleValue" in value) return value.doubleValue;
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("nullValue" in value) return null;
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(fromFirestore);
+  if ("mapValue" in value) return Object.fromEntries(
+    Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, fromFirestore(v)])
+  );
+  if ("timestampValue" in value) return value.timestampValue;
+  return null;
+}
+
+async function googleAccessToken(env) {
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = b64url(JSON.stringify({
+    iss: account.client_email,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600
+  }));
+  const unsigned = header + "." + claim;
+  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+  const assertion = unsigned + "." + b64url(new Uint8Array(signature));
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) throw new Error("Firebase service authentication failed");
+  return data.access_token;
+}
+
+async function verifyMsg91(accessToken, env) {
+  if (!accessToken) throw new Error("OTP verification token missing");
+  const response = await fetch("https://api.msg91.com/api/v5/widget/verifyAccessToken", {
+    method: "POST",
+    headers: { authkey: env.MSG91_AUTHKEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ "access-token": accessToken })
+  });
+  const data = await response.json();
+  if (!response.ok || data.type !== "success" || !data.message) {
+    throw new Error("OTP token verification failed");
+  }
+  return String(data.message).replace(/\D/g, "");
+}
+
+async function firestoreRequest(env, path, method = "GET", body) {
+  const token = await googleAccessToken(env);
+  const response = await fetch("https://firestore.googleapis.com/v1/projects/" +
+    PROJECT_ID + "/databases/(default)/documents/" + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || "Firestore request failed");
+  return data;
+}
+
+async function saveDocument(env, collection, id, data) {
+  const fields = {};
+  for (const [key, value] of Object.entries(data)) fields[key] = toFirestore(value);
+  return firestoreRequest(env, collection + "/" + encodeURIComponent(id), "PATCH", { fields });
+}
+
+async function readCollection(env, collection) {
+  const result = await firestoreRequest(env, collection + "?pageSize=100");
+  return (result.documents || []).map(doc => ({
+    id: doc.name.split("/").pop(),
+    ...Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFirestore(v)]))
+  }));
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (request.method === "OPTIONS") {
+      if (!ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin"
+      }});
+    }
+    if (!ALLOWED_ORIGINS.has(origin)) return json({ success: false, error: "Origin not allowed" }, 403, origin);
+    if (request.method !== "POST" && request.method !== "GET") {
+      return json({ success: false, error: "Method not allowed" }, 405, origin);
+    }
+
+    try {
+      const url = new URL(request.url);
+      const path = url.pathname.replace(/\/$/, "") || "/";
+      if (request.method === "GET" && path === "/health") {
+        return json({ success: true, service: "FarmFresh API" }, 200, origin);
+      }
+
+      const body = request.method === "POST" ? await request.json() : {};
+      if (path === "/" || path === "/register") {
+        const mobile = await verifyMsg91(body.accessToken, env);
+        if (body.role === "farmer") {
+          if (!body.name || !body.address || !body.farmName) {
+            return json({ success: false, error: "Farmer details are incomplete" }, 400, origin);
+          }
+          await saveDocument(env, "farmers", mobile, {
+            name: body.name, mobile, farmName: body.farmName,
+            address: body.address, category: body.category || "",
+            role: "farmer", createdAt: new Date().toISOString()
+          });
+          return json({ success: true, mobile, role: "farmer" }, 200, origin);
+        }
+        if (!body.name || !body.address) {
+          return json({ success: false, error: "Customer name and address are required" }, 400, origin);
+        }
+        await saveDocument(env, "customers", mobile, {
+          name: body.name, mobile, address: body.address,
+          role: "customer", createdAt: new Date().toISOString()
+        });
+        return json({ success: true, mobile, role: "customer" }, 200, origin);
+      }
+
+      const mobile = await verifyMsg91(body.accessToken, env);
+      if (path === "/products" && request.method === "POST") {
+        const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
+        if (!farmer.name) return json({ success: false, error: "Farmer registration required" }, 403, origin);
+        const id = crypto.randomUUID();
+        await saveDocument(env, "products", id, {
+          ...body.product, farmerMobile: mobile, farmerName: body.farmerName || "",
+          createdAt: new Date().toISOString(), status: "active"
+        });
+        return json({ success: true, id }, 200, origin);
+      }
+      if (path === "/products" && request.method === "GET") {
+        return json({ success: true, products: await readCollection(env, "products") }, 200, origin);
+      }
+      if (path === "/orders" && request.method === "POST") {
+        const id = crypto.randomUUID();
+        await saveDocument(env, "orders", id, {
+          ...body.order, customerMobile: mobile,
+          createdAt: new Date().toISOString(), status: "placed"
+        });
+        return json({ success: true, id }, 200, origin);
+      }
+      if (path === "/orders" && request.method === "GET") {
+        const orders = await readCollection(env, "orders");
+        return json({ success: true, orders: orders.filter(o =>
+          o.customerMobile === mobile || o.farmerMobile === mobile
+        ) }, 200, origin);
+      }
+      return json({ success: false, error: "Route not found" }, 404, origin);
+    } catch (error) {
+      return json({ success: false, error: error.message || "Request failed" }, 400, origin);
+    }
+  }
+};
