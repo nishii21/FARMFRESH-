@@ -144,7 +144,7 @@ nav select{flex:0 0 auto;min-width:92px}
 <style>#farmMapSlot{position:relative}#farmMap{width:100%;height:min(55vh,440px);min-height:280px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.map-picker-overlay{position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:48vh;min-height:260px}}</style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;var lf=document.createElement('script');lf.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(lf)"></script>
 <script>window.farmMapplsReady=false;window.initFarmFreshMappls=function(){window.farmMapplsReady=true;};</script>
-<script src="https://sdk.mappls.com/map/sdk/web?v=3.0&access_token=ilqlfhfugrchzfmpzpouitndiwniyinldqnb&callback=initFarmFreshMappls" defer async onerror="window.farmMapplsReady=false"></script>
+<script src="https://sdk.mappls.com/map/sdk/web?v=3.0&layer=raster&access_token=ilqlfhfugrchzfmpzpouitndiwniyinldqnb&callback=initFarmFreshMappls" defer async onerror="window.farmMapplsReady=false"></script>
 
 </head>
 <body class="login-active">
@@ -604,32 +604,43 @@ function initFarmFreshMappls(){window.farmMapplsReady=true;}
 let farmMapplsMap=null,farmMapplsMarker=null;
 function farmMapplsZoom(delta){
  if(farmMapplsMap&&typeof farmMapplsMap.getZoom==="function"&&typeof farmMapplsMap.setZoom==="function"){
-  const z=Number(farmMapplsMap.getZoom())||20;
-  farmMapplsMap.setZoom(Math.max(5,Math.min(22,z+delta)));
- }else if(farmMap){if(delta>0)farmMap.zoomIn();else farmMap.zoomOut();}
-}
-function updateFarmMapPin(lat,lng,zoom=19){
- currentCoords={latitude:lat,longitude:lng};
- $("mapPickerCoordinates").textContent=`📍 Selected: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
- if(!farmMap){
-  farmMap=L.map("farmMap",{zoomControl:true,scrollWheelZoom:true,maxZoom:20}).setView([lat,lng],zoom);
-  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery &copy; Esri"});
-  const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Labels &copy; Esri"});
-  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"});
-  const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri"});
-  satellite.addTo(farmMap);
-  labels.addTo(farmMap);
-  L.control.layers({"Satellite":satellite,"Road Map":osm,"Esri Street":esriStreet},{"Place / boundary labels":labels},{position:"topright",collapsed:false}).addTo(farmMap);
-  farmCurrentDot=L.circleMarker([lat,lng],{radius:8,color:"#fff",weight:3,fillColor:"#2878ff",fillOpacity:1}).addTo(farmMap);
-  farmMapMarker=L.marker([lat,lng],{draggable:true}).addTo(farmMap);
-  farmMap.on("click",e=>moveFarmPin(e.latlng.lat,e.latlng.lng));
-  farmMapMarker.on("dragend",()=>{const p=farmMapMarker.getLatLng();moveFarmPin(p.lat,p.lng);});
- }else{
-  farmMap.setView([lat,lng],zoom);
-  farmMapMarker.setLatLng([lat,lng]);
-  farmCurrentDot.setLatLng([lat,lng]);
+  const z=Number(farmMapplsMap.getZoom())||18;
+  farmMapplsMap.setZoom(Math.max(5,Math.min(18,z+delta)));
  }
- setTimeout(()=>farmMap.invalidateSize(),180);
+}
+function farmMapplsSetPin(lat,lng){
+ currentCoords={latitude:Number(lat),longitude:Number(lng)};
+ $("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+ if(farmMapplsMarker){try{farmMapplsMarker.remove();}catch(e){}}
+ if(window.mappls&&farmMapplsMap){
+  farmMapplsMarker=new mappls.Marker({map:farmMapplsMap,position:{lat:Number(lat),lng:Number(lng)},draggable:true,popupHtml:"FarmFresh delivery location"});
+ }
+}
+function updateFarmMapPin(lat,lng,zoom=18){
+ currentCoords={latitude:Number(lat),longitude:Number(lng)};
+ $("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+ if(!window.mappls||!window.mappls.Map){
+  $("mapPickerMessage").textContent="Mappls map load అవుతోంది. Internet/key check చేసి మళ్లీ ప్రయత్నించండి.";
+  return;
+ }
+ if(!farmMapplsMap){
+  farmMapplsMap=new mappls.Map("farmMap",{center:[Number(lat),Number(lng)],zoom:Math.min(18,Math.max(5,zoom)),minZoom:5,maxZoom:18,zoomControl:true,zoomControlOptions:{position:mappls.ControlPosition.RIGHT_CENTER},fullscreenControl:true,draggable:true,scrollZoom:true,clickableIcons:true,traffic:false,mapLayerControl:true,backgroundColor:"#eef4ed"});
+  farmMapplsMap.addListener("load",()=>{
+   farmMapplsSetPin(lat,lng);
+   $("mapPickerMessage").textContent="Map ready. Pin ని drag చేయండి లేదా map మీద tap చేసి location ఎంచుకోండి.";
+  });
+  farmMapplsMap.addListener("click",e=>{
+   const p=e&& (e.lngLat||e.latLng||e);
+   const a=Number(p&& (p.lat!==undefined?p.lat:p.latitude));
+   const b=Number(p&& (p.lng!==undefined?p.lng:p.lon!==undefined?p.lon:p.longitude));
+   if(Number.isFinite(a)&&Number.isFinite(b)){farmMapplsSetPin(a,b);moveFarmPin(a,b);}
+  });
+ }else{
+  if(typeof farmMapplsMap.setCenter==="function")farmMapplsMap.setCenter([Number(lat),Number(lng)]);
+  if(typeof farmMapplsMap.setZoom==="function")farmMapplsMap.setZoom(Math.min(18,Math.max(5,zoom)));
+  farmMapplsSetPin(lat,lng);
+ }
+ setTimeout(()=>{if(farmMapplsMap&&typeof farmMapplsMap.resize==="function")farmMapplsMap.resize();},250);
 }
 function moveFarmPin(lat,lng){currentCoords={latitude:lat,longitude:lng};farmMapMarker.setLatLng([lat,lng]);$("mapPickerCoordinates").textContent=`📍 Selected: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;$("mapPickerMessage").textContent="Pin location updated. Address details loading...";lookupFarmAddress(lat,lng);}
 async function lookupFarmAddress(lat,lng){try{const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);if(!res.ok)throw new Error("Address lookup unavailable");const d=await res.json(),a=d.address||{};const set=(id,v)=>{if(v&&$(id))$(id).value=v};set("addressVillage",a.village||a.hamlet||a.town||a.city||a.suburb||a.neighbourhood);set("addressMandal",a.county||a.municipality||a.city_district);set("addressDistrict",a.state_district||a.district);set("addressState",a.state);set("addressPincode",a.postcode);if(a.road)set("addressStreet",[a.house_number,a.road,a.neighbourhood||a.suburb].filter(Boolean).join(", "));set("addressHouse",a.house_number);$("mapPickerMessage").textContent="Location selected. Confirm చేసి address details check/edit చేయండి.";}catch(e){$("mapPickerMessage").textContent="Location selected. Address details మీరు manually fill చేయవచ్చు.";}}
