@@ -93,9 +93,11 @@ async function verifyMsg91(accessToken, env) {
     headers: { authkey: env.MSG91_AUTHKEY, "Content-Type": "application/json" },
     body: JSON.stringify({ "access-token": accessToken })
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok || data.type !== "success" || !data.message) {
-    throw new Error("OTP token verification failed");
+    const detail = data.message || data.errors || data.error || "No error details returned";
+    const code = data.code ? " (code " + data.code + ")" : "";
+    throw new Error("MSG91 token check failed: " + String(detail).slice(0, 140) + code + " [HTTP " + response.status + "]");
   }
   return String(data.message).replace(/\D/g, "");
 }
