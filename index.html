@@ -255,7 +255,7 @@ function sendFarmFreshOTP() {
 }
 function resendFarmFreshOTP(){if(!otpRequestId)return msg("Send OTP first.");if(typeof window.retryOtp!=="function")return msg("OTP service is not ready.");msg("Resending OTP...");window.retryOtp(null,()=>msg("OTP sent again. Check your phone."),e=>{console.error(e);msg("Could not resend OTP.")},otpRequestId)}
 function verifyFarmFreshOTP(){const otp=$("otpCode").value.trim();if(!otp||!otpRequestId)return msg("Send OTP first and enter the OTP.");msg("Verifying OTP...");window.verifyOtp(otp,data=>{window.farmFreshAccessToken=data?.message||"";otpVerified=!!window.farmFreshAccessToken;if(!otpVerified)return msg("OTP token missing. Try again.");$("otpSection").classList.add("hidden");$("detailsSection").classList.remove("hidden");$("loginTitle").textContent="Customer Details";msg("OTP verified successfully.")},e=>{console.error(e);msg("Invalid OTP. Please try again.")},otpRequestId)}
-async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
+async function openFarmFreshHome(){if(!otpVerified||!window.farmFreshAccessToken)return msg("Please verify OTP first.");const name=$("customerName").value.trim(),address=$("customerAddress").value.trim();if(!name||!address)return msg("Enter your name and delivery address.");try{const res=await fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,name,address})});const result=await res.json();if(!res.ok||!result.success)return msg("Saving failed: "+(result.error||"Please try again."));currentUser={name,mobile:$("mobileNumber").value.trim(),address};window.farmFreshCustomerSessionToken=result.sessionToken||"";localStorage.setItem("farmfreshCustomerSessionToken",window.farmFreshCustomerSessionToken);localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
 renderDashboard();$("loginScreen").style.display="none";document.body.classList.remove("login-active");$("deliveryAddress").value =address;$("checkoutAddress").value=address;loadProducts();loadOrders()}catch(e){console.error(e);msg("Server connection failed. Please try again.")}}
 function sendFarmerOTP(){const mobile=$("farmerMobile").value.trim();if(!/^[6-9]\d{9}$/.test(mobile))return alert("Enter valid 10 digit farmer mobile number.");if(typeof window.sendOtp!=="function")return alert("OTP service is not ready.");window.sendOtp("91"+mobile,data=>{farmerOtpRequestId=data?.message||"";alert(farmerOtpRequestId?"Farmer OTP sent.":"OTP request ID missing.")},e=>{console.error(e);alert("Farmer OTP sending failed.")})}
 function verifyFarmerOTP(){const otp=$("farmerOtpCode").value.trim();if(!otp||!farmerOtpRequestId)return alert("Send OTP first and enter OTP.");window.verifyOtp(otp,data=>{window.farmFreshFarmerAccessToken=data?.message||"";farmerOtpVerified=!!window.farmFreshFarmerAccessToken;alert(farmerOtpVerified?"Farmer mobile verified successfully!":"OTP token missing. Try again.")},e=>{console.error(e);alert("Invalid Farmer OTP.")},farmerOtpRequestId)}
@@ -285,7 +285,7 @@ async function placeOrder(){
  const address=$("checkoutAddress").value.trim();
  if(!address)return alert("Enter delivery address.");
  if(!currentUser.name)return alert("Please login first.");
- if(!window.farmFreshAccessToken)return alert("Your secure login session expired. Please logout and login again with OTP.");
+ if(!window.farmFreshCustomerSessionToken)return alert("Your secure login session expired. Please login again with OTP.");
  const order={
   customerName:currentUser.name,
   address,
@@ -294,7 +294,7 @@ async function placeOrder(){
   customerLocation:currentCoords||null
  };
  try{
-  const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,order})});
+  const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshCustomerSessionToken,order})});
   const result=await res.json();
   if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
   alert("Order placed successfully! Your Order ID: "+result.id);
@@ -309,12 +309,12 @@ async function placeOrder(){
 }
 async function loadOrders(){
  if(!currentUser.mobile)return;
- if(!window.farmFreshAccessToken){
+ if(!window.farmFreshCustomerSessionToken){
   $("orderList").textContent="Please login again with OTP to view your orders.";
   return;
  }
  try{
-  const res=await fetch(WORKER_URL+"/orders",{method:"GET",headers:{"Content-Type":"application/json","Authorization":"Bearer "+window.farmFreshAccessToken}});
+  const res=await fetch(WORKER_URL+"/orders",{method:"GET",headers:{"Content-Type":"application/json","Authorization":"Bearer "+window.farmFreshCustomerSessionToken}});
   const data=await res.json();
   if(!res.ok||!data.success)throw Error(data.error||"Orders could not load.");
   const list=data.orders||[];
@@ -354,7 +354,7 @@ $("profileMessage").textContent="Delivery address saved on this device.";
 
 function logoutFarmFresh(){
 if(!confirm("Are you sure you want to logout?"))return;
-localStorage.removeItem("farmfreshUser");
+localStorage.removeItem("farmfreshUser");localStorage.removeItem("farmfreshCustomerSessionToken");window.farmFreshCustomerSessionToken="";
 window.farmFreshFarmerAccessToken="";window.farmFreshFarmerSessionToken="";farmerOtpVerified=false;
 currentUser={name:"",mobile:"",address:""};
 cart=[];
@@ -368,7 +368,7 @@ function restoreUser(){
 try{
 const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");
 if(u?.name){
-currentUser=u;
+currentUser=u;window.farmFreshCustomerSessionToken=localStorage.getItem("farmfreshCustomerSessionToken")||"";
 renderDashboard();
 $("loginScreen").style.display="none";
 document.body.classList.remove("login-active");
