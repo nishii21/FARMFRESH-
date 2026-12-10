@@ -280,9 +280,51 @@ function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=[...products.filter(p=>String(p.id).startsWith("demo")), ...remote];renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
 async function addFarmerProduct(){const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=$("newProductImage").value.trim(),details=$("newProductDetails").value.trim();if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";if(image&&!/^https?:\/\//i.test(image))return $("farmerMessage").textContent="Photo URL must start with http:// or https://.";try{const product={name,price,qty,category,village,image,details};const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||"Product save failed");products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();$("farmerMessage").textContent="Product added successfully.";["newProductName","newProductPrice","newProductQty","newProductVillage","newProductImage","newProductDetails"].forEach(id=>$(id).value="")}catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}}
-async function placeOrder(){if(!cart.length)return alert("Your cart is empty.");const address=$("checkoutAddress").value.trim();if(!address)return alert("Enter delivery address.");if(!currentUser.name)return alert("Please login first.");try{if(!await dbReady())throw Error("Firebase not ready");const {collection,addDoc,serverTimestamp}=window.farmFreshFirestore;const order={customerName:currentUser.name,customerMobile:currentUser.mobile||"",address,items:cart.map(p=>({productId:p.id,name:p.name,price:p.price,quantity:p.count,unit:p.qty||""})),total:cart.reduce((s,p)=>s+p.price*p.count,0),status:"Order placed",createdAt:serverTimestamp(),customerLocation:currentCoords||null};const ref=await addDoc(collection(window.farmFreshDB,"orders"),order);alert("Order request saved! Your Order ID: "+ref.id);cart=[];showCart();loadOrders()}catch(e){console.error(e);alert("Order save failed. Firebase Firestore rules/database setup is required.")}}
-async function loadOrders(){try{if(!await dbReady())return;const {collection,getDocs,query,orderBy,limit}=window.farmFreshFirestore;const q=query(collection(window.farmFreshDB,"orders"),orderBy("createdAt","desc"),limit(30));const snap=await getDocs(q);const list=snap.docs.filter(d=>!currentUser.mobile||d.data().customerMobile===currentUser.mobile);$("orderList").innerHTML=list.length?list.map(d=>`<div class="status"><b>Order:</b> ${d.id}<br><b>Status:</b> ${escapeHTML(d.data().status||"Pending")}<br><b>Address:</b> ${escapeHTML(d.data().address||"")}<br><button class="secondary" onclick="watchOrder('${d.id}')">Track this order</button><div id="track-${d.id}" class="small"></div></div>`).join(""):"No orders found."}catch(e){console.warn("Order list unavailable:",e);$("orderList").textContent="Orders unavailable. Check Firestore rules."}}
-function watchOrder(id){if(unsubscribeOrder)unsubscribeOrder();const {doc,onSnapshot}=window.farmFreshFirestore;unsubscribeOrder=onSnapshot(doc(window.farmFreshDB,"orders",id),snap=>{if(!snap.exists())return;const d=snap.data();const target=$("track-"+id);if(target)target.innerHTML="Status: "+escapeHTML(d.status||"Pending")+(d.deliveryLocation?` · Delivery location: ${d.deliveryLocation.latitude.toFixed(4)}, ${d.deliveryLocation.longitude.toFixed(4)}`:" · Delivery location not shared yet.");},e=>console.error(e))}
+async function placeOrder(){
+ if(!cart.length)return alert("Your cart is empty.");
+ const address=$("checkoutAddress").value.trim();
+ if(!address)return alert("Enter delivery address.");
+ if(!currentUser.name)return alert("Please login first.");
+ if(!window.farmFreshAccessToken)return alert("Your secure login session expired. Please logout and login again with OTP.");
+ const order={
+  customerName:currentUser.name,
+  address,
+  items:cart.map(p=>({productId:p.id,name:p.name,price:Number(p.price),quantity:p.count,unit:p.qty||""})),
+  total:cart.reduce((s,p)=>s+Number(p.price)*p.count,0),
+  customerLocation:currentCoords||null
+ };
+ try{
+  const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken:window.farmFreshAccessToken,order})});
+  const result=await res.json();
+  if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
+  alert("Order placed successfully! Your Order ID: "+result.id);
+  cart=[];
+  showCart();
+  renderProducts();
+  await loadOrders();
+ }catch(e){
+  console.error("Place order failed:",e);
+  alert("Order save failed: "+e.message);
+ }
+}
+async function loadOrders(){
+ if(!currentUser.mobile)return;
+ if(!window.farmFreshAccessToken){
+  $("orderList").textContent="Please login again with OTP to view your orders.";
+  return;
+ }
+ try{
+  const res=await fetch(WORKER_URL+"/orders",{method:"GET",headers:{"Content-Type":"application/json","Authorization":"Bearer "+window.farmFreshAccessToken}});
+  const data=await res.json();
+  if(!res.ok||!data.success)throw Error(data.error||"Orders could not load.");
+  const list=data.orders||[];
+  $("orderList").innerHTML=list.length?list.map(o=>`<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(o.status||"Pending")}<br><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`).join(""):"No orders found.";
+ }catch(e){
+  console.warn("Order list unavailable:",e);
+  $("orderList").textContent="Orders unavailable: "+e.message;
+ }
+}
+function watchOrder(id){alert("Order status: Please refresh My Orders to see the latest status.");}=window.farmFreshFirestore;unsubscribeOrder=onSnapshot(doc(window.farmFreshDB,"orders",id),snap=>{if(!snap.exists())return;const d=snap.data();const target=$("track-"+id);if(target)target.innerHTML="Status: "+escapeHTML(d.status||"Pending")+(d.deliveryLocation?` · Delivery location: ${d.deliveryLocation.latitude.toFixed(4)}, ${d.deliveryLocation.longitude.toFixed(4)}`:" · Delivery location not shared yet.");},e=>console.error(e))}
 function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="This browser does not support GPS."; $("locationMessage").textContent="Getting your location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("coordinates").textContent=`Latitude: ${currentCoords.latitude.toFixed(6)}, Longitude: ${currentCoords.longitude.toFixed(6)}`;$("locationMessage").textContent="Location captured with your permission.";$("deliveryAddress").value=$("deliveryAddress").value||"GPS location selected";openMap()},err=>{$("locationMessage").textContent="Could not get location: "+err.message},{enableHighAccuracy:true,timeout:15000})}
 function openMap(){const address=$("deliveryAddress").value.trim();const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:address;if(!q)return $("locationMessage").textContent="Enter an address or use current location first.";$("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Verify the address before ordering."}
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
