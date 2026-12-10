@@ -48,6 +48,10 @@ label{display:block;text-align:left;font-weight:bold;margin:10px 0 5px}
 footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-top:30px}
 #mapFrame{width:100%;height:260px;border:0;border-radius:10px;background:#eee}
 .status{padding:10px;background:#f0f6ef;border-radius:8px;margin:8px 0}
+.tracking-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 16px}
+.tracking-step{text-align:center;font-size:11px;color:#647568;padding:7px 2px;border-top:4px solid #d7e2d8}
+.tracking-step.done{border-color:#198447;color:#176b3a;font-weight:bold}
+.tracking-step.current{background:#e8f5e9;border-radius:6px}
 .small{font-size:13px}
 @media(max-width:480px){header h1{font-size:24px}.hero{padding:25px 14px}nav{gap:10px;font-size:14px}.wrap{padding:12px}}
 </style>
@@ -158,8 +162,9 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
 
  <section class="panel" id="orders">
   <h2 class="section">📦 My Orders & Tracking</h2>
+  <button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button>
   <div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div>
-  <p class="muted small">Live tracking కోసం delivery person తన deviceలో location sharing ప్రారంభించాలి; Firestore rules కూడా configure చేయాలి.</p>
+  <p class="muted small">Order status seller / admin update చేసినప్పుడు ఇక్కడ refresh చేసి చూడవచ్చు. Live map tracking ఇంకా configure చేయాలి.</p>
  </section>
 
  <section class="panel" id="delivery">
