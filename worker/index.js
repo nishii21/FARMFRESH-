@@ -182,7 +182,7 @@ export default {
       const mobile = await verifyMsg91(body.accessToken, env);
       if (path === "/products" && request.method === "POST") {
         const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
-        if (!farmer.name) return json({ success: false, error: "Farmer registration required" }, 403, origin);
+        if (!farmer.fields?.name?.stringValue) return json({ success: false, error: "Farmer registration required" }, 403, origin);
         const id = crypto.randomUUID();
         await saveDocument(env, "products", id, {
           ...body.product, farmerMobile: mobile, farmerName: body.farmerName || "",
