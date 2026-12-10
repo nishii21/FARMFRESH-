@@ -228,7 +228,8 @@ export default {
         return json({ success: true, id }, 200, origin);
       }
 
-      const mobile = await verifyMsg91(body.accessToken, env);
+      const accessToken = body.accessToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      const mobile = await verifyMsg91(accessToken, env);
       if (path === "/orders" && request.method === "POST") {
         const id = crypto.randomUUID();
         await saveDocument(env, "orders", id, {
