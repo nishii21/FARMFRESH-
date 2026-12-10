@@ -577,6 +577,7 @@ async function placeOrder(){
   showOrderMessage("Order save failed: "+e.message,true);
  }
 }
+function openFarmFreshDeliveryRoute(lat,lng){const a=Number(lat),b=Number(lng);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){notify("ఈ order కి సరైన map location లేదు.",true);return;}const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a+","+b)+"&travelmode=driving";window.open(url,"_blank","noopener");}
 async function loadOrders(){
  if(!currentUser.mobile)return;
  if(!window.farmFreshCustomerSessionToken){
@@ -588,7 +589,7 @@ async function loadOrders(){
   const data=await res.json();
   if(!res.ok||!data.success)throw Error(data.error||"Orders could not load.");
   const list=data.orders||[];
-  $("orderList").innerHTML=list.length?list.map(o=>{const steps=["placed","accepted","packed","out_for_delivery","delivered"];const active=steps.indexOf(o.status||"placed");const progress=steps.map((st,i)=>`<span class="tracking-step ${i<=active?"done":""} ${i===active?"current":""}">${sellerStatusLabel(st)}</span>`).join("");return `<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(sellerStatusLabel(o.status||"placed"))}<div class="tracking-steps">${progress}</div><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`}).join(""):"No orders found.";
+  $("orderList").innerHTML=list.length?list.map(o=>{const steps=["placed","accepted","packed","out_for_delivery","delivered"];const status=String(o.status||"placed").toLowerCase().replace(/[ -]+/g,"_");const active=steps.indexOf(status);const progress=steps.map((st,i)=>`<span class="tracking-step ${i<=Math.max(0,active)?"done":""} ${i===active?"current":""}">${sellerStatusLabel(st)}</span>`).join("");const loc=o.customerLocation||{};const hasPin=Number.isFinite(Number(loc.latitude))&&Number.isFinite(Number(loc.longitude))&&loc.latitude!==null&&loc.longitude!==null;const route=hasPin?`<button type="button" class="secondary" onclick="openFarmFreshDeliveryRoute(${Number(loc.latitude)},${Number(loc.longitude)})">📍 Open delivery location in Maps</button>`:"<p class='muted small'>ఈ order కు map pin save కాలేదు.</p>";return `<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(sellerStatusLabel(status))}<div class="tracking-steps">${progress}</div><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}<br>${route}</div>`}).join(""):"No orders found.";
  }catch(e){
   console.warn("Order list unavailable:",e);
   $("orderList").textContent="Orders unavailable: "+e.message;
