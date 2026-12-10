@@ -144,7 +144,7 @@ nav select{flex:0 0 auto;min-width:92px}
 <style>#farmMapSlot{position:relative}#farmMap{width:100%;height:min(55vh,440px);min-height:280px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.map-picker-overlay{position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:48vh;min-height:260px}}</style>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;var lf=document.createElement('script');lf.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(lf)"></script>
 <script>window.farmMapplsReady=false;window.initFarmFreshMappls=function(){window.farmMapplsReady=true;};</script>
-<script src="https://sdk.mappls.com/map/sdk/web?v=3.0&layer=raster&access_token=ilqlfhfugrchzfmpzpouitndiwniyinldqnb&callback=initFarmFreshMappls" defer async onerror="window.farmMapplsReady=false"></script>
+<script src="https://sdk.mappls.com/map/sdk/web?v=3.0&layer=vector&access_token=ilqlfhfugrchzfmpzpouitndiwniyinldqnb&callback=initFarmFreshMappls" defer async onerror="window.farmMapplsReady=false"></script>
 
 </head>
 <body class="login-active">
@@ -635,7 +635,7 @@ function updateFarmMapPin(lat,lng,zoom=18){
   return;
  }
  if(!farmMapplsMap){
-  farmMapplsMap=new mappls.Map("farmMap",{center:[Number(lat),Number(lng)],zoom:Math.min(18,Math.max(5,zoom)),minZoom:5,maxZoom:18,zoomControl:true,zoomControlOptions:{position:mappls.ControlPosition.RIGHT_CENTER},fullscreenControl:true,draggable:true,scrollZoom:true,clickableIcons:true,traffic:false,mapLayerControl:true,backgroundColor:"#eef4ed"});
+  farmMapplsMap=new mappls.Map("farmMap",{center:{lat:Number(lat),lng:Number(lng)},zoom:Math.min(18,Math.max(5,zoom)),minZoom:5,maxZoom:18,zoomControl:true,zoomControlOptions:{position:mappls.ControlPosition.RIGHT_CENTER},fullscreenControl:true,draggable:true,scrollZoom:true,clickableIcons:true,traffic:false,mapLayerControl:true,backgroundColor:"#eef4ed"});
   farmMapplsMap.addListener("load",()=>{
    farmMapplsSetPin(lat,lng);
    $("mapPickerMessage").textContent="Map ready. Pin ని drag చేయండి లేదా map మీద tap చేసి location ఎంచుకోండి.";
@@ -647,7 +647,7 @@ function updateFarmMapPin(lat,lng,zoom=18){
    if(Number.isFinite(a)&&Number.isFinite(b)){moveFarmPin(a,b);}
   });
  }else{
-  if(typeof farmMapplsMap.setCenter==="function")farmMapplsMap.setCenter([Number(lat),Number(lng)]);
+  if(typeof farmMapplsMap.setCenter==="function")farmMapplsMap.setCenter({lat:Number(lat),lng:Number(lng)});
   if(typeof farmMapplsMap.setZoom==="function")farmMapplsMap.setZoom(Math.min(18,Math.max(5,zoom)));
   farmMapplsSetPin(lat,lng);
  }
