@@ -114,6 +114,8 @@ nav select{flex:0 0 auto;min-width:92px}
 @media(min-width:650px){.unique-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#page-home .hero{padding:38px 32px}}
 @media(max-width:480px){header h1{font-size:25px}nav button{font-size:12px;padding:8px 11px}.home-unique{padding:0 10px}.unique-card{padding:10px 8px;gap:7px}.unique-card b{font-size:12px}.unique-card small{font-size:10px}.home-highlights .category{min-height:76px}}
 
+
+.ff-header{padding:10px 12px!important;text-align:left!important}.ff-topbar{display:flex;align-items:center;gap:10px;max-width:1100px;margin:auto}.ff-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;padding:0;background:#fff;color:#176b3a;font-size:19px;border:2px solid #d5efcf}.ff-brand{flex:1;min-width:0}.ff-brand h1{font-size:23px!important}.ff-brand p{margin:2px 0}.ff-menu{background:#fff!important;color:#176b3a!important;border-radius:22px;padding:9px 12px!important;white-space:nowrap}.ff-menu-panel{position:absolute;right:12px;top:66px;z-index:100;background:#fff;box-shadow:0 6px 22px #0002;border-radius:13px;padding:8px;min-width:220px}.ff-menu-panel button{display:block;width:100%;text-align:left;margin:3px 0;background:#f2f8ef;color:#176b3a}.home-offers{overflow-x:auto;scroll-snap-type:x mandatory;display:flex;margin:10px auto;max-width:1100px;padding:0 12px}.offer-track{display:flex;gap:10px}.offer-slide{scroll-snap-align:start;flex:0 0 min(78vw,310px);min-height:88px;border-radius:14px;padding:15px;color:#fff;font-weight:bold;background:linear-gradient(120deg,#176b3a,#5a9d48)}.offer-slide:nth-child(2){background:linear-gradient(120deg,#a65c16,#d79b36)}.offer-slide:nth-child(3){background:linear-gradient(120deg,#276b8a,#43a5a0)}.offer-slide small{display:block;font-weight:normal;margin-top:7px}.home-tools{padding-top:0!important;padding-bottom:0!important}.home-search{display:flex;gap:7px}.home-search input{min-width:0}.home-search button{white-space:nowrap}.home-location{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #dcebd8;border-radius:12px;padding:10px;margin-top:9px}.home-location div{flex:1;min-width:0}.home-location p{margin:4px 0 0;font-size:13px;color:#647568;overflow-wrap:anywhere}.home-location button{font-size:12px;padding:8px}.unique-list{display:flex;flex-direction:column;max-width:560px}.unique-list .unique-card{width:100%;min-height:65px}.home-category-strip{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 10px}.home-category-strip button{flex:0 0 auto;border-radius:22px;padding:10px 13px;background:#e8f5e9;color:#176b3a;border:1px solid #d3e8cf}.payment-choice{display:flex;gap:10px;flex-wrap:wrap}.payment-choice label{display:flex;align-items:center;gap:6px;background:#f4f8f2;padding:10px;border-radius:9px}.payment-choice input{width:auto}.payment-disabled{opacity:.55}@media(max-width:480px){.ff-brand h1{font-size:20px!important}.ff-menu{font-size:12px;padding:8px!important}.home-location{flex-wrap:wrap}.home-location div{flex-basis:100%}.home-location button{flex:1}.home-search button{padding:10px}}
 </style>
 </head>
 <body class="login-active">
@@ -146,15 +148,13 @@ nav select{flex:0 0 auto;min-width:92px}
  </div>
 </div>
 
-<header><h1>🌿 FarmFresh</h1><p id="tagline">Fresh From Farmers to Your Home</p></header>
+<header class="ff-header"><div class="ff-topbar"><button class="ff-avatar" type="button" onclick="showPage('profile')" aria-label="Open profile"><span id="headerAvatar">👤</span></button><div class="ff-brand"><h1>🌿 FarmFresh</h1><p id="tagline">Fresh From Farmers to Your Home</p></div><button class="ff-menu" type="button" onclick="toggleFarmMenu()">☰ Menu</button></div><div id="farmMenu" class="ff-menu-panel hidden"><button onclick="showPage('profile');toggleFarmMenu(true)">👤 My Profile</button><button onclick="showPage('orders');toggleFarmMenu(true)">📦 My Orders & Tracking</button><button onclick="showPage('delivery');toggleFarmMenu(true)">📍 Delivery Address & Location</button><button onclick="showFarmHelp()">🛟 Help & Customer Care</button></div></header>
 <nav id="mainNavigation" aria-label="Main navigation">
  <button type="button" data-page="home" onclick="showPage('home')">Home</button>
  <button type="button" data-page="shop" onclick="showPage('shop')">Shop</button>
- <button type="button" data-page="search" onclick="showPage('search')">Search / Voice</button>
- <button type="button" data-page="orders" onclick="showPage('orders')">My Orders</button>
+ <button type="button" data-page="orders" onclick="showPage('orders')">📦 Orders</button>
  <button type="button" data-page="cart" onclick="showPage('cart')">Cart 🛒 <span id="cartCount" style="display:inline-block;min-width:22px;text-align:center;background:#176b3a;color:#fff;border-radius:20px;padding:2px 6px;font-size:12px">0</span></button>
- <button type="button" data-page="delivery" onclick="showPage('delivery')">Delivery</button>
- <button type="button" data-page="profile" onclick="showPage('profile')">Profile</button>
+
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
 </nav><div id="appNotice" role="status" aria-live="polite"></div>
 
@@ -167,9 +167,11 @@ nav select{flex:0 0 auto;min-width:92px}
    <button class="secondary" onclick="startVoiceSearch()">🎙️ Voice Search</button>
   </div>
  </section>
+ <section class="home-offers"><div class="offer-track"><div class="offer-slide">🌾 Fresh from the farm<small>Discover today’s local harvest</small></div><div class="offer-slide">🥬 Seasonal vegetables<small>Shop from nearby sellers</small></div><div class="offer-slide">🚚 Easy home delivery<small>Choose your delivery address</small></div></div></section>
+ <section class="home-tools wrap"><div class="home-search"><input id="homeSearchInput" placeholder="🔍 Search vegetables, rice, milk..." oninput="syncHomeSearch(this.value)"><button onclick="startVoiceSearch()">🎙️ Voice</button></div><div class="home-location"><div><b>📍 Deliver to</b><p id="homeLocationLabel">Add your delivery address</p></div><button class="secondary" onclick="showPage('delivery')">Change</button><button onclick="getHomeCurrentLocation()">Current Location</button></div><p id="homeLocationMessage" class="muted small"></p></section>
  <section class="home-unique" aria-label="FarmFresh special features">
   <h2>🌿 FarmFresh Special Features</h2>
-  <div class="unique-grid">
+  <div class="unique-grid unique-list">
    <button class="unique-card" type="button" onclick="openFarmFreshFeature('live')"><span class="u-icon">🌱</span><span><b>Farm Live</b><small>Farmers' available products</small></span></button>
    <button class="unique-card" type="button" onclick="openFarmFreshFeature('map')"><span class="u-icon">📍</span><span><b>Village Map</b><small>Explore delivery location</small></span></button>
    <button class="unique-card" type="button" onclick="openFarmFreshFeature('video')"><span class="u-icon">🎥</span><span><b>Farm Videos</b><small>See farms and products</small></span></button>
@@ -180,16 +182,9 @@ nav select{flex:0 0 auto;min-width:92px}
   </div>
   <div class="home-trust">🌿 Fresh from local farms · Supporting village farmers</div>
  </section>
- <section class="home-highlights wrap">
-  <h2 class="section">🌱 Our Categories</h2>
-  <div class="categories">
-   <div class="category">🥬<br>Vegetables</div><div class="category">🍎<br>Fruits</div>
-   <div class="category">🥛<br>Milk & Dairy</div><div class="category">🥚<br>Poultry</div>
-   <div class="category">🐟<br>Fish</div><div class="category">🌾<br>Grains</div>
-  </div>
- </section>
+ <section class="home-highlights wrap"><h2 class="section">🌱 Shop by Category</h2><div class="home-category-strip"><button onclick="setHomeCategory('')">🌿 All</button><button onclick="setHomeCategory('Vegetables')">🥬 Vegetables</button><button onclick="setHomeCategory('Fruits')">🍎 Fruits</button><button onclick="setHomeCategory('Milk & Dairy')">🥛 Dairy</button><button onclick="setHomeCategory('Eggs & Poultry')">🥚 Poultry</button><button onclick="setHomeCategory('Fish & Seafood')">🐟 Fish</button><button onclick="setHomeCategory('Grains')">🌾 Grains</button><button onclick="setHomeCategory('Village Products')">🧺 Village</button></div></section>
  <section class="home-products wrap">
-  <h2 class="section">🌿 Fresh Products</h2>
+  <h2 class="section" id="homeProductsHeading">🌿 All Fresh Products</h2>
   <p class="muted" style="text-align:center">Quality products from local farmers and sellers.</p>
   <div class="products" id="homeProductList"></div>
   <div style="text-align:center;margin:12px 0"><button class="secondary" onclick="showPage('shop');setTimeout(()=>$('products').scrollIntoView({behavior:'smooth',block:'start'}),100)">View All Products</button></div>
@@ -276,7 +271,8 @@ nav select{flex:0 0 auto;min-width:92px}
   <section class="panel" id="cart">
    <h2>🛒 Your Shopping Cart</h2><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3>
    <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
-   <button onclick="placeOrder()">Place Order (Cash on Delivery request)</button><p id="orderMessage" class="muted small" aria-live="polite"></p>
+   <label>Payment Method</label><div class="payment-choice"><label><input type="radio" name="paymentMethod" value="cod" checked> Cash on Delivery (COD)</label><label class="payment-disabled"><input type="radio" name="paymentMethod" value="online" disabled> Online Payment (Coming soon)</label></div>
+   <button onclick="placeOrder()">Place Order</button><p id="orderMessage" class="muted small" aria-live="polite"></p>
    <p class="muted small">ఇది COD order request మాత్రమే. Online payment ఇంకా కనెక్ట్ కాలేదు.</p>
   </section>
  </div>
