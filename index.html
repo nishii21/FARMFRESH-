@@ -184,27 +184,12 @@ nav select{flex:0 0 auto;min-width:92px}
  <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
  <section class="home-tools wrap"><div class="home-search"><input id="homeSearchInput" placeholder="🔍 Search vegetables, rice, milk..." oninput="syncHomeSearch(this.value)"><button onclick="startVoiceSearch()">🎙️ Voice</button></div><div class="home-location"><div><b>📍 Deliver to</b><p id="homeLocationLabel">Add your delivery address</p></div><button class="secondary" onclick="showPage('delivery')">Change</button><button onclick="getHomeCurrentLocation()">Current Location</button></div><p id="homeLocationMessage" class="muted small"></p></section>
  <section class="home-highlights wrap"><h2 class="section">🌱 Shop Categories</h2><div class="category-scroll-wrap"><button class="category-arrow" aria-label="Scroll categories left" onclick="scrollHomeCategories(-1)">‹</button><div class="home-category-strip" id="homeCategoryStrip"><button onclick="setHomeCategory('')">🌿 All</button><button onclick="setHomeCategory('Vegetables')">🥬 Vegetables</button><button onclick="setHomeCategory('Fruits')">🍎 Fruits</button><button onclick="setHomeCategory('Milk & Dairy')">🥛 Dairy</button><button onclick="setHomeCategory('Eggs & Poultry')">🥚 Poultry</button><button onclick="setHomeCategory('Fish & Seafood')">🐟 Fish</button><button onclick="setHomeCategory('Grains')">🌾 Grains</button><button onclick="setHomeCategory('Village Products')">🧺 Village</button></div><button class="category-arrow" aria-label="Scroll categories right" onclick="scrollHomeCategories(1)">›</button></div></section>
- <div class="home-main-layout">
- <section class="home-unique" aria-label="FarmFresh special features">
-  <h2>🌿 FarmFresh Special Features</h2>
-  <div class="unique-grid unique-list">
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('live')"><span class="u-icon">🌱</span><span><b>Farm Live</b><small>Farmers' available products</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('map')"><span class="u-icon">📍</span><span><b>Village Map</b><small>Explore delivery location</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('video')"><span class="u-icon">🎥</span><span><b>Farm Videos</b><small>See farms and products</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('harvest')"><span class="u-icon">🧺</span><span><b>Today's Harvest</b><small>Freshly listed products</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('farmer')"><span class="u-icon">👨‍🌾</span><span><b>Meet Your Farmer</b><small>Discover local sellers</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('deals')"><span class="u-icon">🤝</span><span><b>Direct Farm Deals</b><small>Shop from local sellers</small></span></button>
-   <button class="unique-card" type="button" onclick="openFarmFreshFeature('updates')"><span class="u-icon">🌦️</span><span><b>Farm Updates</b><small>Availability and farm news</small></span></button>
-  </div>
-  <div class="home-trust">🌿 Fresh from local farms · Supporting village farmers</div>
- </section>
- <section class="home-products wrap">
+  <section class="home-products wrap">
   <h2 class="section" id="homeProductsHeading">🌿 All Fresh Products</h2>
   <p class="muted" style="text-align:center">Quality products from local farmers and sellers.</p>
   <div class="products" id="homeProductList"></div>
   <div style="text-align:center;margin:12px 0"><button class="secondary" onclick="showPage('shop');setTimeout(()=>$('products').scrollIntoView({behavior:'smooth',block:'start'}),100)">View All Products</button></div>
  </section>
- </div>
 </div>
 
 <main class="wrap">
