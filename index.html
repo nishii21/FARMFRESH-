@@ -87,9 +87,15 @@ footer p{margin:6px 0;font-size:13px}
 <div id="loginScreen">
  <div class="login-card">
   <h1>🌿 FarmFresh</h1>
-  <h2 id="loginTitle">Welcome!</h2>
+  <div id="roleSelection">
+   <h2>Welcome to FarmFresh!</h2>
+   <p>మీరు ఎలా కొనసాగాలనుకుంటున్నారు?</p>
+   <button onclick="showCustomerLogin()">Customer Login</button>
+   <button class="secondary" onclick="openFarmerPortal()">Farmer / Seller</button>
+  </div>
+  <h2 id="loginTitle">Customer Login</h2>
   <p id="loginDescription">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
-  <div id="phoneSection">
+  <div id="phoneSection" class="hidden">
    <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
    <button onclick="sendFarmFreshOTP()">Send OTP</button>
   </div>
@@ -112,7 +118,6 @@ footer p{margin:6px 0;font-size:13px}
  <button type="button" data-page="home" onclick="showPage('home')">Home</button>
  <button type="button" data-page="shop" onclick="showPage('shop')">Shop</button>
  <button type="button" data-page="search" onclick="showPage('search')">Search / Voice</button>
- <button type="button" data-page="seller" onclick="showPage('seller')">Farmer / Seller</button>
  <button type="button" data-page="orders" onclick="showPage('orders')">My Orders</button>
  <button type="button" data-page="cart" onclick="showPage('cart')">Cart 🛒 <span id="cartCount" style="display:inline-block;min-width:22px;text-align:center;background:#176b3a;color:#fff;border-radius:20px;padding:2px 6px;font-size:12px">0</span></button>
  <button type="button" data-page="delivery" onclick="showPage('delivery')">Delivery</button>
@@ -265,8 +270,8 @@ const $=id=>document.getElementById(id);
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
 function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken)loadSellerOrders();if(page==="shop"||page==="search")renderProducts()}
 function msg(text){$("loginMessage").textContent=text}
-function showFarmerRegistration(){$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("farmerRegistrationSection").classList.remove("hidden");$("loginTitle").textContent="Farmer Registration";$("loginDescription").textContent="Register to sell on FarmFresh";msg("")}
-function showCustomerLogin(){$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Welcome!";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
+function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
+function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";}
 function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){msg("OTP service could not initialize. Check MSG91 settings.");return}window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.")}catch(e){console.error(e);msg("OTP service initialization failed.")}}
 function sendFarmFreshOTP() {
   const mobile = $("mobileNumber").value.trim();
@@ -484,7 +489,7 @@ cart=[];
 showCart();
 $("loginScreen").style.display="flex";
 document.body.classList.add("login-active");
-showCustomerLogin();
+$("roleSelection").classList.remove("hidden");$("loginTitle").classList.add("hidden");$("loginDescription").classList.add("hidden");$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");msg("Choose Customer or Farmer / Seller to continue.");
 renderDashboard();
 }
 function restoreUser(){
