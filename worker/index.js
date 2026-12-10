@@ -281,7 +281,9 @@ export default {
           } catch {}
         }
         if (!ownsItem) return json({ success: false, error: "You can update only orders containing your products" }, 403, origin);
+        const { id: ignoredOrderId, ...existingOrderFields } = order;
         await saveDocument(env, "orders", orderId, {
+          ...existingOrderFields,
           status: body.status,
           updatedAt: new Date().toISOString()
         });
