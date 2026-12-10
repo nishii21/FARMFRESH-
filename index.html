@@ -630,28 +630,28 @@ function farmMapplsSetPin(lat,lng){
 function updateFarmMapPin(lat,lng,zoom=18){
  currentCoords={latitude:Number(lat),longitude:Number(lng)};
  $("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
- if(!window.mappls||!window.mappls.Map){
-  $("mapPickerMessage").textContent="Mappls map load అవుతోంది. Internet/key check చేసి మళ్లీ ప్రయత్నించండి.";
-  return;
- }
- if(!farmMapplsMap){
-  farmMapplsMap=new mappls.Map("farmMap",{center:{lat:Number(lat),lng:Number(lng)},zoom:Math.min(18,Math.max(5,zoom)),minZoom:5,maxZoom:18,zoomControl:true,zoomControlOptions:{position:mappls.ControlPosition.RIGHT_CENTER},fullscreenControl:true,draggable:true,scrollZoom:true,clickableIcons:true,traffic:false,mapLayerControl:true,backgroundColor:"#eef4ed"});
-  farmMapplsMap.addListener("load",()=>{
-   farmMapplsSetPin(lat,lng);
-   $("mapPickerMessage").textContent="Map ready. Pin ని drag చేయండి లేదా map మీద tap చేసి location ఎంచుకోండి.";
-  });
-  farmMapplsMap.addListener("click",e=>{
-   const p=e&& (e.lngLat||e.latLng||e);
-   const a=Number(p&& (p.lat!==undefined?p.lat:p.latitude));
-   const b=Number(p&& (p.lng!==undefined?p.lng:p.lon!==undefined?p.lon:p.longitude));
-   if(Number.isFinite(a)&&Number.isFinite(b)){moveFarmPin(a,b);}
-  });
+ if(!window.L){$("mapPickerMessage").textContent="Map load అవుతోంది. Internet connection check చేసి మళ్లీ ప్రయత్నించండి.";return;}
+ if(!farmMap){
+  farmMap=L.map("farmMap",{zoomControl:false,scrollWheelZoom:true}).setView([Number(lat),Number(lng)],Math.min(19,Math.max(5,zoom)));
+  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+  const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Labels © Esri"});
+  const hybrid=L.layerGroup([satellite,labels]);
+  const roads=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+  hybrid.addTo(farmMap);
+  L.control.layers({"Satellite":satellite,"Hybrid":hybrid,"Road Map":roads,"Esri Street":esriStreet},{},{collapsed:false,position:"topright"}).addTo(farmMap);
+  L.control.zoom({position:"bottomright"}).addTo(farmMap);
+  farmMap.on("click",e=>moveFarmPin(e.latlng.lat,e.latlng.lng));
+  farmMapMarker=L.marker([Number(lat),Number(lng)],{draggable:true}).addTo(farmMap);
+  farmMapMarker.on("dragend",()=>{const p=farmMapMarker.getLatLng();moveFarmPin(p.lat,p.lng);});
+  farmCurrentDot=L.circleMarker([Number(lat),Number(lng)],{radius:7,color:"#ffffff",weight:3,fillColor:"#1687ff",fillOpacity:1}).addTo(farmMap);
+  $("mapPickerMessage").textContent="Satellite/Hybrid map ready. Layer మార్చడానికి పై కుడివైపు option ఎంచుకోండి.";
  }else{
-  if(typeof farmMapplsMap.setCenter==="function")farmMapplsMap.setCenter({lat:Number(lat),lng:Number(lng)});
-  if(typeof farmMapplsMap.setZoom==="function")farmMapplsMap.setZoom(Math.min(18,Math.max(5,zoom)));
-  farmMapplsSetPin(lat,lng);
+  farmMap.setView([Number(lat),Number(lng)],Math.min(19,Math.max(5,zoom)));
+  if(farmMapMarker)farmMapMarker.setLatLng([Number(lat),Number(lng)]);
+  if(farmCurrentDot)farmCurrentDot.setLatLng([Number(lat),Number(lng)]);
  }
- setTimeout(()=>{if(farmMapplsMap&&typeof farmMapplsMap.resize==="function")farmMapplsMap.resize();},250);
+ setTimeout(()=>{if(farmMap)farmMap.invalidateSize(true);},250);
 }
 function moveFarmPin(lat,lng){currentCoords={latitude:Number(lat),longitude:Number(lng)};if(farmMapplsMap){farmMapplsSetPin(lat,lng);}else if(farmMapMarker){farmMapMarker.setLatLng([lat,lng]);if(farmCurrentDot)farmCurrentDot.setLatLng([lat,lng]);}$("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;$("mapPickerMessage").textContent="Pin location updated. Address details loading...";lookupFarmAddress(lat,lng);}
 async function lookupFarmAddress(lat,lng){try{const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);if(!res.ok)throw new Error("Address lookup unavailable");const d=await res.json(),a=d.address||{};const set=(id,v)=>{if(v&&$(id))$(id).value=v};set("addressVillage",a.village||a.hamlet||a.town||a.city||a.suburb||a.neighbourhood);set("addressMandal",a.county||a.municipality||a.city_district);set("addressDistrict",a.state_district||a.district);set("addressState",a.state);set("addressPincode",a.postcode);if(a.road)set("addressStreet",[a.house_number,a.road,a.neighbourhood||a.suburb].filter(Boolean).join(", "));set("addressHouse",a.house_number);$("mapPickerMessage").textContent="Location selected. Confirm చేసి address details check/edit చేయండి.";}catch(e){$("mapPickerMessage").textContent="Location selected. Address details మీరు manually fill చేయవచ్చు.";}}
