@@ -242,6 +242,52 @@ export default {
         return json({ success: true, id }, 200, origin);
       }
 
+      if (path === "/seller/orders" && request.method === "GET") {
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
+        const farmerMobile = await verifyFarmerSession(farmerToken, env);
+        const allOrders = await readCollection(env, "orders");
+        const sellerOrders = [];
+        for (const order of allOrders) {
+          const items = Array.isArray(order.items) ? order.items : [];
+          let ownsItem = false;
+          for (const item of items) {
+            if (!item.productId) continue;
+            try {
+              const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(item.productId));
+              if (productDoc.fields?.farmerMobile?.stringValue === farmerMobile) { ownsItem = true; break; }
+            } catch {}
+          }
+          if (ownsItem) sellerOrders.push(order);
+        }
+        return json({ success: true, orders: sellerOrders }, 200, origin);
+      }
+
+      if (path === "/orders/status" && request.method === "POST") {
+        const farmerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const farmerMobile = await verifyFarmerSession(farmerToken, env);
+        const orderId = String(body.orderId || "");
+        const allowedStatuses = new Set(["accepted", "packed", "out_for_delivery", "delivered", "cancelled"]);
+        if (!orderId || !allowedStatuses.has(body.status)) {
+          return json({ success: false, error: "Valid order ID and status are required" }, 400, origin);
+        }
+        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        if (!order) return json({ success: false, error: "Order not found" }, 404, origin);
+        let ownsItem = false;
+        for (const item of (Array.isArray(order.items) ? order.items : [])) {
+          if (!item.productId) continue;
+          try {
+            const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(item.productId));
+            if (productDoc.fields?.farmerMobile?.stringValue === farmerMobile) { ownsItem = true; break; }
+          } catch {}
+        }
+        if (!ownsItem) return json({ success: false, error: "You can update only orders containing your products" }, 403, origin);
+        await saveDocument(env, "orders", orderId, {
+          status: body.status,
+          updatedAt: new Date().toISOString()
+        });
+        return json({ success: true, orderId, status: body.status }, 200, origin);
+      }
+
       const sessionToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const mobile = await verifyUserSession(sessionToken, env, "customer");
       if (path === "/orders" && request.method === "POST") {
