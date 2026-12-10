@@ -781,6 +781,14 @@ loadOrders();
 }
 }catch(e){}
 }
+try{
+ const savedAddress=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");
+ if(savedAddress&&savedAddress.parts){
+  const fields={addressHouse:"house",addressStreet:"street",addressLandmark:"landmark",addressVillage:"village",addressMandal:"mandal",addressDistrict:"district",addressState:"state",addressPincode:"pincode"};
+  Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el&&savedAddress.parts[key])el.value=savedAddress.parts[key];});
+  if(savedAddress.coordinates&&Number.isFinite(Number(savedAddress.coordinates.latitude))&&Number.isFinite(Number(savedAddress.coordinates.longitude)))currentCoords={latitude:Number(savedAddress.coordinates.latitude),longitude:Number(savedAddress.coordinates.longitude)};
+ }
+}catch(e){console.warn("Saved delivery address could not be restored:",e);}
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();showPage("home");
 </script>
