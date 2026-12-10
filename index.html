@@ -201,7 +201,7 @@ footer p{margin:6px 0;font-size:13px}
     <div><label>Quantity / Unit</label><input id="newProductQty" placeholder="ఉదా: 20 kg"></div>
     <div><label>Category</label><select id="newProductCategory"><option>Vegetables</option><option>Fruits</option><option>Grains & Pulses</option><option>Milk & Dairy</option><option>Eggs & Poultry</option><option>Fish & Seafood</option><option>Seeds & Farm Supplies</option><option>Village Products</option><option>Other</option></select></div>
     <div><label>Village / Town</label><input id="newProductVillage" placeholder="Village, Mandal, District"></div>
-    <div><label>Product Photo URL (required)</label><input id="newProductImage" type="url" required placeholder="Paste product photo link (https://...)"></div>
+    <div><label>Product Photo (required)</label><input id="newProductImage" type="file" accept="image/*" required onchange="previewProductPhoto(this)"><p class="muted small">📷 Tap here → Camera lo photo teeyandi leda Gallery nundi select cheyyandi.</p><img id="productPhotoPreview" alt="Product photo preview" class="hidden" style="width:100%;max-width:220px;height:140px;object-fit:cover;border-radius:10px;margin-top:8px"></div>
    </div>
    <label>Product Details</label><textarea id="newProductDetails" rows="2" placeholder="Freshness, harvest date, delivery details..."></textarea>
    <button onclick="addFarmerProduct()">Add Product</button>
@@ -335,7 +335,58 @@ function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)re
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];const remoteNames=new Set(remote.map(p=>String(p.name||"").trim().toLowerCase()));const demoProducts=products.filter(p=>String(p.id).startsWith("demo")&&!remoteNames.has(String(p.name||"").trim().toLowerCase()));products=[...demoProducts,...remote];renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
-async function addFarmerProduct(){const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=$("newProductImage").value.trim(),details=$("newProductDetails").value.trim();if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";if(!image)return $("farmerMessage").textContent="Product photo is required. Please add the photo URL.";if(!/^https?:\/\//i.test(image))return $("farmerMessage").textContent="Photo URL must start with http:// or https://.";try{const product={name,price,qty,category,village,image,details};const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||"Product save failed");products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();$("farmerMessage").textContent="Product added successfully.";["newProductName","newProductPrice","newProductQty","newProductVillage","newProductImage","newProductDetails"].forEach(id=>$(id).value="")}catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}}
+let selectedProductPhoto="";
+async function previewProductPhoto(input){
+ const file=input.files&&input.files[0],preview=$("productPhotoPreview");
+ selectedProductPhoto="";
+ if(preview){preview.classList.add("hidden");preview.removeAttribute("src")}
+ if(!file)return;
+ if(!file.type.startsWith("image/")){ $("farmerMessage").textContent="Please select an image file.";input.value="";return; }
+ if(file.size>12*1024*1024){ $("farmerMessage").textContent="Photo must be smaller than 12 MB.";input.value="";return; }
+ try{
+  $("farmerMessage").textContent="Preparing your photo...";
+  const objectUrl=URL.createObjectURL(file);
+  const img=new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=objectUrl});
+  const canvas=document.createElement("canvas");
+  let width=img.naturalWidth,height=img.naturalHeight;
+  const scale=Math.min(1,900/Math.max(width,height));
+  width=Math.round(width*scale);height=Math.round(height*scale);
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+  URL.revokeObjectURL(objectUrl);
+  let quality=.78,data=canvas.toDataURL("image/jpeg",quality);
+  while(data.length>600000&&quality>.48){quality-=.08;data=canvas.toDataURL("image/jpeg",quality)}
+  while(data.length>600000&&(width>480||height>480)){
+   width=Math.round(width*.82);height=Math.round(height*.82);canvas.width=width;canvas.height=height;
+   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+   data=canvas.toDataURL("image/jpeg",.55);
+  }
+  if(data.length>600000)throw Error("Photo is too large. Please choose another photo.");
+  selectedProductPhoto=data;
+  if(preview){preview.src=data;preview.classList.remove("hidden")}
+  $("farmerMessage").textContent="Photo selected successfully.";
+ }catch(e){console.error(e);$("farmerMessage").textContent=e.message||"Could not read this photo. Please try another.";input.value="";selectedProductPhoto=""}
+}
+async function addFarmerProduct(){
+ const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=selectedProductPhoto,details=$("newProductDetails").value.trim();
+ if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";
+ if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";
+ if(!image)return $("farmerMessage").textContent="Please take a product photo or choose one from your Gallery.";
+ try{
+  $("farmerMessage").textContent="Uploading product photo and saving product...";
+  const product={name,price,qty,category,village,image,details};
+  const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});
+  const result=await res.json();
+  if(!res.ok||!result.success)throw Error(result.error||"Product save failed");
+  products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();
+  $("farmerMessage").textContent="Product added successfully.";
+  ["newProductName","newProductPrice","newProductQty","newProductVillage","newProductDetails"].forEach(id=>$(id).value="");
+  $("newProductImage").value="";selectedProductPhoto="";
+  $("productPhotoPreview").classList.add("hidden");$("productPhotoPreview").removeAttribute("src");
+ }catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}
+}
 function sellerStatusLabel(status){
  const labels={placed:"Order Placed",accepted:"Accepted",packed:"Packed",out_for_delivery:"Out for Delivery",delivered:"Delivered",cancelled:"Cancelled"};
  return labels[status]||status||"Order Placed";
