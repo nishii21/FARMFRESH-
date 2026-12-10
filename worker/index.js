@@ -183,6 +183,10 @@ export default {
         return json({ success: true, mobile, role: "customer" }, 200, origin);
       }
 
+      if (path === "/products" && request.method === "GET") {
+        return json({ success: true, products: await readCollection(env, "products") }, 200, origin);
+      }
+
       const mobile = await verifyMsg91(body.accessToken, env);
       if (path === "/products" && request.method === "POST") {
         const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
@@ -193,9 +197,6 @@ export default {
           createdAt: new Date().toISOString(), status: "active"
         });
         return json({ success: true, id }, 200, origin);
-      }
-      if (path === "/products" && request.method === "GET") {
-        return json({ success: true, products: await readCollection(env, "products") }, 200, origin);
       }
       if (path === "/orders" && request.method === "POST") {
         const id = crypto.randomUUID();
