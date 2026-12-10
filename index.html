@@ -598,8 +598,8 @@ async function loadOrders(){
 }
 function watchOrder(id){notify("Order status: Please refresh My Orders to see the latest status.");}
 let farmMap=null,farmMapMarker=null,farmCurrentDot=null;
-function openFarmMapPicker(){const overlay=$("mapPickerOverlay"),slot=$("farmMapSlot"),map=$("farmMap");overlay.classList.remove("hidden");if(map&&slot&&!slot.contains(map))slot.appendChild(map);if(farmMap)setTimeout(()=>farmMap.invalidateSize(),180);}
-function closeFarmMapPicker(){const overlay=$("mapPickerOverlay"),placeholder=$("farmMapPlaceholder"),map=$("farmMap");overlay.classList.add("hidden");if(map&&placeholder&&!placeholder.contains(map))placeholder.appendChild(map);if(farmMap)setTimeout(()=>farmMap.invalidateSize(),180);}
+function openFarmMapPicker(){const overlay=$("mapPickerOverlay"),slot=$("farmMapSlot"),placeholder=$("farmMapPlaceholder");overlay.classList.remove("hidden");if(slot&&placeholder&&placeholder.contains(slot))slot.remove();if(slot&&!overlay.contains(slot))overlay.querySelector(".map-picker-card").insertBefore(slot,overlay.querySelector("#mapPickerCoordinates"));if(farmMapplsMap&&typeof farmMapplsMap.resize==="function")setTimeout(()=>farmMapplsMap.resize(),220);}
+function closeFarmMapPicker(){const overlay=$("mapPickerOverlay"),placeholder=$("farmMapPlaceholder"),slot=$("farmMapSlot");overlay.classList.add("hidden");if(slot&&placeholder&&!placeholder.contains(slot))placeholder.appendChild(slot);if(farmMapplsMap&&typeof farmMapplsMap.resize==="function")setTimeout(()=>farmMapplsMap.resize(),220);}
 function initFarmFreshMappls(){window.farmMapplsReady=true;}
 let farmMapplsMap=null,farmMapplsMarker=null;
 function farmMapplsZoom(delta){
