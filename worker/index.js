@@ -133,6 +133,10 @@ async function readCollection(env, collection) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const requestUrl = new URL(request.url);
+    if (request.method === "GET" && requestUrl.pathname === "/health" && !origin) {
+      return json({ success: true, service: "FarmFresh API" }, 200, "");
+    }
     if (request.method === "OPTIONS") {
       if (!ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
