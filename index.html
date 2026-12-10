@@ -611,9 +611,20 @@ function farmMapplsZoom(delta){
 function farmMapplsSetPin(lat,lng){
  currentCoords={latitude:Number(lat),longitude:Number(lng)};
  $("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
- if(farmMapplsMarker){try{farmMapplsMarker.remove();}catch(e){}}
- if(window.mappls&&farmMapplsMap){
+ if(farmMapplsMarker&&typeof farmMapplsMarker.setPosition==="function"){
+  farmMapplsMarker.setPosition({lat:Number(lat),lng:Number(lng)});
+ }else if(window.mappls&&farmMapplsMap){
   farmMapplsMarker=new mappls.Marker({map:farmMapplsMap,position:{lat:Number(lat),lng:Number(lng)},draggable:true,popupHtml:"FarmFresh delivery location"});
+  farmMapplsMarker.addListener("dragend",()=>{
+   const p=farmMapplsMarker.getPosition();
+   const a=Number(p.lat),b=Number(p.lng);
+   if(Number.isFinite(a)&&Number.isFinite(b)){
+    currentCoords={latitude:a,longitude:b};
+    $("mapPickerCoordinates").textContent=`📍 Selected: ${a.toFixed(6)}, ${b.toFixed(6)}`;
+    $("mapPickerMessage").textContent="Pin moved. Address details loading...";
+    lookupFarmAddress(a,b);
+   }
+  });
  }
 }
 function updateFarmMapPin(lat,lng,zoom=18){
