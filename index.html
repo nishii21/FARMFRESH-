@@ -139,6 +139,9 @@ nav select{flex:0 0 auto;min-width:92px}
 @media(max-width:650px){.home-main-layout{grid-template-columns:1fr;gap:8px;padding:0 10px}.home-main-layout .home-unique{margin:0}.home-main-layout .unique-list{max-width:100%}.home-main-layout .home-products{margin-top:4px}.category-arrow{flex-basis:30px;width:30px;height:34px}.home-main-layout .home-products .products{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<style>#farmMap{width:100%;height:330px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:12px 0}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}</style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body class="login-active">
 <div id="loginScreen">
@@ -256,20 +259,24 @@ nav select{flex:0 0 auto;min-width:92px}
  </div>
  <div id="page-delivery" class="app-page">
   <section class="panel" id="location">
-   <h2 class="section">📍 Delivery Location & Full Address</h2>
-   <p class="muted small">ముందుగా current location select చేయండి. తర్వాత మీ ఇంటి వివరాలు నమోదు చేయండి.</p>
+   <h2 class="section">📍 Choose Your Delivery Location</h2>
+   <p class="muted small">Current location select చేయండి. Map లో pin ని మీ ఇంటి దగ్గరకు drag చేయండి లేదా map మీద tap చేయండి.</p>
    <button type="button" onclick="getMyLocation()">📍 Use My Current Location</button>
-   <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p><p id="coordinates" class="small"></p>
-   <label>House / Flat No.</label><input id="addressHouse" placeholder="ఉదా: H.No. 2-45, Flat No. 101">
-   <label>Street / Area</label><input id="addressStreet" placeholder="Street name / Colony / Area">
-   <label>Landmark</label><input id="addressLandmark" placeholder="Near temple, school, bus stop (optional)">
-   <label>Village / Town / City</label><input id="addressVillage" placeholder="Village or city">
-   <label>Mandal</label><input id="addressMandal" placeholder="Mandal">
-   <label>District</label><input id="addressDistrict" placeholder="District">
-   <label>State</label><input id="addressState" placeholder="State" value="Telangana">
-   <label>PIN Code</label><input id="addressPincode" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit PIN code">
-   <div class="row" style="margin-top:10px"><button class="secondary" onclick="openMap()">🗺️ View Map</button><button onclick="saveDeliveryAddress()">Save Delivery Address</button></div>
-   <iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
+   <p id="locationMessage" class="muted">మీ location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p>
+   <div id="farmMap" role="application" aria-label="Move the map pin to your delivery location"></div>
+   <p id="coordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p>
+   <button type="button" class="secondary" onclick="useMapPinAddress()">✓ Use This Location</button>
+   <h3 style="color:#176b3a;margin:18px 0 5px">🏡 Enter Your Village Address</h3>
+   <p class="muted small">Map pin select చేసిన తర్వాత దొరికిన వివరాలు auto-fill అవుతాయి. తప్పుంటే మార్చండి.</p>
+   <label>House / Door No. (optional)</label><input id="addressHouse" placeholder="ఉదా: H.No. 2-45">
+   <label>Street / Area (optional)</label><input id="addressStreet" placeholder="Street / Colony / వీధి పేరు">
+   <label>Landmark (optional)</label><input id="addressLandmark" placeholder="గుడి దగ్గర / School దగ్గర">
+   <label>Village / Town</label><input id="addressVillage" placeholder="మీ గ్రామం పేరు">
+   <label>Mandal</label><input id="addressMandal" placeholder="మీ మండలం">
+   <label>District</label><input id="addressDistrict" placeholder="మీ జిల్లా">
+   <label>State</label><input id="addressState" placeholder="రాష్ట్రం">
+   <label>PIN Code (optional)</label><input id="addressPincode" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit PIN code">
+   <button style="width:100%;margin-top:14px" onclick="saveDeliveryAddress()">💾 Save Delivery Address</button>
   </section>
   <section class="panel" id="deliveryPartner">
    <h2 class="section">🚚 Delivery Partner Location Update</h2>
@@ -586,9 +593,15 @@ async function loadOrders(){
  }
 }
 function watchOrder(id){notify("Order status: Please refresh My Orders to see the latest status.");}
-function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="This browser does not support GPS."; $("locationMessage").textContent="Getting your current location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("coordinates").textContent=`Latitude: ${currentCoords.latitude.toFixed(6)}, Longitude: ${currentCoords.longitude.toFixed(6)}`;$("locationMessage").textContent="Current location selected successfully. Now enter your house and street details.";openMap()},err=>{$("locationMessage").textContent="Could not get location: "+err.message},{enableHighAccuracy:true,timeout:15000})}
-function openMap(){const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:[ $("addressHouse").value,$("addressStreet").value,$("addressVillage").value,$("addressDistrict").value].filter(Boolean).join(", ");if(!q)return $("locationMessage").textContent="First select current location or enter your address."; $("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Check that the pin is near your home."}
-function saveDeliveryAddress(){const fields=[["addressHouse","House/Flat number"],["addressStreet","Street/Area"],["addressVillage","Village/Town/City"],["addressMandal","Mandal"],["addressDistrict","District"],["addressState","State"],["addressPincode","PIN code"]];for(const [id,label] of fields){if(!$(id).value.trim())return $("locationMessage").textContent="Please enter "+label+"."}if(!/^\\d{6}$/.test($("addressPincode").value.trim()))return $("locationMessage").textContent="Enter a valid 6 digit PIN code.";const parts=[$("addressHouse").value.trim(),$("addressStreet").value.trim(),$("addressLandmark").value.trim(),$("addressVillage").value.trim(),$("addressMandal").value.trim()+" Mandal",$("addressDistrict").value.trim()+" District",$("addressState").value.trim(),$("addressPincode").value.trim()].filter(Boolean);const address=parts.join(", ");$("deliveryAddress").value=address;$("checkoutAddress").value=address;$("profileAddressEdit").value=address;if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));renderDashboard()}$("homeLocationLabel").textContent=address;$("locationMessage").textContent="Full delivery address saved successfully."}
+let farmMap=null,farmMapMarker=null;
+function updateFarmMapPin(lat,lng,zoom=17){currentCoords={latitude:lat,longitude:lng};$("coordinates").textContent=`📍 Selected: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;if(!farmMap){farmMap=L.map("farmMap").setView([lat,lng],zoom);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(farmMap);farmMapMarker=L.marker([lat,lng],{draggable:true}).addTo(farmMap);farmMap.on("click",e=>moveFarmPin(e.latlng.lat,e.latlng.lng));farmMapMarker.on("dragend",()=>{const p=farmMapMarker.getLatLng();moveFarmPin(p.lat,p.lng)});}else{farmMap.setView([lat,lng],zoom);farmMapMarker.setLatLng([lat,lng]);setTimeout(()=>farmMap.invalidateSize(),100);}setTimeout(()=>farmMap.invalidateSize(),150);}
+function moveFarmPin(lat,lng){currentCoords={latitude:lat,longitude:lng};farmMapMarker.setLatLng([lat,lng]);$("coordinates").textContent=`📍 Selected: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;$("locationMessage").textContent="Pin location updated. Getting nearby village details...";lookupFarmAddress(lat,lng);}
+async function lookupFarmAddress(lat,lng){try{const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);if(!res.ok)throw new Error("Address lookup unavailable");const d=await res.json(),a=d.address||{};const set=(id,v)=>{if(v&&$(id))$(id).value=v};set("addressVillage",a.village||a.hamlet||a.town||a.city||a.suburb||a.neighbourhood);set("addressMandal",a.county||a.municipality||a.city_district);set("addressDistrict",a.state_district||a.district);set("addressState",a.state);set("addressPincode",a.postcode);if(a.road)set("addressStreet",a.road);$("locationMessage").textContent="Map pin selected. Check the village details below and edit if needed.";}catch(e){$("locationMessage").textContent="Map pin selected. Please enter your village details below.";}}
+function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="ఈ phone/browser లో GPS support లేదు."; $("locationMessage").textContent="మీ current location తీసుకుంటున్నాం...";navigator.geolocation.getCurrentPosition(pos=>{updateFarmMapPin(pos.coords.latitude,pos.coords.longitude,17);$("locationMessage").textContent="మీ current location map లో చూపిస్తున్నాం. Pin ని మీ ఇంటి దగ్గరకు move చేయండి.";lookupFarmAddress(pos.coords.latitude,pos.coords.longitude)},err=>{$("locationMessage").textContent="Location రాలేదు: "+err.message},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}
+function useMapPinAddress(){if(!currentCoords)return $("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);}
+function openMap(){if(currentCoords){updateFarmMapPin(currentCoords.latitude,currentCoords.longitude);return;}$("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";}
+function saveDeliveryAddress(){if(!currentCoords)return $("locationMessage").textContent="ముందుగా map లో మీ location select చేయండి.";const village=$("addressVillage").value.trim();if(!village)return $("locationMessage").textContent="మీ Village / Town పేరు నమోదు చేయండి.";const pin=$("addressPincode").value.trim();if(pin&&!/^\\d{6}$/.test(pin))return $("locationMessage").textContent="PIN Code 6 digits ఉండాలి.";const parts=[$("addressHouse").value.trim(),$("addressStreet").value.trim(),$("addressLandmark").value.trim(),village,$("addressMandal").value.trim(),$("addressDistrict").value.trim(),$("addressState").value.trim(),pin].filter(Boolean);const mapUrl=`https://www.openstreetmap.org/?mlat=${currentCoords.latitude}&mlon=${currentCoords.longitude}#map=18/${currentCoords.latitude}/${currentCoords.longitude}`;const address=parts.join(", ")+", Map: "+mapUrl;$("checkoutAddress").value=address;$("profileAddressEdit").value=address;if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));renderDashboard()}$("homeLocationLabel").textContent=parts.join(", ");$("locationMessage").textContent="Delivery address & map pin saved successfully!";}
+
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
 function startVoiceSearch(){
