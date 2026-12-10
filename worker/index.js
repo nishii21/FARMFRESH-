@@ -100,6 +100,34 @@ async function verifyMsg91(accessToken, env) {
   return String(data.message).replace(/\D/g, "");
 }
 
+async function createFarmerSession(mobile, env) {
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.private_key));
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const payload = b64url(JSON.stringify({ sub: mobile, role: "farmer", exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60 }));
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return payload + "." + b64url(new Uint8Array(signature));
+}
+
+async function verifyFarmerSession(token, env) {
+  if (!token || typeof token !== "string") throw new Error("Farmer session missing. Please login again.");
+  const parts = token.split(".");
+  if (parts.length !== 2) throw new Error("Invalid farmer session. Please login again.");
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.private_key));
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  let payload;
+  try {
+    payload = JSON.parse(atob(parts[0].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[0].length % 4) % 4)));
+  } catch { throw new Error("Invalid farmer session. Please login again."); }
+  const signature = Uint8Array.from(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[1].length % 4) % 4)), ch => ch.charCodeAt(0));
+  const valid = await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(parts[0]));
+  if (!valid || payload.role !== "farmer" || !payload.sub || payload.exp < Math.floor(Date.now() / 1000)) {
+    throw new Error("Farmer session expired or invalid. Please login again.");
+  }
+  return payload.sub;
+}
+
 async function firestoreRequest(env, path, method = "GET", body) {
   const token = await googleAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" +
@@ -171,7 +199,8 @@ export default {
             address: body.address, category: body.category || "",
             role: "farmer", createdAt: new Date().toISOString()
           });
-          return json({ success: true, mobile, role: "farmer" }, 200, origin);
+          const sessionToken = await createFarmerSession(mobile, env);
+          return json({ success: true, mobile, role: "farmer", sessionToken }, 200, origin);
         }
         if (!body.name || !body.address) {
           return json({ success: false, error: "Customer name and address are required" }, 400, origin);
@@ -187,8 +216,8 @@ export default {
         return json({ success: true, products: await readCollection(env, "products") }, 200, origin);
       }
 
-      const mobile = await verifyMsg91(body.accessToken, env);
       if (path === "/products" && request.method === "POST") {
+        const mobile = await verifyFarmerSession(body.sessionToken, env);
         const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
         if (!farmer.fields?.name?.stringValue) return json({ success: false, error: "Farmer registration required" }, 403, origin);
         const id = crypto.randomUUID();
@@ -198,6 +227,8 @@ export default {
         });
         return json({ success: true, id }, 200, origin);
       }
+
+      const mobile = await verifyMsg91(body.accessToken, env);
       if (path === "/orders" && request.method === "POST") {
         const id = crypto.randomUUID();
         await saveDocument(env, "orders", id, {
