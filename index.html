@@ -68,13 +68,18 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
 .home-highlights .section{margin:12px 0 9px;font-size:20px}
 .home-highlights .categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .home-highlights .category{padding:9px 5px;font-size:13px}
-.home-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.home-benefits .feature{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:9px 5px;font-size:14px}
-.home-benefits small{font-size:11px;color:#647568}
+.home-products{padding-top:0}
+.home-products .section{margin:12px 0 6px;font-size:20px}
+.home-products .products{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.home-products .product{padding:10px}
+.home-products .product .emoji{font-size:30px}
+.home-products .product h3{font-size:14px;margin:7px 0}
+.home-products .product .price{font-size:16px}
+.home-products .product button{padding:7px 9px;font-size:12px}
 footer{padding:12px;margin-top:12px}
 footer h3{margin:5px 0;font-size:18px}
 footer p{margin:6px 0;font-size:13px}
-@media(max-width:480px){.hero{padding:17px 10px}.hero h2{font-size:21px}.hero p{font-size:14px}.home-highlights .categories{grid-template-columns:repeat(3,minmax(0,1fr))}.home-benefits{gap:6px}.home-benefits .feature{font-size:12px}}
+@media(max-width:480px){.hero{padding:17px 10px}.hero h2{font-size:21px}.hero p{font-size:14px}.home-highlights .categories{grid-template-columns:repeat(3,minmax(0,1fr))}.home-products .products{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){header h1{font-size:21px}.hero{padding:20px 12px}.hero h2{font-size:22px}nav{gap:7px;padding:8px}nav button{padding:7px 9px;font-size:12px}.wrap{padding:9px}.categories,.products,.feature-grid{gap:9px}.category,.product,.panel{padding:10px}}
 </style>
 </head>
@@ -130,11 +135,12 @@ footer p{margin:6px 0;font-size:13px}
    <div class="category">🥛<br>Milk & Dairy</div><div class="category">🥚<br>Poultry</div>
    <div class="category">🐟<br>Fish</div><div class="category">🌾<br>Grains</div>
   </div>
-  <div class="home-benefits">
-   <div class="feature">🌿 <b>Fresh Products</b><small>Quality from local sellers</small></div>
-   <div class="feature">🚜 <b>Support Farmers</b><small>Buy directly from sellers</small></div>
-   <div class="feature">🚚 <b>Fast Delivery</b><small>Delivered to your doorstep</small></div>
-  </div>
+ </section>
+ <section class="home-products wrap">
+  <h2 class="section">🌿 Fresh Products</h2>
+  <p class="muted" style="text-align:center">Quality products from local farmers and sellers.</p>
+  <div class="products" id="homeProductList"></div>
+  <div style="text-align:center;margin:12px 0"><button class="secondary" onclick="showPage('shop')">View All Products</button></div>
  </section>
 </div>
 
@@ -302,7 +308,7 @@ $("loginScreen").style.display="none";
 document.body.classList.remove("login-active");
 $("farmer").scrollIntoView({behavior:"smooth"});
 }catch(e){console.error(e);notify("Server connection failed.")}}
-function renderProducts(){const q=$("search").value.toLowerCase();$("productList").innerHTML=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q)).map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>"}
+function renderProducts(){const q=($("search")?.value||"").toLowerCase();const html=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(q)).map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";if($("productList"))$("productList").innerHTML=html;if($("homeProductList"))$("homeProductList").innerHTML=html}
 function productCartControls(p){const item=cart.find(x=>x.id===p.id);const id=String(p.id).replace(/[^a-zA-Z0-9_-]/g,"");if(!item)return "<button onclick=\"addCart('"+id+"')\">Add to Cart</button>";return "<div class=\"row\" style=\"justify-content:center;gap:8px\"><button class=\"secondary\" style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',-1)\">−</button><b style=\"min-width:24px;text-align:center\">"+item.count+"</b><button style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',1)\">+</button></div>"}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function escapeAttr(s){return escapeHTML(s)}
