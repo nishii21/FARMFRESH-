@@ -256,10 +256,20 @@ nav select{flex:0 0 auto;min-width:92px}
  </div>
  <div id="page-delivery" class="app-page">
   <section class="panel" id="location">
-   <h2 class="section">📍 Delivery Location</h2>
-   <label>Delivery Address / Village</label><input id="deliveryAddress" placeholder="House, village, mandal, district">
-   <div class="row" style="margin-top:10px"><button onclick="getMyLocation()">Use My Current Location</button><button class="secondary" onclick="openMap()">Open Map</button></div>
-   <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p><p id="coordinates" class="small"></p><iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
+   <h2 class="section">📍 Delivery Location & Full Address</h2>
+   <p class="muted small">ముందుగా current location select చేయండి. తర్వాత మీ ఇంటి వివరాలు నమోదు చేయండి.</p>
+   <button type="button" onclick="getMyLocation()">📍 Use My Current Location</button>
+   <p id="locationMessage" class="muted">Location permission మీ అనుమతితో మాత్రమే తీసుకుంటాం.</p><p id="coordinates" class="small"></p>
+   <label>House / Flat No.</label><input id="addressHouse" placeholder="ఉదా: H.No. 2-45, Flat No. 101">
+   <label>Street / Area</label><input id="addressStreet" placeholder="Street name / Colony / Area">
+   <label>Landmark</label><input id="addressLandmark" placeholder="Near temple, school, bus stop (optional)">
+   <label>Village / Town / City</label><input id="addressVillage" placeholder="Village or city">
+   <label>Mandal</label><input id="addressMandal" placeholder="Mandal">
+   <label>District</label><input id="addressDistrict" placeholder="District">
+   <label>State</label><input id="addressState" placeholder="State" value="Telangana">
+   <label>PIN Code</label><input id="addressPincode" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit PIN code">
+   <div class="row" style="margin-top:10px"><button class="secondary" onclick="openMap()">🗺️ View Map</button><button onclick="saveDeliveryAddress()">Save Delivery Address</button></div>
+   <iframe id="mapFrame" title="Map preview" loading="lazy"></iframe>
   </section>
   <section class="panel" id="deliveryPartner">
    <h2 class="section">🚚 Delivery Partner Location Update</h2>
@@ -576,8 +586,9 @@ async function loadOrders(){
  }
 }
 function watchOrder(id){notify("Order status: Please refresh My Orders to see the latest status.");}
-function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="This browser does not support GPS."; $("locationMessage").textContent="Getting your location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("coordinates").textContent=`Latitude: ${currentCoords.latitude.toFixed(6)}, Longitude: ${currentCoords.longitude.toFixed(6)}`;$("locationMessage").textContent="Location captured with your permission.";$("deliveryAddress").value=$("deliveryAddress").value||"GPS location selected";openMap()},err=>{$("locationMessage").textContent="Could not get location: "+err.message},{enableHighAccuracy:true,timeout:15000})}
-function openMap(){const address=$("deliveryAddress").value.trim();const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:address;if(!q)return $("locationMessage").textContent="Enter an address or use current location first.";$("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Verify the address before ordering."}
+function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").textContent="This browser does not support GPS."; $("locationMessage").textContent="Getting your current location...";navigator.geolocation.getCurrentPosition(pos=>{currentCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};$("coordinates").textContent=`Latitude: ${currentCoords.latitude.toFixed(6)}, Longitude: ${currentCoords.longitude.toFixed(6)}`;$("locationMessage").textContent="Current location selected successfully. Now enter your house and street details.";openMap()},err=>{$("locationMessage").textContent="Could not get location: "+err.message},{enableHighAccuracy:true,timeout:15000})}
+function openMap(){const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:[ $("addressHouse").value,$("addressStreet").value,$("addressVillage").value,$("addressDistrict").value].filter(Boolean).join(", ");if(!q)return $("locationMessage").textContent="First select current location or enter your address."; $("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Check that the pin is near your home."}
+function saveDeliveryAddress(){const fields=[["addressHouse","House/Flat number"],["addressStreet","Street/Area"],["addressVillage","Village/Town/City"],["addressMandal","Mandal"],["addressDistrict","District"],["addressState","State"],["addressPincode","PIN code"]];for(const [id,label] of fields){if(!$(id).value.trim())return $("locationMessage").textContent="Please enter "+label+"."}if(!/^\\d{6}$/.test($("addressPincode").value.trim()))return $("locationMessage").textContent="Enter a valid 6 digit PIN code.";const parts=[$("addressHouse").value.trim(),$("addressStreet").value.trim(),$("addressLandmark").value.trim(),$("addressVillage").value.trim(),$("addressMandal").value.trim()+" Mandal",$("addressDistrict").value.trim()+" District",$("addressState").value.trim(),$("addressPincode").value.trim()].filter(Boolean);const address=parts.join(", ");$("deliveryAddress").value=address;$("checkoutAddress").value=address;$("profileAddressEdit").value=address;if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));renderDashboard()}$("homeLocationLabel").textContent=address;$("locationMessage").textContent="Full delivery address saved successfully."}
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
 function startVoiceSearch(){
