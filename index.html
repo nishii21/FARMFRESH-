@@ -431,7 +431,29 @@ function getMyLocation(){if(!navigator.geolocation)return $("locationMessage").t
 function openMap(){const address=$("deliveryAddress").value.trim();const q=currentCoords?`${currentCoords.latitude},${currentCoords.longitude}`:address;if(!q)return $("locationMessage").textContent="Enter an address or use current location first.";$("mapFrame").src="https://www.openstreetmap.org/export/embed.html?query="+encodeURIComponent(q);$("locationMessage").textContent="Map preview loaded. Verify the address before ordering."}
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
-function startVoiceSearch(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return notify("Voice search is not supported in this browser. Try Chrome.");const r=new SR();r.lang=$("language").value==="te"?"te-IN":$("language").value==="hi"?"hi-IN":"en-IN";r.onresult=e=>{$("search").value=e.results[0][0].transcript;renderProducts()};r.onerror=()=>notify("Voice search could not hear you. Try again.");r.start()}
+function startVoiceSearch(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return notify("Voice search is not supported in this browser. Try Chrome.",true);
+ const r=new SR();
+ r.lang=$("language").value==="te"?"te-IN":$("language").value==="hi"?"hi-IN":"en-IN";
+ r.onresult=e=>{
+  const spoken=e.results[0][0].transcript.trim(),text=spoken.toLowerCase();
+  if(text.includes("open cart")||text.includes("show cart")||text.includes("కార్ట్")){showPage("cart");return}
+  if(text.includes("my orders")||text.includes("show orders")||text.includes("track order")||text.includes("ఆర్డర్")){showPage("orders");return}
+  if(text.includes("open shop")||text.includes("షాప్")){showPage("shop");return}
+  if(text.includes("open home")||text.includes("go home")||text.includes("హోమ్")){showPage("home");return}
+  if(text.startsWith("add ")||text.startsWith("buy ")||text.startsWith("put ")){
+   const words=text.replace("add ","").replace("buy ","").replace("put ","").replace(" to my cart","").replace(" to cart","").split(" ");
+   const match=products.find(p=>p.name.toLowerCase().split(" ").some(w=>w.length>2&&words.includes(w)));
+   if(match){let count=1;if(words.includes("2")||words.includes("two"))count=2;if(words.includes("3")||words.includes("three"))count=3;for(let i=0;i<count;i++)addCart(match.id);showPage("cart");notify(match.name+" added to cart.");return}
+  }
+  $("search").value=spoken;
+  if($("voiceSearchInput"))$("voiceSearchInput").value=spoken;
+  renderProducts();showPage("search");
+ };
+ r.onerror=()=>notify("Voice search could not hear you. Try again.",true);
+ r.start();
+}
 const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
 function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
 function renderDashboard(){
