@@ -234,6 +234,10 @@ export default {
         const mobile = await verifyFarmerSession(body.sessionToken, env);
         const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
         if (!farmer.fields?.name?.stringValue) return json({ success: false, error: "Farmer registration required" }, 403, origin);
+        const photo = body.product?.image;
+        if (typeof photo !== "string" || photo.length > 600000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)) {
+          return json({ success: false, error: "Please select a product photo from your phone. Photo must be a supported image." }, 400, origin);
+        }
         const id = crypto.randomUUID();
         await saveDocument(env, "products", id, {
           ...body.product, farmerMobile: mobile, farmerName: body.farmerName || "",
