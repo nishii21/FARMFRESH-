@@ -175,7 +175,7 @@ nav select{flex:0 0 auto;min-width:92px}
  </div>
 </div>
 
-<header class="ff-header"><div class="ff-topbar"><button class="ff-avatar" type="button" onclick="showPage('profile')" aria-label="Open profile"><span id="headerAvatar">👤</span></button><div class="ff-brand"><h1>🌿 FarmFresh</h1><p id="tagline">Fresh From Farmers to Your Home</p></div><button class="ff-menu" type="button" onclick="toggleFarmMenu()">☰ Menu</button></div><div id="farmMenu" class="ff-menu-panel hidden"><button onclick="showPage('profile');toggleFarmMenu(true)">👤 My Profile</button><button onclick="showPage('orders');toggleFarmMenu(true)">📦 My Orders & Tracking</button><button onclick="showPage('delivery');toggleFarmMenu(true)">📍 Delivery Address & Location</button><button onclick="showFarmHelp()">🛟 Help & Customer Care</button></div></header>
+<header class="ff-header"><div class="ff-topbar"><button class="ff-avatar" type="button" onclick="showPage('profile')" aria-label="Open profile"><span id="headerAvatar">👤</span></button><div class="ff-brand"><h1>🌿 FarmFresh</h1><p id="tagline">Fresh From Farmers to Your Home</p></div><button class="ff-menu" type="button" onclick="toggleFarmMenu()">☰ Menu</button></div><div id="farmMenu" class="ff-menu-panel hidden"><p id="farmMenuAddressLabel" class="muted small">📍 Add your delivery address</p><button onclick="showPage('profile');toggleFarmMenu(true)">👤 My Profile</button><button onclick="showPage('orders');toggleFarmMenu(true)">📦 My Orders & Tracking</button><button onclick="showPage('delivery');toggleFarmMenu(true)">📍 Delivery Address & Location</button><button onclick="showFarmHelp()">🛟 Help & Customer Care</button></div></header>
 <nav id="mainNavigation" aria-label="Main navigation">
  <button type="button" data-page="home" onclick="showPage('home')">Home</button>
  <button type="button" data-page="shop" onclick="showPage('shop')">Shop</button>
@@ -279,6 +279,7 @@ nav select{flex:0 0 auto;min-width:92px}
    <label>State</label><input id="addressState" placeholder="రాష్ట్రం">
    <label>PIN Code (optional)</label><input id="addressPincode" type="text" inputmode="numeric" maxlength="6" placeholder="6 digit PIN code">
    <button style="width:100%;margin-top:14px" onclick="saveDeliveryAddress()">💾 Save Delivery Address</button>
+   <p id="addressSaveMessage" class="muted small" role="status" aria-live="polite"></p>
   </section>
   <section class="panel" id="deliveryPartner">
    <h2 class="section">🚚 Delivery Partner Location Update</h2>
@@ -671,43 +672,23 @@ function moveFarmPin(lat,lng){
 async function searchFarmMapPlace(){const input=$("farmMapSearchInput"),q=input&&input.value.trim();if(!q){$("mapPickerMessage").textContent="గ్రామం, వీధి, కాలనీ లేదా దగ్గరలోని గుర్తు పేరు నమోదు చేయండి.";return;} $("mapPickerMessage").textContent="మీరు ఇచ్చిన ప్రాంతాన్ని వెతుకుతున్నాం...";try{const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q="+encodeURIComponent(q);const res=await fetch(url);if(!res.ok)throw new Error("Search unavailable");const items=await res.json();if(!items.length){$("mapPickerMessage").textContent="ఈ పేరు మ్యాప్‌లో దొరకలేదు. గ్రామం పేరు + మండలం/జిల్లా లేదా దగ్గరలోని landmark తో వెతకండి; అవసరమైతే map ని చేతితో జరపండి.";return;}const p=items[0],lat=Number(p.lat),lng=Number(p.lon);if(!Number.isFinite(lat)||!Number.isFinite(lng))throw new Error("Invalid location");if(!farmMap)updateFarmMapPin(lat,lng,18);else farmMap.setView([lat,lng],18);currentCoords={latitude:lat,longitude:lng};$("mapPickerCoordinates").textContent="📍 Selected: "+lat.toFixed(6)+", "+lng.toFixed(6);$("mapPickerMessage").textContent="ప్రాంతం కనిపిస్తోంది. మీ ఇంటి దగ్గరికి map ని drag చేసి, pin సరిగ్గా పెట్టి Confirm Location నొక్కండి.";lookupFarmAddress(lat,lng);}catch(e){$("mapPickerMessage").textContent="Search తాత్కాలికంగా అందుబాటులో లేదు. గ్రామం/landmark పేరు మార్చి ప్రయత్నించండి లేదా map ని drag చేయండి.";}}
 let farmAddressLookupRequest=0;const farmAutoAddressValues={};async function lookupFarmAddress(lat,lng){const request=++farmAddressLookupRequest;try{const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);if(!res.ok)throw new Error("Address lookup unavailable");const d=await res.json();if(request!==farmAddressLookupRequest)return;const a=d.address||{};const setAuto=(id,value)=>{const el=$(id);if(!el||!value)return;const previous=farmAutoAddressValues[id];if(!el.value.trim()||el.value===previous){el.value=value;farmAutoAddressValues[id]=value;}};setAuto("addressVillage",a.village||a.hamlet||a.town||a.city||a.suburb||a.neighbourhood);setAuto("addressMandal",a.county||a.municipality||a.city_district);setAuto("addressDistrict",a.state_district||a.district);setAuto("addressState",a.state);setAuto("addressPincode",a.postcode);if(a.road)setAuto("addressStreet",[a.house_number,a.road,a.neighbourhood||a.suburb].filter(Boolean).join(", "));if(a.house_number)setAuto("addressHouse",a.house_number);$("mapPickerMessage").textContent="చిరునామా వివరాలు దొరికినంతవరకు నింపాం. House No, వీధి, landmark వివరాలు సరిచూసి Confirm చేయండి.";}catch(e){if(request===farmAddressLookupRequest)$("mapPickerMessage").textContent="Map location select అయింది. వీధి/ఇంటి వివరాలు దొరకకపోతే మీరే నమోదు చేయవచ్చు.";}}
 function getMyLocation(){if(!navigator.geolocation){$("locationMessage").textContent="ఈ phone/browser లో GPS support లేదు.";$("homeLocationMessage").textContent="GPS support లేదు.";return;}openFarmMapPicker();$("mapPickerMessage").textContent="మీ current location తీసుకుంటున్నాం...";navigator.geolocation.getCurrentPosition(pos=>{farmGpsCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};updateFarmMapPin(pos.coords.latitude,pos.coords.longitude,19);$("mapPickerMessage").textContent="Blue dot మీ current location. Pin ని ఇంటి దగ్గరకు move చేసి Confirm Location నొక్కండి.";if($("homeLocationLabel"))$("homeLocationLabel").textContent="Current location selected";if($("homeLocationMessage"))$("homeLocationMessage").textContent="Map లో pin ని మీ ఇంటి దగ్గరకు పెట్టి Confirm Location నొక్కండి.";$("deliveryAddress").value="Current location selected";lookupFarmAddress(pos.coords.latitude,pos.coords.longitude);},err=>{const message="Location రాలేదు: "+err.message+". Location permission on చేసి మళ్లీ ప్రయత్నించండి.";$("mapPickerMessage").textContent=message;$("locationMessage").textContent=message;if($("homeLocationMessage"))$("homeLocationMessage").textContent=message;},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}
-function confirmFarmMapLocation(){if(!currentCoords){$("mapPickerMessage").textContent="ముందుగా current location select చేయండి.";return;}lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);closeFarmMapPicker();$("locationMessage").textContent="Map location confirmed. కింద House No, Street, Village details check చేసి Save చేయండి.";}
+function confirmFarmMapLocation(){if(!currentCoords){$("mapPickerMessage").textContent="ముందుగా current location select చేయండి.";return;}lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);$("mapPickerMessage").textContent="✅ Location confirm అయింది. కింద address వివరాలు సరిచూసి Save Delivery Address నొక్కండి.";closeFarmMapPicker();$("locationMessage").textContent="";}
 function useMapPinAddress(){if(!currentCoords)return $("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);}
 function openMap(){if(currentCoords){openFarmMapPicker();updateFarmMapPin(currentCoords.latitude,currentCoords.longitude);return;}$("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";}
 function saveDeliveryAddress(){
- const message=$("locationMessage");
- const say=(t,isError=false)=>{
-  if(message){message.textContent=t;message.style.color=isError?"#b42318":"#176b3a";message.style.fontWeight="bold";}
-  const notice=$("appNotice");
-  if(notice){notice.textContent=t;notice.classList.toggle("error",isError);notice.style.display="block";}
- };
  const value=id=>($(id)?.value||"").trim();
- const village=value("addressVillage");
- if(!village){say("Village / Town పేరు నమోదు చేయండి.",true);$("addressVillage")?.focus();return;}
- const pin=value("addressPincode");
- if(pin&&!/^\d{6}$/.test(pin)){say("PIN Code 6 digits ఉండాలి.",true);$("addressPincode")?.focus();return;}
- let coords=null;
- if(currentCoords&&Number.isFinite(Number(currentCoords.latitude))&&Number.isFinite(Number(currentCoords.longitude))){
-  coords={latitude:Number(currentCoords.latitude),longitude:Number(currentCoords.longitude)};
- }
- const parts=[value("addressHouse"),value("addressStreet"),value("addressLandmark"),village,value("addressMandal"),value("addressDistrict"),value("addressState"),pin].filter(Boolean);
- const address=parts.join(", ");
- const saved={address,parts:{house:value("addressHouse"),street:value("addressStreet"),landmark:value("addressLandmark"),village,mandal:value("addressMandal"),district:value("addressDistrict"),state:value("addressState"),pincode:pin},coordinates:coords,savedAt:new Date().toISOString()};
- try{
-  localStorage.setItem("farmfreshDeliveryAddress",JSON.stringify(saved));
-  if(coords){localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(coords));}
-  if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));}
-  $("checkoutAddress").value=address+(coords?" | Map: https://www.google.com/maps/dir/?api=1&destination="+coords.latitude+","+coords.longitude:"");
-  if($("profileAddressEdit"))$("profileAddressEdit").value=address;
-  if($("homeLocationLabel"))$("homeLocationLabel").textContent=address;
-  if(typeof renderDashboard==="function"&&currentUser&&currentUser.name)renderDashboard();
-  say(coords?"✅ Delivery address & map pin saved successfully!":"✅ Delivery address saved successfully! Map pin can be added later.");
- }catch(e){
-  console.error("FarmFresh address save failed:",e);
-  say("Address save కాలేదు. Browser storage permission / space check చేయండి.",true);
- }
+ const say=(t,isError=false)=>{const el=$("addressSaveMessage");if(el){el.textContent=t;el.style.color=isError?"#b42318":"#176b3a";el.style.fontWeight="bold";}const top=$("locationMessage");if(top)top.textContent="";const notice=$("appNotice");if(notice)notice.style.display="none";};
+ const village=value("addressVillage");if(!village){say("Village / Town పేరు నమోదు చేయండి.",true);$("addressVillage")?.focus();return;}
+ const pin=value("addressPincode");if(pin&&!/^\d{6}$/.test(pin)){say("PIN Code 6 digits ఉండాలి.",true);$("addressPincode")?.focus();return;}
+ let coords=null;if(currentCoords&&Number.isFinite(Number(currentCoords.latitude))&&Number.isFinite(Number(currentCoords.longitude)))coords={latitude:Number(currentCoords.latitude),longitude:Number(currentCoords.longitude)};
+ const parts={house:value("addressHouse"),street:value("addressStreet"),landmark:value("addressLandmark"),village,mandal:value("addressMandal"),district:value("addressDistrict"),state:value("addressState"),pincode:pin};
+ const address=[parts.house,parts.street,parts.landmark,parts.village,parts.mandal,parts.district,parts.state,parts.pincode].filter(Boolean).join(", ");
+ const saved={address,parts,coordinates:coords,savedAt:new Date().toISOString()};
+ try{localStorage.setItem("farmfreshDeliveryAddress",JSON.stringify(saved));if(coords)localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(coords));currentUser=currentUser||{name:"",mobile:"",address:""};currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
+  ["homeLocationLabel","farmMenuAddressLabel","profileAddress","profileAddressEdit","checkoutAddress","deliveryAddress"].forEach(id=>{const el=$(id);if(!el)return;if("value" in el)el.value=address;else el.textContent=id==="farmMenuAddressLabel"?"📍 "+address:address;});
+  say("✅ Delivery address saved successfully. Home మరియు Menu రెండింటిలోనూ కనిపిస్తుంది.");
+ }catch(e){console.error("FarmFresh address save failed:",e);say("Address save కాలేదు: "+e.message,true);}
 }
-
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
 function startVoiceSearch(){
@@ -781,18 +762,19 @@ loadOrders();
 }
 }catch(e){}
 }
-try{
- const savedAddress=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");
- if(savedAddress&&savedAddress.parts){
+function restoreDeliveryAddress(){
+ try{const saved=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");if(!saved||!saved.parts)return;
   const fields={addressHouse:"house",addressStreet:"street",addressLandmark:"landmark",addressVillage:"village",addressMandal:"mandal",addressDistrict:"district",addressState:"state",addressPincode:"pincode"};
-  Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el&&savedAddress.parts[key])el.value=savedAddress.parts[key];});
-  if(savedAddress.coordinates&&Number.isFinite(Number(savedAddress.coordinates.latitude))&&Number.isFinite(Number(savedAddress.coordinates.longitude)))currentCoords={latitude:Number(savedAddress.coordinates.latitude),longitude:Number(savedAddress.coordinates.longitude)};
- }
-}catch(e){console.warn("Saved delivery address could not be restored:",e);}
+  Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el)el.value=saved.parts[key]||"";});
+  if(saved.coordinates&&Number.isFinite(Number(saved.coordinates.latitude))&&Number.isFinite(Number(saved.coordinates.longitude))){currentCoords={latitude:Number(saved.coordinates.latitude),longitude:Number(saved.coordinates.longitude)};localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(currentCoords));}
+  if(saved.address){currentUser=currentUser||{name:"",mobile:"",address:""};currentUser.address=saved.address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
+   ["homeLocationLabel","farmMenuAddressLabel","profileAddress","profileAddressEdit","checkoutAddress","deliveryAddress"].forEach(id=>{const el=$(id);if(!el)return;if("value" in el)el.value=saved.address;else el.textContent=id==="farmMenuAddressLabel"?"📍 "+saved.address:saved.address;});}
+ }catch(e){console.warn("Saved delivery address could not be restored:",e);}
+}
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
-showCart();renderProducts();restoreUser();showPage("home");
+showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 </script>
-<div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">Swiggy లాగా: address search చేయండి, map మీద pin పెట్టండి లేదా drag చేసి ఇంటి దగ్గరికి సెట్ చేయండి.</p><div class="farm-map-search"><input id="farmMapSearchInput" type="search" placeholder="Search village, street, area or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button></div></div>
+<div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">Swiggy లాగా: address search చేయండి, map మీద pin పెట్టండి లేదా drag చేసి ఇంటి దగ్గరికి సెట్ చేయండి.</p><div class="farm-map-search"><input id="farmMapSearchInput" type="search" placeholder="Search village, street, area or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
 <script src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script failed to load. Check internet and refresh.';var fm=document.getElementById('farmerRegistrationMessage');if(fm){fm.textContent='MSG91 script failed to load. Check internet and refresh.';fm.style.color='#b42318';}"></script>
 </body>
 </html>
