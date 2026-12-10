@@ -140,6 +140,12 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
   <label>Product Details</label><textarea id="newProductDetails" rows="2" placeholder="Freshness, harvest date, delivery details..."></textarea>
   <button onclick="addFarmerProduct()">Add Product</button>
   <p id="farmerMessage" class="muted"></p>
+  <div class="panel" id="sellerOrdersPanel">
+   <h3>📦 My Customer Orders</h3>
+   <button class="secondary" onclick="loadSellerOrders()">🔄 Load My Orders</button>
+   <p id="sellerOrdersMessage" class="muted small" aria-live="polite">Farmer login అయిన తర్వాత మీ products ఉన్న orders ఇక్కడ కనిపిస్తాయి.</p>
+   <div id="sellerOrdersList"></div>
+  </div>
  </section>
 
  <section class="panel" id="location">
@@ -287,6 +293,53 @@ function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=[...products.filter(p=>String(p.id).startsWith("demo")), ...remote];renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
 async function addFarmerProduct(){const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=$("newProductImage").value.trim(),details=$("newProductDetails").value.trim();if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";if(image&&!/^https?:\/\//i.test(image))return $("farmerMessage").textContent="Photo URL must start with http:// or https://.";try{const product={name,price,qty,category,village,image,details};const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||"Product save failed");products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();$("farmerMessage").textContent="Product added successfully.";["newProductName","newProductPrice","newProductQty","newProductVillage","newProductImage","newProductDetails"].forEach(id=>$(id).value="")}catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}}
+function sellerStatusLabel(status){
+ const labels={placed:"Order Placed",accepted:"Accepted",packed:"Packed",out_for_delivery:"Out for Delivery",delivered:"Delivered",cancelled:"Cancelled"};
+ return labels[status]||status||"Order Placed";
+}
+async function loadSellerOrders(){
+ const message=$("sellerOrdersMessage"),list=$("sellerOrdersList");
+ const token=window.farmFreshFarmerSessionToken;
+ if(!token){message.textContent="Please register / login as Farmer first.";return}
+ message.textContent="Loading your customer orders...";
+ try{
+  const res=await fetch(WORKER_URL+"/seller/orders",{method:"GET",headers:{"Authorization":"Bearer "+token}});
+  const data=await res.json();
+  if(!res.ok||!data.success)throw Error(data.error||"Seller orders could not load.");
+  const orders=data.orders||[];
+  if(!orders.length){list.innerHTML="";message.textContent="మీ products ఉన్న orders ఇంకా లేవు.";return}
+  message.textContent=orders.length+" customer order(s) found.";
+  list.innerHTML=orders.map(o=>{
+   const safeId=String(o.id||"").replace(/[^a-zA-Z0-9_-]/g,"");
+   const status=o.status||"placed";
+   const options=[["accepted","Accepted"],["packed","Packed"],["out_for_delivery","Out for Delivery"],["delivered","Delivered"],["cancelled","Cancelled"]];
+   return '<div class="status"><b>Order ID:</b> '+escapeHTML(o.id||"")+
+    '<br><b>Customer:</b> '+escapeHTML(o.customerName||"Customer")+
+    '<br><b>Address:</b> '+escapeHTML(o.address||"")+
+    '<br><b>Items:</b> '+(o.items||[]).map(i=>escapeHTML(i.name||"Product")+" × "+Number(i.quantity||1)).join(", ")+
+    '<br><b>Total:</b> ₹'+Number(o.total||0).toFixed(2)+
+    '<br><b>Current Status:</b> '+escapeHTML(sellerStatusLabel(status))+
+    '<label for="sellerStatus-'+safeId+'">Update Order Status</label>'+
+    '<select id="sellerStatus-'+safeId+'">'+options.map(([v,l])=>'<option value="'+v+'" '+(status===v?'selected':'')+'>'+l+'</option>').join("")+'</select>'+
+    '<button style="margin-top:8px" onclick="updateSellerOrderStatus(\''+safeId+'\')">Save Status</button></div>';
+  }).join("");
+ }catch(e){console.error(e);message.textContent="Could not load seller orders: "+e.message}
+}
+async function updateSellerOrderStatus(safeId){
+ const message=$("sellerOrdersMessage");
+ const token=window.farmFreshFarmerSessionToken;
+ const select=$("sellerStatus-"+safeId);
+ if(!token||!select){message.textContent="Farmer session missing. Please login again.";return}
+ const orderId=safeId;
+ message.textContent="Updating order status...";
+ try{
+  const res=await fetch(WORKER_URL+"/orders/status",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:token,orderId,status:select.value})});
+  const data=await res.json();
+  if(!res.ok||!data.success)throw Error(data.error||"Status update failed.");
+  message.textContent="Order status updated: "+sellerStatusLabel(data.status);
+  await loadSellerOrders();
+ }catch(e){console.error(e);message.textContent="Status update failed: "+e.message}
+}
 async function placeOrder(){
  const message=$("orderMessage");
  const showOrderMessage=(text,isError=false)=>{message.textContent=text;message.style.color=isError?"#b42318":"#176b3a";};
@@ -328,7 +381,7 @@ async function loadOrders(){
   const data=await res.json();
   if(!res.ok||!data.success)throw Error(data.error||"Orders could not load.");
   const list=data.orders||[];
-  $("orderList").innerHTML=list.length?list.map(o=>`<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(o.status||"Pending")}<br><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`).join(""):"No orders found.";
+  $("orderList").innerHTML=list.length?list.map(o=>`<div class="status"><b>Order:</b> ${escapeHTML(o.id||"")}<br><b>Status:</b> ${escapeHTML(sellerStatusLabel(o.status||"placed"))}<br><b>Address:</b> ${escapeHTML(o.address||"")}<br><b>Total:</b> ₹${Number(o.total||0).toFixed(2)}<br><b>Items:</b> ${(o.items||[]).map(item=>escapeHTML(item.name||"Product")+" × "+Number(item.quantity||1)).join(", ")}</div>`).join(""):"No orders found.";
  }catch(e){
   console.warn("Order list unavailable:",e);
   $("orderList").textContent="Orders unavailable: "+e.message;
