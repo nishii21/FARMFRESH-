@@ -110,7 +110,7 @@ footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-
  <h2 id="heroTitle">రైతు నుంచి నేరుగా మీ ఇంటికి!</h2>
  <p id="heroText">గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు.</p>
  <div class="row" style="max-width:420px;margin:15px auto">
-  <button onclick="document.getElementById('products').scrollIntoView()">Shop Now</button>
+  <button onclick="showPage('shop')">Shop Now</button>
   <button class="secondary" onclick="startVoiceSearch()">🎙️ Voice Search</button>
  </div>
 </section></div>
@@ -205,7 +205,7 @@ let cart=[],products=[
 ];
 let currentUser={name:"",mobile:"",address:""},currentCoords=null,deliveryWatch=null,unsubscribeOrder=null;
 const $=id=>document.getElementById(id);
-function notify(text,isError=false){const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
+function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
 function showPage(page){const pages=["home","shop","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken)loadSellerOrders();if(page==="shop")renderProducts()}
 function msg(text){$("loginMessage").textContent=text}
 function showFarmerRegistration(){$("phoneSection").classList.add("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("farmerRegistrationSection").classList.remove("hidden");$("loginTitle").textContent="Farmer Registration";$("loginDescription").textContent="Register to sell on FarmFresh";msg("")}
