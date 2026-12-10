@@ -81,6 +81,39 @@ footer h3{margin:5px 0;font-size:18px}
 footer p{margin:6px 0;font-size:13px}
 @media(max-width:480px){.hero{padding:17px 10px}.hero h2{font-size:21px}.hero p{font-size:14px}.home-highlights .categories{grid-template-columns:repeat(3,minmax(0,1fr))}.home-products .products{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){header h1{font-size:21px}.hero{padding:20px 12px}.hero h2{font-size:22px}nav{gap:7px;padding:8px}nav button{padding:7px 9px;font-size:12px}.wrap{padding:9px}.categories,.products,.feature-grid{gap:9px}.category,.product,.panel{padding:10px}}
+
+/* FarmFresh Demo 1: polished green marketplace home */
+header{background:linear-gradient(120deg,#075b2b,#168342);padding:15px 12px 13px}
+header h1{font-size:28px;letter-spacing:.2px}
+header p{font-size:13px;opacity:.95}
+nav{justify-content:flex-start;gap:7px;padding:9px 10px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{white-space:nowrap;border-radius:22px;background:#f0f8ee;color:#176b3a;padding:9px 13px}
+nav button.active{background:#176b3a;color:#fff}
+nav select{flex:0 0 auto;min-width:92px}
+#page-home .hero{margin:14px auto 12px;max-width:1068px;border-radius:20px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(115deg,rgba(5,91,43,.97),rgba(25,132,71,.84)),radial-gradient(circle at 82% 22%,#b8e986 0 8%,transparent 9%),linear-gradient(135deg,#c6edaa,#e7f7d8);padding:28px 22px;min-height:190px;position:relative}
+#page-home .hero:after{content:"🌾  🌱  🥬";position:absolute;right:18px;bottom:13px;font-size:clamp(30px,7vw,58px);opacity:.9}
+#page-home .hero h2{color:#fff;font-size:clamp(24px,5vw,36px);max-width:620px;text-align:left;line-height:1.25}
+#page-home .hero p{color:#f1ffed;max-width:560px;font-size:15px;line-height:1.5}
+#page-home .hero .row{margin:16px 0 0!important;justify-content:flex-start}
+#page-home .hero button{border-radius:24px;padding:11px 18px}
+#page-home .hero button.secondary{background:#fff;color:#176b3a}
+.home-highlights .section,.home-products .section{text-align:left;font-size:22px;margin:18px 0 10px}
+.home-highlights .category{border:1px solid #d9edcf;background:linear-gradient(150deg,#fff,#edf8e7);border-radius:15px;box-shadow:0 3px 10px #176b3a12}
+.home-products .product{border:1px solid #e1eee0;border-radius:15px;box-shadow:0 3px 12px #174b2510}
+.home-products .product img{height:125px!important;border-radius:11px}
+.home-products .product button{border-radius:22px}
+.home-unique{max-width:1100px;margin:8px auto 18px;padding:0 16px}
+.home-unique h2{color:#176b3a;font-size:21px;margin:16px 0 10px}
+.unique-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.unique-card{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1px solid #dceedd;border-radius:14px;padding:12px;box-shadow:0 2px 8px #176b3a0d;color:#19452a}
+.unique-card .u-icon{font-size:27px;flex:0 0 34px}
+.unique-card b{display:block;font-size:14px;color:#176b3a}
+.unique-card small{display:block;color:#647568;font-size:11px;margin-top:3px;line-height:1.3}
+.home-trust{margin:14px auto;padding:14px;border-radius:15px;background:#e8f5d9;color:#176b3a;text-align:center;font-weight:bold}
+@media(min-width:650px){.unique-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#page-home .hero{padding:38px 32px}}
+@media(max-width:480px){header h1{font-size:25px}nav button{font-size:12px;padding:8px 11px}.home-unique{padding:0 10px}.unique-card{padding:10px 8px;gap:7px}.unique-card b{font-size:12px}.unique-card small{font-size:10px}.home-highlights .category{min-height:76px}}
+
 </style>
 </head>
 <body class="login-active">
@@ -133,6 +166,19 @@ footer p{margin:6px 0;font-size:13px}
    <button onclick="showPage('shop')">Shop Now</button>
    <button class="secondary" onclick="startVoiceSearch()">🎙️ Voice Search</button>
   </div>
+ </section>
+ <section class="home-unique" aria-label="FarmFresh special features">
+  <h2>🌿 FarmFresh Special Features</h2>
+  <div class="unique-grid">
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('live')"><span class="u-icon">🌱</span><span><b>Farm Live</b><small>Farmers' available products</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('map')"><span class="u-icon">📍</span><span><b>Village Map</b><small>Explore delivery location</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('video')"><span class="u-icon">🎥</span><span><b>Farm Videos</b><small>See farms and products</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('harvest')"><span class="u-icon">🧺</span><span><b>Today's Harvest</b><small>Freshly listed products</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('farmer')"><span class="u-icon">👨‍🌾</span><span><b>Meet Your Farmer</b><small>Discover local sellers</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('deals')"><span class="u-icon">🤝</span><span><b>Direct Farm Deals</b><small>Shop from local sellers</small></span></button>
+   <button class="unique-card" type="button" onclick="openFarmFreshFeature('updates')"><span class="u-icon">🌦️</span><span><b>Farm Updates</b><small>Availability and farm news</small></span></button>
+  </div>
+  <div class="home-trust">🌿 Fresh from local farms · Supporting village farmers</div>
  </section>
  <section class="home-highlights wrap">
   <h2 class="section">🌱 Our Categories</h2>
@@ -271,6 +317,19 @@ let cart=[],products=[
 let currentUser={name:"",mobile:"",address:""},currentCoords=null,deliveryWatch=null,unsubscribeOrder=null;
 const $=id=>document.getElementById(id);
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
+function openFarmFreshFeature(feature){
+ if(feature==="map"){showPage("delivery");return}
+ if(feature==="live"||feature==="harvest"||feature==="farmer"||feature==="deals"){
+  showPage("shop");
+  const search=$("search");
+  if(search){search.value="";renderProducts()}
+  const target=$("products");if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),120);
+  const labels={live:"Showing products listed by FarmFresh farmers.",harvest:"Browse the latest products currently listed by farmers.",farmer:"Browse products from local farmers and sellers.",deals:"Browse products available directly from local sellers."};
+  notify(labels[feature]);return;
+ }
+ const messages={video:"Farm Videos section UI added. Video upload and playback will be connected in a later update.",updates:"Farm Updates section UI added. Farmer update publishing will be connected in a later update."};
+ notify(messages[feature]||"FarmFresh feature selected.");
+}
 function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken){loadFarmerProducts();loadSellerOrders();}if(page==="shop"||page==="search")renderProducts()}
 function msg(text){$("loginMessage").textContent=text}
 function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
