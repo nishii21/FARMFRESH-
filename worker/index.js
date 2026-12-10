@@ -1,3 +1,4 @@
+// FarmFresh Worker — GitHub Actions deployment trigger; no runtime behavior changed.
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
   "https://farmfresh.pages.dev",
