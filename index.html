@@ -674,7 +674,39 @@ function getMyLocation(){if(!navigator.geolocation){$("locationMessage").textCon
 function confirmFarmMapLocation(){if(!currentCoords){$("mapPickerMessage").textContent="ముందుగా current location select చేయండి.";return;}lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);closeFarmMapPicker();$("locationMessage").textContent="Map location confirmed. కింద House No, Street, Village details check చేసి Save చేయండి.";}
 function useMapPinAddress(){if(!currentCoords)return $("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";lookupFarmAddress(currentCoords.latitude,currentCoords.longitude);}
 function openMap(){if(currentCoords){openFarmMapPicker();updateFarmMapPin(currentCoords.latitude,currentCoords.longitude);return;}$("locationMessage").textContent="ముందుగా Use My Current Location click చేయండి.";}
-function saveDeliveryAddress(){const message=$("locationMessage");const say=t=>{if(message){message.textContent=t;message.scrollIntoView({behavior:"smooth",block:"center"});}};if(!currentCoords&&farmMap){const c=farmMap.getCenter();currentCoords={latitude:Number(c.lat),longitude:Number(c.lng)};}if(!currentCoords||!Number.isFinite(Number(currentCoords.latitude))||!Number.isFinite(Number(currentCoords.longitude)))return say("ముందుగా Map లో Use My Current Location నొక్కి, మీ ఇంటి దగ్గర Pin పెట్టి Confirm Location నొక్కండి.");const village=$("addressVillage").value.trim();if(!village)return say("Village / Town పేరు తప్పనిసరిగా నమోదు చేయండి.");const pin=$("addressPincode").value.trim();if(pin&&!/^\\d{6}$/.test(pin))return say("PIN Code 6 digits ఉండాలి.");const parts=[$("addressHouse").value.trim(),$("addressStreet").value.trim(),$("addressLandmark").value.trim(),village,$("addressMandal").value.trim(),$("addressDistrict").value.trim(),$("addressState").value.trim(),pin].filter(Boolean);const coords={latitude:Number(currentCoords.latitude),longitude:Number(currentCoords.longitude)};const mapUrl=`https://www.google.com/maps/dir/?api=1&destination=${coords.latitude},${coords.longitude}`;const address=parts.join(", ")+", Map: "+mapUrl;currentCoords=coords;localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(coords));$("checkoutAddress").value=address;if($("profileAddressEdit"))$("profileAddressEdit").value=address;if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));renderDashboard()}if($("homeLocationLabel"))$("homeLocationLabel").textContent=parts.join(", ");say("Delivery address & map pin saved successfully!");}
+function saveDeliveryAddress(){
+ const message=$("locationMessage");
+ const say=(t,isError=false)=>{
+  if(message){message.textContent=t;message.style.color=isError?"#b42318":"#176b3a";message.style.fontWeight="bold";}
+  const notice=$("appNotice");
+  if(notice){notice.textContent=t;notice.classList.toggle("error",isError);notice.style.display="block";}
+ };
+ const value=id=>($(id)?.value||"").trim();
+ const village=value("addressVillage");
+ if(!village){say("Village / Town పేరు నమోదు చేయండి.",true);$("addressVillage")?.focus();return;}
+ const pin=value("addressPincode");
+ if(pin&&!/^\d{6}$/.test(pin)){say("PIN Code 6 digits ఉండాలి.",true);$("addressPincode")?.focus();return;}
+ let coords=null;
+ if(currentCoords&&Number.isFinite(Number(currentCoords.latitude))&&Number.isFinite(Number(currentCoords.longitude))){
+  coords={latitude:Number(currentCoords.latitude),longitude:Number(currentCoords.longitude)};
+ }
+ const parts=[value("addressHouse"),value("addressStreet"),value("addressLandmark"),village,value("addressMandal"),value("addressDistrict"),value("addressState"),pin].filter(Boolean);
+ const address=parts.join(", ");
+ const saved={address,parts:{house:value("addressHouse"),street:value("addressStreet"),landmark:value("addressLandmark"),village,mandal:value("addressMandal"),district:value("addressDistrict"),state:value("addressState"),pincode:pin},coordinates:coords,savedAt:new Date().toISOString()};
+ try{
+  localStorage.setItem("farmfreshDeliveryAddress",JSON.stringify(saved));
+  if(coords){localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(coords));}
+  if(currentUser&&currentUser.name){currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));}
+  $("checkoutAddress").value=address+(coords?" | Map: https://www.google.com/maps/dir/?api=1&destination="+coords.latitude+","+coords.longitude:"");
+  if($("profileAddressEdit"))$("profileAddressEdit").value=address;
+  if($("homeLocationLabel"))$("homeLocationLabel").textContent=address;
+  if(typeof renderDashboard==="function"&&currentUser&&currentUser.name)renderDashboard();
+  say(coords?"✅ Delivery address & map pin saved successfully!":"✅ Delivery address saved successfully! Map pin can be added later.");
+ }catch(e){
+  console.error("FarmFresh address save failed:",e);
+  say("Address save కాలేదు. Browser storage permission / space check చేయండి.",true);
+ }
+}
 
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
