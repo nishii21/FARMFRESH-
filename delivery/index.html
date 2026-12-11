@@ -70,8 +70,13 @@ function openDashboard(){$("login").classList.add("hidden");$("register").classL
 function initAreaMap(){
  if(areaMap)return;
  if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
- areaMap=L.map("areaMap").setView([17.385,78.4867],11);
- L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(areaMap);
+ areaMap=L.map("areaMap",{zoomControl:true,scrollWheelZoom:true}).setView([17.385,78.4867],14);
+ const detailed=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:"© OpenStreetMap contributors © CARTO"});
+ const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+ const hot=L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors, HOT"});
+ detailed.addTo(areaMap);
+ L.control.layers({"Detailed streets":detailed,"OpenStreetMap":osm,"Humanitarian map":hot},null,{collapsed:false}).addTo(areaMap);
+ L.control.scale({metric:true,imperial:false,position:"bottomleft"}).addTo(areaMap);
  areaMap.on("click",e=>setAreaPoint(e.latlng.lat,e.latlng.lng));
  setTimeout(()=>areaMap.invalidateSize(),500);setTimeout(()=>areaMap.invalidateSize(),1400);
 }
@@ -86,12 +91,12 @@ $("radiusKm").addEventListener("change",()=>{if(areaPoint)setAreaPoint(areaPoint
 function useMyLocation(){
  if(!navigator.geolocation)return message("areaMsg","ఈ browser‌లో location support లేదు.");
  message("areaMsg","Getting your location…");
- navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],13)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
+ navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],16)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
 }
 async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  $("onlineToggle").checked=!!d.driver?.isOnline;
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude));areaMap.setView([Number(s.latitude),Number(s.longitude)],12)}
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude));areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}
  }catch(e){message("areaMsg",e.message)}
 }
 async function saveAvailabilityOnly(){
