@@ -191,7 +191,7 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status)) return {success:false,reason:"already_assigned_or_closed"};
     const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
     const drivers=(await readCollection(env,"deliveryDrivers"))
-      .filter(d=>d.active!==false && d.isOnline===true && d.mobile && !tried.includes(d.mobile))
+      .filter(d=>d.active!==false && d.isOnline===true && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile))
       .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
     if (!drivers.length) {
       const next={...order,deliveryOfferStatus:"waiting",deliveryOfferMobile:"",deliveryOfferExpiresAt:null,deliveryOfferUpdatedAt:new Date().toISOString()};
@@ -523,7 +523,7 @@ export default {
           mobile,
           vehicleType: fields.vehicleType?.stringValue || "",
           vehicleNumber: fields.vehicleNumber?.stringValue || "",
-          isOnline: fields.isOnline?.booleanValue === true,
+          isOnline: fields.isOnline?.booleanValue === true && fields.selfieApprovedDate?.stringValue === new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),
           serviceArea: fields.serviceArea ? fromFirestore(fields.serviceArea) : null
         } }, 200, origin);
       }
@@ -585,6 +585,9 @@ export default {
         if(!orderId || !["accept","reject"].includes(decision)) return json({success:false,error:"Valid order and accept/reject response required."},400,origin);
         const current=await readDocumentWithVersion(env,"orders",orderId), o=current.data;
         if(o.deliveryOfferMobile!==mobile || o.deliveryOfferStatus!=="offered") return json({success:false,error:"This offer is no longer available."},409,origin);
+        const partnerDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+        const indiaDateNow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        if(!partnerDoc?.fields || partnerDoc.fields.selfieApprovedDate?.stringValue!==indiaDateNow) return json({success:false,error:"Today's selfie approval is required before accepting orders."},403,origin);
         if(Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
         const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
         if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
