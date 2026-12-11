@@ -488,7 +488,7 @@ export default {
       }
 
       if (path === "/delivery/verification-photo" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env);
         const kind=String(url.searchParams.get("kind")||"");
         const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
