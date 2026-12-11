@@ -430,7 +430,7 @@ export default {
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const doc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const fields = doc?.fields || {};
@@ -440,7 +440,7 @@ export default {
         } }, 200, origin);
       }
       if (path === "/delivery/settings" && request.method === "POST") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const isOnline = body.isOnline === true;
         const area = body.serviceArea || {};
