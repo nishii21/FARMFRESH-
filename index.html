@@ -756,7 +756,6 @@ function startVoiceSearch(){
  r.onresult=async e=>{try{
   let spoken=(e.results[e.resultIndex||0]?.[0]?.transcript||"").trim();
   if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;}
-  const t=spoken.toLowerCase().replace(/[.,!?]/g," ");
   const originalSpeech=spoken;
   voiceStatus("మీరు చెప్పారు: "+spoken+" — AI అర్థం చేసుకుంటోంది…");
   try{
