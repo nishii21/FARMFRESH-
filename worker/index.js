@@ -243,7 +243,7 @@ export default {
         return json({ success: true, service: "FarmFresh API" }, 200, origin);
       }
 
-      const body = request.method === "POST" ? await request.json() : {};
+      const body = request.method === "POST" && requestUrl.pathname !== "/delivery/verification-photo" ? await request.json() : {};
 
       // Multilingual voice-command normalization. AI only interprets speech; it never places orders.
       if (path === "/assistant/interpret" && request.method === "POST") {
@@ -487,6 +487,32 @@ export default {
         return json({ success: true, driver }, 200, origin);
       }
 
+      if (path === "/delivery/verification-photo" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env);
+        const kind=String(url.searchParams.get("kind")||"");
+        const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        if(!["selfie","profile","id"].includes(kind)) return json({success:false,error:"Invalid verification photo type."},400,origin);
+        if(!env.DELIVERY_VERIFICATION_BUCKET) return json({success:false,code:"STORAGE_NOT_CONFIGURED",error:"Private photo storage is not configured yet. Connect the private R2 bucket first."},503,origin);
+        const type=request.headers.get("Content-Type")||"";
+        if(!/^image\\/(jpeg|png|webp)$/.test(type)) return json({success:false,error:"Upload a JPG, PNG or WEBP image."},400,origin);
+        const bytes=await request.arrayBuffer();
+        if(!bytes.byteLength||bytes.byteLength>5*1024*1024) return json({success:false,error:"Photo must be 5 MB or smaller."},400,origin);
+        const key="delivery-verification/"+mobile+"/"+date+"/"+kind+"-"+Date.now();
+        await env.DELIVERY_VERIFICATION_BUCKET.put(key,bytes,{httpMetadata:{contentType:type,cacheControl:"private, no-store"}});
+        const recordId=mobile+"__"+date;
+        const current=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)).catch(()=>null);
+        const existing=current?.fields?Object.fromEntries(Object.entries(current.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Status"]:"pending",updatedAt:new Date().toISOString()};
+        if(kind==="selfie") next.status="pending"; else next.initialStatus="pending";
+        await saveDocument(env,"deliveryVerifications",recordId,next);
+        if(kind==="selfie"){
+          const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:false,selfiePendingDate:date});}
+        }
+        return json({success:true,status:"pending",date,message:"Photo submitted. Admin approval is required before going Online."},200,origin);
+      }
+
       if (path === "/delivery/settings" && request.method === "GET") {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
@@ -506,6 +532,12 @@ export default {
         const mobile = await verifyDeliverySession(token, env);
         const isOnline = body.isOnline === true;
         const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        if(isOnline){
+          const verification=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+indiaDate)).catch(()=>null);
+          if(verification?.fields?.status?.stringValue!=="approved" || verification?.fields?.selfieStatus?.stringValue!=="approved")
+            return json({success:false,code:"SELFIE_REQUIRED",error:"Today's selfie is not approved yet. Submit a selfie and wait for Admin approval."},403,origin);
+        }
         if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
         let serviceArea = current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null;
         if (body.serviceArea !== undefined) {
@@ -736,6 +768,28 @@ export default {
         if (path === "/admin/orders" && request.method === "GET") {
           const orders = await readCollection(env, "orders");
           return json({ success: true, orders: orders.sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||""))) }, 200, origin);
+        }
+        if (path === "/admin/delivery-verifications" && request.method === "GET") {
+          const records=await readCollection(env,"deliveryVerifications");
+          return json({success:true,verifications:records.filter(x=>x.selfieKey&&x.selfieStatus!=="approved").sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")))},200,origin);
+        }
+        if (path === "/admin/verification-photo" && request.method === "GET") {
+          const key=String(url.searchParams.get("key")||"");
+          if(!key.startsWith("delivery-verification/")||key.includes("..")||!env.DELIVERY_VERIFICATION_BUCKET)return json({success:false,error:"Photo not found."},404,origin);
+          const object=await env.DELIVERY_VERIFICATION_BUCKET.get(key);
+          if(!object)return json({success:false,error:"Photo not found."},404,origin);
+          return new Response(object.body,{headers:{"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"private, no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin"}});
+        }
+        if (path === "/admin/verification-status" && request.method === "POST") {
+          const mobile=String(body.mobile||"").trim(),date=String(body.date||"").trim(),status=String(body.status||"");
+          if(!mobile||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!["approved","rejected"].includes(status))return json({success:false,error:"Invalid verification decision."},400,origin);
+          const id=mobile+"__"+date,doc=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(id)).catch(()=>null);
+          if(!doc?.fields?.selfieKey?.stringValue)return json({success:false,error:"Selfie request not found."},404,origin);
+          const record=Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+          await saveDocument(env,"deliveryVerifications",id,{...record,status,selfieStatus:status,reviewedAt:new Date().toISOString()});
+          const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:false,selfieApprovedDate:status==="approved"?date:""});}
+          return json({success:true,status},200,origin);
         }
         if (path === "/admin/withdrawals" && request.method === "GET") {
           const withdrawals = await readCollection(env,"deliveryWithdrawals");
