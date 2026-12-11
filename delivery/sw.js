@@ -1,4 +1,4 @@
-const CACHE="farmfresh-delivery-v23";
+const CACHE="farmfresh-delivery-v24";
 self.addEventListener("install",e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(["./","./manifest.json"]);await self.skipWaiting()})()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("farmfresh-delivery-")&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;const req=e.request;e.respondWith((async()=>{if(req.mode==="navigate"){try{const fresh=await fetch(req,{cache:"no-store"});const c=await caches.open(CACHE);c.put("./",fresh.clone());return fresh}catch{return (await caches.match("./"))||Response.error()}}const cached=await caches.match(req);if(cached)return cached;const fresh=await fetch(req);if(fresh.ok){const c=await caches.open(CACHE);c.put(req,fresh.clone())}return fresh})())});
