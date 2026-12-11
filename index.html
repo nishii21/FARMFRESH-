@@ -753,11 +753,19 @@ function startVoiceSearch(){
  voiceStatus("🎙️ వింటున్నాను… మీ command చెప్పండి.");
  r.onstart=()=>voiceStatus("🎙️ ఇప్పుడు మాట్లాడండి…");
  r.onnomatch=()=>{voiceStatus("మీ మాట అర్థం కాలేదు. నెమ్మదిగా మళ్లీ చెప్పండి.");};
- r.onresult=e=>{try{
-  const spoken=(e.results[e.resultIndex||0]?.[0]?.transcript||"").trim();
+ r.onresult=async e=>{try{
+  let spoken=(e.results[e.resultIndex||0]?.[0]?.transcript||"").trim();
   if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;}
   const t=spoken.toLowerCase().replace(/[.,!?]/g," ");
-  voiceStatus("మీరు చెప్పారు: "+spoken);
+  const originalSpeech=spoken;
+  voiceStatus("మీరు చెప్పారు: "+spoken+" — AI అర్థం చేసుకుంటోంది…");
+  try{
+   const aiResponse=await fetch(WORKER_URL+"/assistant/interpret",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:spoken,language:$("language")?.value||"auto",pendingOrder:farmVoicePendingOrder,products:products.map(p=>p.name+" ("+p.category+")")})});
+   const aiData=await aiResponse.json().catch(()=>({}));
+   if(aiResponse.ok&&aiData.success&&aiData.command&&aiData.command.toLowerCase()!=="unknown"){spoken=aiData.command;voiceStatus("AI అర్థం చేసుకుంది: "+spoken);}
+   else if(!aiResponse.ok){voiceStatus("AI ప్రస్తుతం అందుబాటులో లేదు. సాధారణ voice control తో ప్రయత్నిస్తున్నాను.");}
+  }catch(aiError){console.warn("FarmFresh AI fallback:",aiError);voiceStatus("AI connection లేదు. సాధారణ voice control తో ప్రయత్నిస్తున్నాను.");spoken=originalSpeech;}
+  const t=spoken.toLowerCase().replace(/[.,!?]/g," ");
   const has=(...terms)=>terms.some(x=>t.includes(x));
   const done=(msg)=>{farmVoicePendingOrder=false;speakFarmFresh(msg)};
   const normalize=q=>q.toLowerCase().replace(/[.,!?]/g," ").replace(/\s+/g," ").trim();
