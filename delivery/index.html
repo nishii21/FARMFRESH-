@@ -65,7 +65,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><div class="row"><div><h3 style="margin:0">My Orders</h3><p class="muted">మీకు assign అయిన deliveries.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="orders"><p class="muted">Loading orders…</p></div></div>
 </div>
 <div id="view-profile" class="view">
- <div class="card"><h3>My Profile</h3><div class="profile-line"><span class="muted">Full name</span><br><b id="profileDriverName">—</b></div><div class="profile-line"><span class="muted">Mobile number</span><br><b id="profileDriverMobile">—</b></div><div class="profile-line"><span class="muted">Vehicle type</span><br><b id="profileVehicleType">—</b></div><div class="profile-line"><span class="muted">Vehicle number</span><br><b id="profileVehicleNumber">Not provided</b></div><button class="secondary" onclick="logout()">Logout</button></div>
+ <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
 <div id="view-contact" class="view">
  <div class="card"><h3>Contact FarmFresh</h3><p class="muted">FarmFresh Admin నుంచి అధికారిక contact వివరాలు అందిన తర్వాత ఇక్కడ చూపిస్తాం.</p><div class="contact-tile"><b>Delivery Partner Help</b><p class="muted">Order assignment, pickup లేదా delivery సమస్య ఉంటే Support‌లో వివరాలు రాసి copy చేసి Admin‌కు పంపండి.</p></div></div>
@@ -152,10 +152,21 @@ function showView(name){
  if(name==="profile")renderDriverProfile();
 }
 function renderDriverProfile(){
- $("profileDriverName").textContent=driver.name||"—";
- $("profileDriverMobile").textContent=driver.mobile||$("mobile").value||"—";
- $("profileVehicleType").textContent=driver.vehicleType||"—";
- $("profileVehicleNumber").textContent=driver.vehicleNumber||"Not provided";
+ $("profileName").value=driver.name||"";
+ $("profileMobile").value=driver.mobile||$("mobile").value||"";
+ $("profileVehicleType").value=driver.vehicleType||"Bike";
+ $("profileVehicleNumber").value=driver.vehicleNumber||"";
+}
+async function saveDriverProfile(){
+ const name=$("profileName").value.trim(),vehicleType=$("profileVehicleType").value,vehicleNumber=$("profileVehicleNumber").value.trim();
+ if(!name)return message("profileMsg","దయచేసి మీ పూర్తి పేరు నమోదు చేయండి.");
+ message("profileMsg","Saving your profile…");
+ try{
+  const r=await fetch(API+"/delivery/profile",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({name,vehicleType,vehicleNumber})});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Profile could not be saved.");
+  driver={...driver,...d.driver};$("welcome").textContent="Welcome, "+driver.name;renderDriverProfile();
+  message("profileMsg","Saved! మీ Profile వివరాలు update అయ్యాయి.");
+ }catch(e){message("profileMsg",e.message)}
 }
 async function copySupportMessage(){
  const topic=$("supportTopic").value,detail=$("supportMessage").value.trim();
