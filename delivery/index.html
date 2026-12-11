@@ -19,7 +19,7 @@
 .app-subtitle{color:#65756a;font-size:13px;margin-top:5px}
 .map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .map-tools button{width:auto;margin:0;padding:9px 12px}
-.map-layer-note{font-size:12px;color:#65756a}
+.map-layer-note{font-size:12px;color:#65756a}.map-search{display:flex;gap:8px;margin:12px 0 8px}.map-search input{min-width:0;flex:1}.map-search button{width:auto;margin:0}.search-results{display:grid;gap:7px}.search-result{width:100%;margin:0;text-align:left;background:#f2f8f2;color:#183126}.header-actions{display:flex;align-items:center;gap:8px}.profile-icon{width:44px;height:44px;min-width:44px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#eaf4ec;color:#176b3a}
 .profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
 .profile-line:last-child{border:0}
 .contact-tile{background:#f3f8f2;padding:14px;border-radius:12px;margin:10px 0}
@@ -47,15 +47,15 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
- <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><button class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div>
+ <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><div class="header-actions"><button class="profile-icon" onclick="showView('profile')" aria-label="My Profile">👤</button><button class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div></div>
  <div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div>
 </div>
 <div id="view-home" class="view active">
  <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
  <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
- <div id="areaMap" role="application" aria-label="FarmFresh hybrid delivery area map"></div>
+ <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div>
  <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Satellite + roads is default</span></div>
- <p class="map-help">Map‌ను drag చేయండి లేదా మీ location ఉపయోగించండి. Green circle మీ delivery range.</p>
+ <p class="map-help">Area లేదా street పేరు Search చేయండి, లేదా map‌పై tap చేసి delivery centre ఎంచుకోండి.</p>
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use my location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
  <label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
  </div>
@@ -120,12 +120,12 @@ function initAreaMap(){
  if(areaMap)return;
  if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
  areaMap=L.map("areaMap",{zoomControl:false,scrollWheelZoom:true,touchZoom:true}).setView([17.385,78.4867],14);
- const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
- const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
- const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Labels © Esri"});
+ const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
+ const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
+ const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,opacity:1,attribution:"Labels © Esri"});
  const hybrid=L.layerGroup([satellite,roadsOverlay,labels]);
- const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
- const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+ const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"© OpenStreetMap contributors"});
+ const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
  hybrid.addTo(areaMap);
  const layerControl=L.control.layers({"FarmFresh Hybrid — Satellite + Roads":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":osm,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(areaMap);
  window.farmFreshDeliveryLayerControl=layerControl;
@@ -134,6 +134,26 @@ function initAreaMap(){
  areaMap.on("click",e=>setAreaPoint(e.latlng.lat,e.latlng.lng));
  setTimeout(()=>areaMap.invalidateSize(),500);setTimeout(()=>areaMap.invalidateSize(),1400);
 }
+async function searchDeliveryArea(){
+ const q=$("areaSearch").value.trim(),box=$("areaSearchResults");
+ if(q.length<2){message("areaMsg","Search కోసం కనీసం 2 అక్షరాలు టైప్ చేయండి.");return;}
+ box.textContent="Searching areas and streets…";
+ try{
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&q="+encodeURIComponent(q);
+  const r=await fetch(url,{headers:{"Accept":"application/json","Accept-Language":"en,te"}});
+  if(!r.ok)throw Error("Search unavailable");
+  const results=await r.json();box.replaceChildren();
+  if(!results.length){box.textContent="Place దొరకలేదు. మరో area లేదా landmark పేరు ప్రయత్నించండి.";return;}
+  window.farmFreshAreaSearchResults=results;
+  results.forEach((x,i)=>{const b=document.createElement("button");b.type="button";b.className="search-result";b.textContent=x.display_name;b.onclick=()=>selectDeliverySearchResult(i);box.appendChild(b);});
+ }catch(e){box.textContent="Search తాత్కాలికంగా అందుబాటులో లేదు. Map‌పై tap చేసి place ఎంచుకోండి.";}
+}
+function selectDeliverySearchResult(i){
+ const x=window.farmFreshAreaSearchResults?.[i];if(!x)return;
+ const lat=Number(x.lat),lng=Number(x.lon);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+ setAreaPoint(lat,lng);areaMap.setView([lat,lng],17);$("areaSearchResults").textContent="Selected: "+x.display_name;
+}
+$("areaSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchDeliveryArea();}});
 function toggleMapLayers(){
  const control=window.farmFreshDeliveryLayerControl?._container;
  if(!control)return;
@@ -183,7 +203,7 @@ function setAreaPoint(lat,lng){
  $("areaMsg").textContent="Selected centre: "+lat.toFixed(5)+", "+lng.toFixed(5)+" · "+km+" km range";
 }
 $("radiusKm").addEventListener("change",()=>{if(areaPoint)setAreaPoint(areaPoint.latitude,areaPoint.longitude)});
-function useMyLocation(){
+function useMyLocation(){\n if(!areaMap)initAreaMap();\n if(!areaMap)return message("areaMsg","Map load అయిన తర్వాత మళ్లీ ప్రయత్నించండి.");
  if(!navigator.geolocation)return message("areaMsg","ఈ browser‌లో location support లేదు.");
  message("areaMsg","Getting your location…");
  navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],16)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
