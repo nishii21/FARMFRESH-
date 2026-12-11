@@ -23,7 +23,9 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <p id="message" class="muted" role="status"></p>
 </section>
 <section id="dashboard" class="hidden"><div class="row"><h2 style="flex:2">Customer Orders</h2><button class="secondary" onclick="refresh()" style="max-width:150px">↻ Refresh</button></div>
-<div id="orders"><p class="muted">Login to load orders.</p></div></section>
+<div id="orders"><p class="muted">Login to load orders.</p></div>
+<div class="panel"><h2>Delivery Partner Withdrawals</h2><p class="muted">Approve requests first. Bank transfer‌ను బయటగా పూర్తి చేసిన తర్వాత మాత్రమే Mark Paid నొక్కండి.</p><button class="secondary" onclick="loadWithdrawals()">↻ Refresh Withdrawals</button><div id="withdrawals"><p class="muted">Login to load withdrawal requests.</p></div></div>
+</section>
 </main>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
@@ -53,5 +55,16 @@ function logout(){
 async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";renderOrders(o.orders||[]);}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 function renderOrders(orders){if(!orders.length){$("orders").innerHTML="<p class='muted'>No customer orders found.</p>";return;}
 const onlineDrivers=drivers.filter(d=>d.isOnline===true);$("orders").innerHTML=orders.map(o=>{const selected=onlineDrivers.some(d=>d.mobile===o.deliveryMobile)?o.deliveryMobile:"";const opts=onlineDrivers.map(d=>"<option value='"+esc(d.mobile)+"' "+(d.mobile===selected?"selected":"")+">"+esc(d.name)+" — "+esc(d.mobile)+" ("+esc(d.vehicleType||"")+") · Online</option>").join("");const assignmentControl=onlineDrivers.length?"<select id='driver-"+esc(o.id)+"'><option value=''>Select Online delivery partner</option>"+opts+"</select><button onclick=\"assignOrder('"+esc(o.id)+"')\">Assign Delivery Boy</button>":"<p class='error'>No Online delivery partners available. Ask a partner to switch Online.</p>";return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p><p class='items'><b>Items:</b> "+(o.items||[]).map(i=>esc(i.name)+" × "+esc(i.quantity)).join(", ")+"</p><p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Status:</b> <span class='status'>"+esc(o.status||"placed")+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":"Not assigned")+"</p>"+assignmentControl+"</article>";}).join("");}
+async function loadWithdrawals(){
+ try{const d=await api(" /admin/withdrawals".trim());const list=d.withdrawals||[];
+ $("withdrawals").innerHTML=list.length?list.map(x=>{const bank=x.bankDetails||{};const details="<p><b>Partner:</b> "+esc(x.mobile)+"</p><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>Bank:</b> "+esc(bank.bankName||"")+" · "+esc(bank.accountName||"")+"</p><p><b>Account:</b> "+esc(bank.accountNumber||"")+" · IFSC "+esc(bank.ifsc||"")+"</p><p><b>Status:</b> "+esc(x.status||"pending")+"</p>";const buttons=x.status==="pending"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','approved')\">Approve</button><button class='secondary' onclick=\"setWithdrawalStatus('"+esc(x.id)+"','rejected')\">Reject</button>":x.status==="approved"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','paid')\">Mark Paid (after bank transfer)</button>":"";return "<article class='order'>"+details+buttons+"</article>";}).join(""):"<p class='muted'>No withdrawal requests.</p>";
+ }catch(e){$("withdrawals").textContent=e.message;}
+}
+async function setWithdrawalStatus(id,status){
+ const confirmText=status==="paid"?"Bank transfer నిజంగా complete చేశారా?":status==="approved"?"ఈ withdrawal approve చేయాలా?":"ఈ withdrawal reject చేయాలా?";
+ if(!confirm(confirmText))return;
+ try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
+ catch(e){$("message").textContent=e.message;}
+}
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script></body></html>
