@@ -5,3 +5,7 @@ workers_dev = true
 
 [ai]
 binding = "AI"
+
+[[r2_buckets]]
+binding = "DELIVERY_VERIFICATION_BUCKET"
+bucket_name = "farmfresh-delivery-verification"
