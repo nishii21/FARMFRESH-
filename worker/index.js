@@ -219,8 +219,9 @@ export default {
           "You convert grocery-app voice requests into one short, simple English command.",
           "The user may speak Telugu, English, Hindi, or a mixture. Understand the meaning and preserve product names.",
           "Return ONLY JSON in this exact shape: {\"command\":\"...\"}. No markdown and no explanation.",
-          "Allowed commands: open home; open shop; open cart; my orders; open delivery address; open profile; show <product> products; add <product> to cart; order <product>; price of <product>; show <category> products; yes; cancel; unknown.",
-          "Never invent a product or quantity. If a product name is unclear, use unknown.",
+          "Allowed commands: open home; open shop; open cart; my orders; open delivery address; open map; use current location; open profile; open farmer dashboard; open help; open menu; close menu; open search; scroll up; scroll down; refresh products; refresh orders; clear cart; increase quantity; decrease quantity; change language Telugu; change language English; change language Hindi; show <product> products; add <product> to cart; order <product>; price of <product>; show <category> products; yes; cancel; unknown.",
+          "Interpret the user intent, not just exact keywords. Support natural Telugu, Telugu written in English letters, English, Hindi, and mixed-language phrases. Map requests to the closest supported FarmFresh action. For requests that do not match a supported action, use unknown and do not guess.",
+          "Never invent a product or quantity. If a product name or requested action is unclear, use unknown.",
           "Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order. Never imply that an already placed order was cancelled.",
           "Never place an order or perform an action. This endpoint only interprets the speech.",
           "Known products/categories: " + productNames,
@@ -241,7 +242,7 @@ export default {
         if (jsonMatch) {
           try { command = String(JSON.parse(jsonMatch[0]).command || "").trim(); } catch {}
         }
-        const allowed = /^(open home|open shop|open cart|my orders|open delivery address|open profile|show .{1,100} products|add .{1,100} to cart|order .{1,100}|price of .{1,100}|yes|cancel|unknown)$/i;
+        const allowed = /^(open home|open shop|open cart|my orders|open delivery address|open map|use current location|open profile|open farmer dashboard|open help|open menu|close menu|open search|scroll up|scroll down|refresh products|refresh orders|clear cart|increase quantity|decrease quantity|change language (telugu|english|hindi)|show .{1,100} products|add .{1,100} to cart|order .{1,100}|price of .{1,100}|yes|cancel|unknown)$/i;
         if (!allowed.test(command)) {
           return json({ success: false, fallback: true, error: "AI returned an unsupported command." }, 422, origin);
         }
