@@ -248,7 +248,7 @@ async function loadOrders(){
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
  activeDeliveryOrderIds=list.filter(o=>o.pickupConfirmedAt&&String(o.status||"").toLowerCase()!=="delivered").map(o=>o.id);if(activeDeliveryOrderIds.length)startDeliveryLocationSharing();else if(deliveryLocationWatch!==null){navigator.geolocation.clearWatch(deliveryLocationWatch);deliveryLocationWatch=null;}
  $("homeOrderSummary").textContent=list.length?list.length+" assigned order(s) waiting for you.":"No orders assigned yet.";
- $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
+ $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(String(o.status||"").toLowerCase()==="delivered"?'<div class="notice">✓ Delivered successfully</div>':o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div><button class="primary" onclick="completeDelivery(\''+esc(o.id)+'\')">Mark as Delivered</button>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
  }catch(e){$("orders").textContent=e.message}
 }
 function startDeliveryLocationSharing(){
@@ -262,6 +262,11 @@ function startDeliveryLocationSharing(){
  },e=>{message("orders","Active delivery location permission ఇవ్వండి. Location sharing కోసం Allow చేయండి.");deliveryLocationWatch=null;},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function completeDelivery(orderId){
+ if(!confirm("ఈ order customer‌కు deliver చేశారా?"))return;
+ try{const r=await fetch(API+"/delivery/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||"Delivery completion failed");await loadOrders();message("areaMsg","Order delivered successfully.");}
+ catch(e){message("orders",e.message)}
+}
 async function confirmPickup(orderId){
  if(!confirm("మీరు ఈ order‌ను నిజంగా pickup చేశారా?"))return;
  try{
