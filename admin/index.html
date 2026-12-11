@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FarmFresh Admin — Delivery Assignment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f3;color:#183323;font:15px system-ui,Arial,sans-serif}
+header{background:#176b3a;color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.9}
+main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.order{background:#fff;border:1px solid #dce8dd;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #16351a0b}
+input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #c8d8cb;width:100%;margin-top:8px}
+button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#e8f2ea;color:#176b3a}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
+.order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
+@media(max-width:520px){.row{flex-direction:column;align-items:stretch;gap:0}}
+</style></head>
+<body>
+<header><h1>🌿 FarmFresh Admin</h1><p>Orders & Delivery Partner Assignment</p></header>
+<main>
+<section class="panel">
+<h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
+<input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
+<div class="row"><button id="loginBtn" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
+<p id="message" class="muted" role="status"></p>
+</section>
+<section><div class="row"><h2 style="flex:2">Customer Orders</h2><button class="secondary" onclick="refresh()" style="max-width:150px">↻ Refresh</button></div>
+<div id="orders"><p class="muted">Login to load orders.</p></div></section>
+</main>
+<script>
+const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
+let adminKey="",drivers=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,options={}){const response=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminKey,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw Error(data.error||"Request failed");return data;}
+async function login(){adminKey=$("adminKey").value.trim();if(!adminKey){$("message").textContent="Enter the Admin API key.";return;}try{await api("/admin/delivery-drivers");$("message").textContent="Admin login successful.";await refresh();}catch(e){adminKey="";$("message").textContent=e.message;}}
+function logout(){adminKey="";$("adminKey").value="";$("orders").innerHTML="<p class='muted'>Login to load orders.</p>";$("message").textContent="Logged out.";}
+async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];renderOrders(o.orders||[]);}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
+function renderOrders(orders){if(!orders.length){$("orders").innerHTML="<p class='muted'>No customer orders found.</p>";return;}
+$("orders").innerHTML=orders.map(o=>{const selected=drivers.some(d=>d.mobile===o.deliveryMobile)?o.deliveryMobile:"";const opts=drivers.map(d=>"<option value='"+esc(d.mobile)+"' "+(d.mobile===selected?"selected":"")+">"+esc(d.name)+" — "+esc(d.mobile)+" ("+esc(d.vehicleType||"")+")</option>").join("");return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p><p class='items'><b>Items:</b> "+(o.items||[]).map(i=>esc(i.name)+" × "+esc(i.quantity)).join(", ")+"</p><p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Status:</b> <span class='status'>"+esc(o.status||"placed")+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":"Not assigned")+"</p>"+(drivers.length?"<select id='driver-"+esc(o.id)+"'><option value=''>Select delivery partner</option>"+opts+"</select><button onclick=\"assignOrder('"+esc(o.id)+"')\">Assign Delivery Boy</button>":"<p class='error'>No registered delivery partners yet.</p>")+"</article>";}).join("");}
+async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
+</script></body></html>
