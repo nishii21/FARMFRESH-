@@ -518,12 +518,17 @@ export default {
         const mobile = await verifyDeliverySession(token, env);
         const doc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const fields = doc?.fields || {};
+        const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        const verification = await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+today)).catch(()=>null);
+        const selfieApprovedToday = verification?.fields?.status?.stringValue === "approved" && verification?.fields?.selfieStatus?.stringValue === "approved" && fields.selfieApprovedDate?.stringValue === today;
         return json({ success: true, driver: {
           name: fields.name?.stringValue || "",
           mobile,
           vehicleType: fields.vehicleType?.stringValue || "",
           vehicleNumber: fields.vehicleNumber?.stringValue || "",
-          isOnline: fields.isOnline?.booleanValue === true && fields.selfieApprovedDate?.stringValue === new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),
+          isOnline: fields.isOnline?.booleanValue === true && selfieApprovedToday,
+          selfieApprovedToday,
+          selfieStatus: verification?.fields?.selfieStatus?.stringValue || "not_submitted",
           serviceArea: fields.serviceArea ? fromFirestore(fields.serviceArea) : null
         } }, 200, origin);
       }
