@@ -24,7 +24,7 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 </section>
 <section id="dashboard" class="hidden"><div class="row"><h2 style="flex:2">Customer Orders</h2><button class="secondary" onclick="refresh()" style="max-width:150px">↻ Refresh</button></div>
 <div id="orders"><p class="muted">Login to load orders.</p></div>
-<div class="panel"><h2>Delivery Partner Withdrawals</h2><p class="muted">Approve requests first. Bank transfer‌ను బయటగా పూర్తి చేసిన తర్వాత మాత్రమే Mark Paid నొక్కండి.</p><button class="secondary" onclick="loadWithdrawals()">↻ Refresh Withdrawals</button><div id="withdrawals"><p class="muted">Login to load withdrawal requests.</p></div></div>
+<div class="panel"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p></div>
 </section>
 </main>
 <script>
@@ -39,15 +39,15 @@ async function login(){
  const btn=$("loginBtn");btn.disabled=true;btn.textContent="Logging in…";
  try{
   await api("/admin/delivery-drivers");
+  sessionStorage.setItem("farmfreshAdminKey",adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   await refresh();
-  await loadWithdrawals();
  }catch(e){adminKey="";$("message").textContent=e.message;}
  finally{btn.disabled=false;btn.textContent="Login";}
 }
 function logout(){
- adminKey="";$("adminKey").value="";
+ adminKey="";sessionStorage.removeItem("farmfreshAdminKey");$("adminKey").value="";
  $("dashboard").classList.add("hidden");
  $("loginPanel").classList.remove("hidden");
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
@@ -67,5 +67,7 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
+async function restoreAdminSession(){const saved=sessionStorage.getItem("farmfreshAdminKey");if(!saved)return;adminKey=saved;try{await api("/admin/delivery-drivers");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();}catch(e){sessionStorage.removeItem("farmfreshAdminKey");adminKey="";$("message").textContent="Session expired. Please login again.";}}
+document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script></body></html>
