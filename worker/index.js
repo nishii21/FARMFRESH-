@@ -504,17 +504,20 @@ export default {
         const current=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)).catch(()=>null);
         const existing=current?.fields?Object.fromEntries(Object.entries(current.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
         const checkedAt=new Date().toISOString();
-        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:"pending",updatedAt:checkedAt};
+        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:kind==="selfie"?"approved":"pending",updatedAt:checkedAt};
         if(kind==="selfie") {
-          next.status="pending";
+          // Automatic approval here means upload/format checks only, not face identity or liveness verification.
+          next.status="approved";
+          next.reviewedAt=checkedAt;
+          next.reviewMode="automatic_upload_checks_only";
           next.uploadChecks={status:"passed",contentType:type,bytes:bytes.byteLength,checkedAt,checks:["supported_image_type","non_empty_file","maximum_500kb"]};
         } else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
         if(kind==="selfie"){
           const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:false,selfiePendingDate:date});}
+          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});}
         }
-        return json({success:true,status:"pending",uploadChecks:"passed",date,message:"Photo upload checks passed. Admin visual review is still required before going Online."},200,origin);
+        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Automatically approved for today and set Online.":"Photo uploaded."},200,origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
