@@ -54,8 +54,8 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
  <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
  <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div>
- <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Satellite + roads is default</span></div>
- <p class="map-help">Area లేదా street పేరు Search చేయండి, లేదా map‌పై tap చేసి delivery centre ఎంచుకోండి.</p>
+ <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div>
+ <p class="map-help">ప్రస్తుత Road Map‌లో Area / Street / Landmark Search చేయండి లేదా Use current location నొక్కండి. Map‌పై tap చేసి కూడా delivery centre ఎంచుకోవచ్చు.</p>
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
  <label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
  </div>
@@ -128,7 +128,7 @@ function initAreaMap(){
  const hybrid=L.layerGroup([satellite,roadsOverlay,labels]);
  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"© OpenStreetMap contributors"});
  const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
- hybrid.addTo(areaMap);
+ osm.addTo(areaMap);
  const layerControl=L.control.layers({"FarmFresh Hybrid — Satellite + Roads":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":osm,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(areaMap);
  window.farmFreshDeliveryLayerControl=layerControl;
  L.control.zoom({position:"bottomright"}).addTo(areaMap);
@@ -205,7 +205,9 @@ function setAreaPoint(lat,lng){
  $("areaMsg").textContent="Selected centre: "+lat.toFixed(5)+", "+lng.toFixed(5)+" · "+km+" km range";
 }
 $("radiusKm").addEventListener("change",()=>{if(areaPoint)setAreaPoint(areaPoint.latitude,areaPoint.longitude)});
-function useMyLocation(){\n if(!areaMap)initAreaMap();\n if(!areaMap)return message("areaMsg","Map load అయిన తర్వాత మళ్లీ ప్రయత్నించండి.");
+function useMyLocation(){
+ if(!areaMap)initAreaMap();
+ if(!areaMap)return message("areaMsg","Map load అయిన తర్వాత మళ్లీ ప్రయత్నించండి.");
  if(!navigator.geolocation)return message("areaMsg","ఈ browser‌లో location support లేదు.");
  message("areaMsg","Getting your location…");
  navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],16)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
