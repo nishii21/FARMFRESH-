@@ -183,7 +183,7 @@ nav select{flex:0 0 auto;min-width:92px}
  <button type="button" data-page="cart" onclick="showPage('cart')">Cart 🛒 <span id="cartCount" style="display:inline-block;min-width:22px;text-align:center;background:#176b3a;color:#fff;border-radius:20px;padding:2px 6px;font-size:12px">0</span></button>
 
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
-</nav><div id="appNotice" role="status" aria-live="polite"></div>
+</nav><div id="appNotice" role="status" aria-live="polite"></div><button id="globalVoiceButton" type="button" onclick="startVoiceSearch()" aria-label="Voice control" style="position:fixed;right:16px;bottom:18px;z-index:100200;border-radius:50%;width:60px;height:60px;padding:0;font-size:25px;box-shadow:0 4px 14px #0004">🎙️</button><div id="voiceStatus" role="status" aria-live="polite" style="display:none;position:fixed;left:12px;right:88px;bottom:25px;z-index:100199;background:#fff;color:#176b3a;border:1px solid #cfe3ca;border-radius:12px;padding:10px 12px;box-shadow:0 3px 12px #0002;font-size:13px"></div>
 
 <div id="page-home" class="app-page active">
  <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
@@ -692,28 +692,60 @@ function saveDeliveryAddress(){
 }
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
 function stopDeliverySharing(){if(deliveryWatch!==null){navigator.geolocation.clearWatch(deliveryWatch);deliveryWatch=null}$("deliveryMessage").textContent="Location sharing stopped."}
+let farmVoiceRecognition=null,farmVoicePendingOrder=false,farmVoiceBusy=false;
+function speakFarmFresh(message){
+ const status=$("voiceStatus");if(status){status.textContent="🔊 "+message;status.style.display="block";}
+ if("speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang=$("language")?.value==="hi"?"hi-IN":$("language")?.value==="en"?"en-IN":"te-IN";u.rate=.92;window.speechSynthesis.speak(u);}
+}
+function voiceStatus(message){const el=$("voiceStatus");if(el){el.textContent=message;el.style.display="block";}}
 function startVoiceSearch(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR)return notify("Voice search is not supported in this browser. Try Chrome.",true);
- const r=new SR();
- r.lang=$("language").value==="te"?"te-IN":$("language").value==="hi"?"hi-IN":"en-IN";
+ if(!SR){speakFarmFresh("మీ browser లో voice control support లేదు. Chrome browser లో ప్రయత్నించండి.");return;}
+ if(farmVoiceBusy){try{farmVoiceRecognition.stop()}catch(e){}farmVoiceBusy=false;}
+ const r=new SR();farmVoiceRecognition=r;farmVoiceBusy=true;r.lang=$("language")?.value==="hi"?"hi-IN":$("language")?.value==="en"?"en-IN":"te-IN";r.interimResults=false;r.maxAlternatives=3;
+ voiceStatus("🎙️ వింటున్నాను… మీ command చెప్పండి.");
  r.onresult=e=>{
-  const spoken=e.results[0][0].transcript.trim(),text=spoken.toLowerCase();
-  if(text.includes("open cart")||text.includes("show cart")||text.includes("కార్ట్")){showPage("cart");return}
-  if(text.includes("my orders")||text.includes("show orders")||text.includes("track order")||text.includes("ఆర్డర్")){showPage("orders");return}
-  if(text.includes("open shop")||text.includes("షాప్")){showPage("shop");return}
-  if(text.includes("open home")||text.includes("go home")||text.includes("హోమ్")){showPage("home");return}
-  if(text.startsWith("add ")||text.startsWith("buy ")||text.startsWith("put ")){
-   const words=text.replace("add ","").replace("buy ","").replace("put ","").replace(" to my cart","").replace(" to cart","").split(" ");
-   const match=products.find(p=>p.name.toLowerCase().split(" ").some(w=>w.length>2&&words.includes(w)));
-   if(match){let count=1;if(words.includes("2")||words.includes("two"))count=2;if(words.includes("3")||words.includes("three"))count=3;for(let i=0;i<count;i++)addCart(match.id);showPage("cart");notify(match.name+" added to cart.");return}
+  const spoken=e.results[0][0].transcript.trim(),t=spoken.toLowerCase().replace(/[.,!?]/g," ");
+  voiceStatus("మీరు చెప్పారు: "+spoken);
+  const has=(...terms)=>terms.some(x=>t.includes(x));
+  const done=(msg)=>{farmVoicePendingOrder=false;speakFarmFresh(msg)};
+  if(farmVoicePendingOrder){
+   if(has("confirm","yes","అవును","కన్ఫర్మ్","ఓకే","ok")){farmVoicePendingOrder=false;speakFarmFresh("మీ order place చేస్తున్నాను.");placeOrder();}
+   else if(has("cancel","వద్దు","క్యాన్సిల్","no")){farmVoicePendingOrder=false;done("Order cancel చేశాను.");}
+   else speakFarmFresh("Order పెట్టడానికి confirm order అని చెప్పండి. వద్దంటే cancel order అని చెప్పండి.");
+   return;
   }
-  $("search").value=spoken;
-  if($("voiceSearchInput"))$("voiceSearchInput").value=spoken;
-  renderProducts();showPage("search");
+  if(has("stop voice","ఆపు","ఆపేయి","వాయిస్ ఆపు")){if("speechSynthesis"in window)window.speechSynthesis.cancel();voiceStatus("Voice control ఆపబడింది.");return;}
+  if(has("open home","go home","హోమ్","ఇంటికి వెళ్లు")){showPage("home");done("Home page తెరిచాను.");return;}
+  if(has("open shop","show shop","షాప్","వస్తువులు చూపించు")){showPage("shop");done("Shop తెరిచాను.");return;}
+  if(has("open cart","show cart","కార్ట్","బుట్ట చూపించు")){showPage("cart");done("Cart తెరిచాను.");return;}
+  if(has("my orders","show orders","track order","ఆర్డర్ వివరాలు","నా ఆర్డర్లు","ఆర్డర్ ఎక్కడ")){showPage("orders");done("మీ orders చూపిస్తున్నాను.");return;}
+  if(has("profile","నా వివరాలు","ప్రొఫైల్")){showPage("profile");done("Profile తెరిచాను.");return;}
+  if(has("address","delivery location","చిరునామా","అడ్రస్","చిరునామా మార్చు")){showPage("delivery");done("Delivery address page తెరిచాను.");return;}
+  if(has("map","మ్యాప్","లొకేషన్ చూపించు","location")){showPage("delivery");setTimeout(()=>openFarmMapPicker(),250);done("Map తెరిచాను. మీ ఇంటి దగ్గర pin పెట్టండి.");return;}
+  if(has("current location","నా లొకేషన్","ప్రస్తుత స్థానం")){showPage("delivery");getMyLocation();done("మీ current location తీసుకుంటున్నాను.");return;}
+  if(has("farmer","seller","రైతు","సెల్లర్")){showPage("seller");done("Farmer seller page తెరిచాను.");return;}
+  if(has("help","సహాయం","సాయం")){showFarmHelp();done("Help వివరాలు చూపించాను.");return;}
+  if(has("refresh orders","ఆర్డర్లు రిఫ్రెష్")){loadOrders();done("Orders refresh చేస్తున్నాను.");return;}
+  if(has("clear cart","empty cart","కార్ట్ ఖాళీ","కార్ట్ తీసేయి")){cart=[];showCart();renderProducts();done("Cart ఖాళీ చేశాను.");return;}
+  if(has("place order","order now","ఆర్డర్ పెట్టు","ఆర్డర్ చేయి","ఆర్డర్ పెట్టాలి")){if(!cart.length){done("మీ cart ఖాళీగా ఉంది.");return;}if(!$("checkoutAddress")?.value.trim()){showPage("cart");done("ముందుగా delivery address నమోదు చేయండి.");return;}farmVoicePendingOrder=true;speakFarmFresh("మీరు order పెట్టాలనుకుంటున్నారా? నిర్ధారించడానికి confirm order అని చెప్పండి. రద్దు చేయడానికి cancel order అని చెప్పండి.");return;}
+  if(has("increase","add one more","quantity పెంచు","ఇంకొకటి వేయి")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,1);done(item.name+" quantity పెంచాను.");}else done("Cart లో product లేదు.");return;}
+  if(has("decrease","quantity తగ్గించు","ఒకటి తగ్గించు")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,-1);done(item.name+" quantity తగ్గించాను.");}else done("Cart లో product లేదు.");return;}
+  if(has("vegetables","కూరగాయలు","కూరగాయలు చూపించు")){setHomeCategory("Vegetables");showPage("home");done("కూరగాయలు చూపిస్తున్నాను.");return;}
+  if(has("fruits","పండ్లు")){setHomeCategory("Fruits");showPage("home");done("పండ్లు చూపిస్తున్నాను.");return;}
+  if(has("milk","dairy","పాలు")){setHomeCategory("Milk & Dairy");showPage("home");done("పాలు మరియు పాల ఉత్పత్తులు చూపిస్తున్నాను.");return;}
+  if(has("eggs","poultry","కోడి గుడ్లు","గుడ్లు")){setHomeCategory("Eggs & Poultry");showPage("home");done("గుడ్లు మరియు poultry products చూపిస్తున్నాను.");return;}
+  if(has("fish","చేపలు")){setHomeCategory("Fish & Seafood");showPage("home");done("చేపలు చూపిస్తున్నాను.");return;}
+  if(has("rice","grains","బియ్యం","ధాన్యాలు")){setHomeCategory("Grains");showPage("home");done("ధాన్యాలు చూపిస్తున్నాను.");return;}
+  const addPhrase=t.match(/(?:add|buy|కార్ట్ లో వేయి|కార్ట్‌లో వేయి|కొను)\s+(.+)/);
+  if(addPhrase){const query=addPhrase[1].replace(/to my cart|to cart|కార్ట్ లో|కార్ట్‌లో/g,"").trim();const match=products.find(p=>(p.name+" "+p.category).toLowerCase().includes(query)||query.split(/\s+/).some(w=>w.length>2&&(p.name+" "+p.category).toLowerCase().includes(w)));if(match){addCart(match.id);showPage("cart");done(match.name+" cart లో చేర్చాను.");return;}}
+  const query=spoken.replace(/వెతుకు|చూపించు|కావాలి|search|find|show/gi,"").trim();
+  if(query){$("search").value=query;if($("homeSearchInput"))$("homeSearchInput").value=query;if($("voiceSearchInput"))$("voiceSearchInput").value=query;homeCategoryFilter="";renderProducts();showPage("search");speakFarmFresh(query+" కోసం products వెతుకుతున్నాను.");}
+  else speakFarmFresh("క్షమించండి, అర్థం కాలేదు. మళ్లీ చెప్పండి.");
  };
- r.onerror=()=>notify("Voice search could not hear you. Try again.",true);
- r.start();
+ r.onerror=()=>{farmVoiceBusy=false;voiceStatus("Voice వినిపించలేదు. మైక్ permission ఇచ్చి మళ్లీ నొక్కండి.");};
+ r.onend=()=>{farmVoiceBusy=false;};
+ try{r.start()}catch(e){farmVoiceBusy=false;speakFarmFresh("Voice ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.");}
 }
 const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
 function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
