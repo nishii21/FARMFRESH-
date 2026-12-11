@@ -532,7 +532,7 @@ export default {
 
 
       if (path === "/delivery/offers" && request.method === "GET") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env), now=Date.now();
         const orders=await readCollection(env,"orders");
         const expired=orders.filter(o=>o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")<=now);
@@ -548,7 +548,7 @@ export default {
         return json({success:true,offers:orders.filter(o=>o.deliveryOfferMobile===mobile && o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>now)},200,origin);
       }
       if (path === "/delivery/offer-response" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env), orderId=String(body.orderId||"").trim(), decision=String(body.decision||"");
         if(!orderId || !["accept","reject"].includes(decision)) return json({success:false,error:"Valid order and accept/reject response required."},400,origin);
         const current=await readDocumentWithVersion(env,"orders",orderId), o=current.data;
