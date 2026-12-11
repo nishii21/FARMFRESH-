@@ -20,6 +20,7 @@
 .map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .map-tools button{width:auto;margin:0;padding:9px 12px}
 .map-layer-note{font-size:12px;color:#65756a}.map-search{display:flex;gap:8px;margin:12px 0 8px}.map-search input{min-width:0;flex:1}.map-search button{width:auto;margin:0}.search-results{display:grid;gap:7px}.search-result{width:100%;margin:0;text-align:left;background:#f2f8f2;color:#183126}.header-actions{display:flex;align-items:center;gap:8px}.profile-icon{width:44px;height:44px;min-width:44px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#eaf4ec;color:#176b3a}
+.availability-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #dce9dd;border-radius:14px;background:#f8fbf8;margin-top:14px}.availability-info{display:flex;align-items:center;gap:10px;min-width:0}.status-dot{width:13px;height:13px;min-width:13px;border-radius:50%;background:#8b9690;box-shadow:0 0 0 4px #8b969022}.status-dot.online{background:#16a34a;box-shadow:0 0 0 4px #16a34a22}.status-text{font-weight:800}.status-sub{font-size:12px;color:#65756a;margin-top:3px}.availability-switch{position:relative;display:inline-block;width:54px;height:30px;flex:0 0 54px;margin:0}.availability-switch input{opacity:0;width:0;height:0}.availability-slider{position:absolute;inset:0;border-radius:99px;background:#b7c2b9;transition:.2s;cursor:pointer}.availability-slider:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px #0003}.availability-switch input:checked+.availability-slider{background:#16a34a}.availability-switch input:checked+.availability-slider:before{transform:translateX(24px)}.availability-switch input:focus-visible+.availability-slider{outline:3px solid #19844755;outline-offset:3px}
 .profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
 .profile-line:last-child{border:0}
 .contact-tile{background:#f3f8f2;padding:14px;border-radius:12px;margin:10px 0}
@@ -57,7 +58,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div>
  <p class="map-help">ప్రస్తుత Road Map‌లో Area / Street / Landmark Search చేయండి లేదా Use current location నొక్కండి. Map‌పై tap చేసి కూడా delivery centre ఎంచుకోవచ్చు.</p>
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
- <label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
+ <div class="availability-card"><div class="availability-info"><span id="availabilityDot" class="status-dot"></span><div><div id="availabilityTitle" class="status-text">Offline</div><div id="availabilitySubtitle" class="status-sub">Orders రాకుండా ఉన్నాయి</div></div></div><label class="availability-switch" aria-label="Toggle delivery availability"><input id="onlineToggle" type="checkbox" role="switch" aria-label="Go online or offline" onchange="saveAvailabilityOnly()"><span class="availability-slider"></span></label></div>
  </div>
  <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
 </div>
@@ -94,6 +95,7 @@ const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[];
 const $=id=>document.getElementById(id);
 function message(id,text){$(id).textContent=text}
+function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
 async function sendOtp(){
  const mobile=$("mobile").value.trim();
  if(!/^[6-9][0-9]{9}$/.test(mobile))return message("loginMsg","Enter a valid 10-digit Indian mobile number.");
@@ -221,24 +223,24 @@ function useMyLocation(){
 }
 async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
- $("onlineToggle").checked=!!d.driver?.isOnline;
+ renderAvailabilityStatus(!!d.driver?.isOnline);
  if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}
  }catch(e){message("areaMsg",e.message)}
 }
 async function saveAvailabilityOnly(){
- const isOnline=$("onlineToggle").checked;
- message("areaMsg",isOnline?"Going online…":"Going offline…");
+ const isOnline=$("onlineToggle").checked,previous=!isOnline;
+ $("onlineToggle").disabled=true;message("areaMsg",isOnline?"Going online…":"Going offline…");
  try{
   const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Availability update failed");
-  message("areaMsg",isOnline?"You are now Online for deliveries.":"You are now Offline.");
- }catch(e){$("onlineToggle").checked=!isOnline;message("areaMsg",e.message)}
+  renderAvailabilityStatus(isOnline);message("areaMsg",isOnline?"You are now Online for deliveries.":"You are now Offline.");
+ }catch(e){renderAvailabilityStatus(previous);message("areaMsg",e.message)}finally{$("onlineToggle").disabled=false}
 }
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
  message("areaMsg","Saving your delivery area…");
- try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");}
+ try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");}
  catch(e){message("areaMsg",e.message)}
 }
 async function loadOrders(){
