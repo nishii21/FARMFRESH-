@@ -297,7 +297,7 @@ async function restoreDeliverySession(){
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
-document.addEventListener("DOMContentLoaded",restoreDeliverySession);
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden"))loadOrders()},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
