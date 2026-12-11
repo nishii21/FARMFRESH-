@@ -367,7 +367,7 @@ function updateIncomingOfferTimer(){
 }
 function showIncomingOffer(order){
  if(!order){$("incomingOfferModal").classList.add("hidden");activeIncomingOfferId="";if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}return;}
- if(activeIncomingOfferId===order.id)return;
+ if(activeIncomingOfferId===order.id){const km=estimateOfferDistanceKm(order);$("incomingOfferDistance").textContent=km===null?"Not available":km.toFixed(1)+" km";return;}
  activeIncomingOfferId=order.id;incomingOfferDeadline=Date.parse(order.deliveryOfferExpiresAt||"");
  $("incomingOfferCustomer").textContent=order.customerName||"Customer";
  $("incomingOfferTotal").textContent="₹"+Number(order.total||0).toFixed(2);
@@ -390,7 +390,7 @@ async function loadDeliveryOffers(){
   $("deliveryOffers").innerHTML=offers.length?offers.map(o=>{
    const left=Math.max(0,Math.ceil((Date.parse(o.deliveryOfferExpiresAt||"")-Date.now())/1000));
    const km=estimateOfferDistanceKm(o),distance=km===null?"Distance unavailable":km.toFixed(1)+" km approx.";
-   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><p><b>Order Total: ₹'+Number(o.total||0).toFixed(2)+'</b><br><b>Delivery earning: ₹25</b><br><b>Distance: '+distance+'</b></p><div class="row"><button onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'accept\\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'reject\\')">Reject</button></div></article>';
+return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><p><b>Order Total: ₹'+Number(o.total||0).toFixed(2)+'</b><br><b>Delivery earning: ₹25</b><br><b>Distance: '+distance+'</b></p><p class="muted">Accept లేదా Reject చేయడానికి screen popup ఉపయోగించండి.</p></article>';
   }).join(""):"No new offers. Online‌లో ఉండండి; కొత్త order వస్తే popup కనిపిస్తుంది.";
  }catch(e){$("deliveryOffers").textContent=e.message;}
 }
