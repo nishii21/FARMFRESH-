@@ -66,9 +66,11 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
 </div>
 <div id="view-orders" class="view">
+  <button class="secondary" onclick="showView('home')">← Back to Home</button>
  <div class="card"><div class="row"><div><h3 style="margin:0">My Orders</h3><p class="muted">మీకు assign అయిన deliveries.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="orders"><p class="muted">Loading orders…</p></div></div>
 </div>
 <div id="view-wallet" class="view">
+  <button class="secondary" onclick="showView('home')">← Back to Home</button>
  <div class="card"><h3>My Earnings & Wallet</h3><p class="muted">ప్రతి completed deliveryకి ₹25 base fee. 5 deliveriesకి ₹50 bonus, 10 deliveriesకి ₹120 bonus.</p>
  <div class="notice"><b>Available Wallet Balance</b><div id="walletBalance" style="font-size:30px;font-weight:850;color:#176b3a">₹0</div><span id="walletTotal" class="muted">Total earned: ₹0</span></div>
  <div class="row"><button onclick="loadWallet()">Refresh Wallet</button><button class="secondary" onclick="showView('offers')">View Offers</button></div>
@@ -87,7 +89,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
  <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
  </div>
- <div id="view-offers" class="view"><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="secondary" onclick="showView('wallet')">Back to Wallet</button></div></div>
+ <div id="view-offers" class="view"><button class="secondary" onclick="showView('home')">← Back to Home</button><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="secondary" onclick="showView('wallet')">Back to Wallet</button></div></div>
  <div id="view-profile" class="view">
  <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
