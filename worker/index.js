@@ -495,7 +495,7 @@ export default {
         if(!["selfie","profile","id"].includes(kind)) return json({success:false,error:"Invalid verification photo type."},400,origin);
         if(!env.DELIVERY_VERIFICATION_BUCKET) return json({success:false,code:"STORAGE_NOT_CONFIGURED",error:"Private photo storage is not configured yet. Connect the private R2 bucket first."},503,origin);
         const type=request.headers.get("Content-Type")||"";
-        if(!/^image\\/(jpeg|png|webp)$/.test(type)) return json({success:false,error:"Upload a JPG, PNG or WEBP image."},400,origin);
+        if(!/^image\/(jpeg|png|webp)$/.test(type)) return json({success:false,error:"Upload a JPG, PNG or WEBP image."},400,origin);
         const bytes=await request.arrayBuffer();
         if(!bytes.byteLength||bytes.byteLength>5*1024*1024) return json({success:false,error:"Photo must be 5 MB or smaller."},400,origin);
         const key="delivery-verification/"+mobile+"/"+date+"/"+kind+"-"+Date.now();
