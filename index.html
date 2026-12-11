@@ -722,7 +722,7 @@ function startVoiceSearch(){
   if(has("my orders","show orders","track order","ఆర్డర్ వివరాలు","నా ఆర్డర్లు","ఆర్డర్ ఎక్కడ")){showPage("orders");done("మీ orders చూపిస్తున్నాను.");return;}
   if(has("profile","నా వివరాలు","ప్రొఫైల్")){showPage("profile");done("Profile తెరిచాను.");return;}
   if(has("address","delivery location","చిరునామా","అడ్రస్","చిరునామా మార్చు")){showPage("delivery");done("Delivery address page తెరిచాను.");return;}
-  if(has("map","మ్యాప్","లొకేషన్ చూపించు","location")){showPage("delivery");setTimeout(()=>openFarmMapPicker(),250);done("Map తెరిచాను. మీ ఇంటి దగ్గర pin పెట్టండి.");return;}
+  if(has("map","మ్యాప్","లొకేషన్ చూపించు")){showPage("delivery");setTimeout(()=>openFarmMapPicker(),250);done("Map తెరిచాను. మీ ఇంటి దగ్గర pin పెట్టండి.");return;}
   if(has("current location","నా లొకేషన్","ప్రస్తుత స్థానం")){showPage("delivery");getMyLocation();done("మీ current location తీసుకుంటున్నాను.");return;}
   if(has("farmer","seller","రైతు","సెల్లర్")){showPage("seller");done("Farmer seller page తెరిచాను.");return;}
   if(has("help","సహాయం","సాయం")){showFarmHelp();done("Help వివరాలు చూపించాను.");return;}
