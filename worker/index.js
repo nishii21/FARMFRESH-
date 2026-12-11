@@ -205,8 +205,8 @@ export default {
 
       // MSG91 OTP Widget proxy: keep the account authkey on the Worker, never in the browser.
       if (path === "/otp/send" && request.method === "POST") {
-        const mobile = String(body.mobile || "").replace(/\\D/g, "");
-        if (!/^[6-9]\\d{9}$/.test(mobile)) {
+        const mobile = String(body.mobile || "").replace(/\D/g, "");
+        if (!/^[6-9]\d{9}$/.test(mobile)) {
           return json({ success: false, error: "Enter a valid 10 digit Indian mobile number." }, 400, origin);
         }
         if (!env.MSG91_AUTHKEY) return json({ success: false, error: "MSG91 server key is not configured." }, 500, origin);
@@ -223,10 +223,10 @@ export default {
       }
 
       if (path === "/otp/verify" && request.method === "POST") {
-        const mobile = String(body.mobile || "").replace(/\\D/g, "");
+        const mobile = String(body.mobile || "").replace(/\D/g, "");
         const otp = String(body.otp || "").trim();
         const reqId = String(body.reqId || "").trim();
-        if (!/^[6-9]\\d{9}$/.test(mobile) || !/^\\d{4,9}$/.test(otp) || !reqId) {
+        if (!/^[6-9]\d{9}$/.test(mobile) || !/^\d{4,9}$/.test(otp) || !reqId) {
           return json({ success: false, error: "Enter the mobile number and valid OTP." }, 400, origin);
         }
         if (!env.MSG91_AUTHKEY) return json({ success: false, error: "MSG91 server key is not configured." }, 500, origin);
