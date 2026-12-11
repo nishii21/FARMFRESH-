@@ -65,7 +65,27 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <div id="view-orders" class="view">
  <div class="card"><div class="row"><div><h3 style="margin:0">My Orders</h3><p class="muted">మీకు assign అయిన deliveries.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="orders"><p class="muted">Loading orders…</p></div></div>
 </div>
-<div id="view-profile" class="view">
+<div id="view-wallet" class="view">
+ <div class="card"><h3>My Earnings & Wallet</h3><p class="muted">ప్రతి completed deliveryకి ₹25 base fee. 5 deliveriesకి ₹50 bonus, 10 deliveriesకి ₹120 bonus.</p>
+ <div class="notice"><b>Available Wallet Balance</b><div id="walletBalance" style="font-size:30px;font-weight:850;color:#176b3a">₹0</div><span id="walletTotal" class="muted">Total earned: ₹0</span></div>
+ <div class="row"><button onclick="loadWallet()">Refresh Wallet</button><button class="secondary" onclick="showView('offers')">View Offers</button></div>
+ </div>
+ <div class="card"><h3>Bank Account Details</h3><p class="muted">Withdrawal కోసం మీ స్వంత bank account వివరాలు నమోదు చేయండి. Account number appలో mask చేసి చూపిస్తాం.</p>
+ <label for="bankName">Bank name (optional)</label><input id="bankName" maxlength="80" placeholder="Bank name">
+ <label for="accountName">Account holder name</label><input id="accountName" maxlength="80" placeholder="Name as per bank">
+ <label for="accountNumber">Account number</label><input id="accountNumber" inputmode="numeric" maxlength="20" placeholder="Bank account number">
+ <label for="ifsc">IFSC code</label><input id="ifsc" maxlength="11" autocapitalize="characters" placeholder="ABCD0123456">
+ <button onclick="saveBankDetails()">Save Bank Details</button><div id="bankMsg" class="notice">Bank details ఇంకా save చేయలేదు.</div>
+ </div>
+ <div class="card"><h3>Withdraw Money</h3><p class="muted">Minimum withdrawal ₹100. Request Admin‌కు వెళ్తుంది. Bank transfer చేసిన తర్వాతే Paid status చూపిస్తాం.</p>
+ <label for="withdrawAmount">Withdrawal amount (₹)</label><input id="withdrawAmount" type="number" min="100" step="1" placeholder="100">
+ <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Available balance ఆధారంగా request చేయండి.</div>
+ </div>
+ <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
+ <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
+ </div>
+ <div id="view-offers" class="view"><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="secondary" onclick="showView('wallet')">Back to Wallet</button></div></div>
+ <div id="view-profile" class="view">
  <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
 <div id="view-safety" class="view"><div class="card"><h3>Road Safety</h3><p class="muted">ప్రతి deliveryలో మీ భద్రత ముఖ్యం.</p><div class="notice">🪖 Helmet తప్పనిసరిగా ధరించండి.</div><div class="notice">🚦 Speed limit, traffic signals, one-way rules పాటించండి.</div><div class="notice">📵 Driving చేస్తున్నప్పుడు phone చూడకండి. అవసరమైతే సురక్షితంగా ఆపండి.</div><div class="notice">🌧 వర్షం లేదా రాత్రి సమయంలో extra జాగ్రత్తగా నడపండి.</div></div></div>
@@ -80,6 +100,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <aside class="drawer-panel"><div class="drawer-top"><b>🌿 FarmFresh Menu</b><button onclick="toggleMenu(false)">✕</button></div>
  <button class="menu-link active" data-view="home" onclick="navigateView('home')">🏠 Home</button>
  <button class="menu-link" data-view="orders" onclick="navigateView('orders')">📦 My Orders</button>
+ <button class="menu-link" data-view="wallet" onclick="navigateView('wallet')">💰 Earnings & Wallet</button>
  <button class="menu-link" data-view="profile" onclick="navigateView('profile')">👤 Profile</button>
  <button class="menu-link" data-view="safety" onclick="navigateView('safety')">🛡 Road Safety</button>
  <button class="menu-link" data-view="contact" onclick="navigateView('contact')">☎ Contact</button>
@@ -172,6 +193,7 @@ function showView(name){
  const target=$("view-"+name);if(target)target.classList.add("active");
  document.querySelectorAll(".menu-link[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===name));
  if(name==="orders")loadOrders();
+ if(name==="wallet")loadWallet();
  if(name==="home"&&areaMap)setTimeout(()=>areaMap.invalidateSize(true),180);
  if(name==="profile")renderDriverProfile();
 }
@@ -242,6 +264,28 @@ async function saveDeliverySettings(){
  message("areaMsg","Saving your delivery area…");
  try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");}
  catch(e){message("areaMsg",e.message)}
+}
+async function walletApi(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||"Wallet request failed");return d;}
+async function loadWallet(){
+ $("walletTransactions").textContent="Loading…";$("withdrawalHistory").textContent="Loading…";
+ try{
+  const d=await walletApi("/delivery/wallet");
+  $("walletBalance").textContent="₹"+Number(d.balance||0).toFixed(2);
+  $("walletTotal").textContent="Total earned: ₹"+Number(d.totalEarned||0).toFixed(2);
+  if(d.bank){$("bankName").value=d.bank.bankName||"";$("accountName").value=d.bank.accountName||"";$("accountNumber").value="";$("accountNumber").placeholder="Saved account ending "+String(d.bank.accountNumber||"").slice(-4);$("ifsc").value=d.bank.ifsc||"";$("bankMsg").textContent="Bank account saved · ••••"+String(d.bank.accountNumber||"").slice(-4);}
+  $("walletTransactions").innerHTML=(d.transactions||[]).length?d.transactions.map(x=>'<div class="profile-line"><b>'+esc(x.title||x.type)+'</b><div class="muted">'+esc(x.createdAt||"")+'</div><b style="color:#176b3a">+₹'+Number(x.amount||0).toFixed(2)+'</b></div>').join(""):"No earnings yet. Complete your first delivery.";
+  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"pending")+'<div class="muted">'+esc(x.createdAt||"")+'</div></div>').join(""):"No withdrawal requests yet.";
+ }catch(e){$("walletTransactions").textContent=e.message;$("withdrawalHistory").textContent=e.message;}
+}
+async function saveBankDetails(){
+ try{const d=await walletApi("/delivery/bank",{method:"POST",body:JSON.stringify({bankName:$("bankName").value.trim(),accountName:$("accountName").value.trim(),accountNumber:$("accountNumber").value.trim(),ifsc:$("ifsc").value.trim()})});$("bankMsg").textContent=d.message; $("accountNumber").value="";await loadWallet();}
+ catch(e){$("bankMsg").textContent=e.message;}
+}
+async function requestWithdrawal(){
+ const amount=Number($("withdrawAmount").value);if(!Number.isFinite(amount)||amount<100)return message("withdrawMsg","Minimum withdrawal ₹100.");
+ if(!confirm("₹"+amount+" withdrawal request submit చేయాలా?"))return;
+ try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount})});message("withdrawMsg",d.message);$("withdrawAmount").value="";await loadWallet();}
+ catch(e){message("withdrawMsg",e.message);}
 }
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
