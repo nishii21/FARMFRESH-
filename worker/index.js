@@ -471,7 +471,7 @@ export default {
       }
 
       if (path === "/delivery/pickup" && request.method === "POST") {
-        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orderId = String(body.orderId || "").trim();
         if (!orderId) return json({ success: false, error: "Order ID is required." }, 400, origin);
