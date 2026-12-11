@@ -54,6 +54,11 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div><button class="secondary" onclick="showView(&quot;wallet&quot;)">💰 Earnings & Wallet — Balance & History</button>
 </div>
 <div id="view-home" class="view active">
+ <div id="homeQuickActions" class="quick-actions" aria-label="Quick navigation">
+  <button type="button" onclick="navigateView('new-offers')">🆕 Offers</button>
+  <button type="button" class="secondary" onclick="navigateView('orders')">📦 My Orders</button>
+  <button type="button" onclick="openWalletView()">💰 Earnings</button>
+ </div>
  <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
  <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
  <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div><div class="notice" id="selectedAddress" aria-live="polite">Map‌లో location ఎంచుకుంటే పూర్తి address ఇక్కడ కనిపిస్తుంది.</div>
