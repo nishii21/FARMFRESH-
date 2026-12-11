@@ -162,7 +162,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[];
+let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
 const $=id=>document.getElementById(id);
 function message(id,text){$(id).textContent=text}
 function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
@@ -189,11 +189,11 @@ async function registerPartner(){
  try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
-function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");renderDriverProfile();loadDeliverySettings();loadOrders();loadDeliveryOffers();setTimeout(()=>{initAreaMap();if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");renderDriverProfile();initAreaMap();loadDeliverySettings();loadOrders();loadDeliveryOffers();setTimeout(()=>{if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
 function initAreaMap(){
  if(areaMap)return;
- if(!window.L){message("areaMsg","Map library load అవుతోంది… Internet connection check చేయండి.");setTimeout(()=>{if(!areaMap&&window.L)initAreaMap()},900);return;}
- areaMap=L.map("areaMap",{zoomControl:false,scrollWheelZoom:true,touchZoom:true}).setView([17.385,78.4867],14);
+ if(!window.L){message("areaMsg","Map library load అవుతోంది…");if(mapLoadAttempts++<30)setTimeout(()=>{if(!areaMap)initAreaMap()},500);else message("areaMsg","Map load కాలేదు. Internet connection check చేసి app refresh చేయండి.");return;}
+ try{areaMap=L.map("areaMap",{zoomControl:false,scrollWheelZoom:true,touchZoom:true}).setView([17.385,78.4867],14);}catch(e){areaMap=null;message("areaMsg","Map initialize కాలేదు: "+e.message);return;}
  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
  const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
  const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,opacity:1,attribution:"Labels © Esri"});
@@ -290,6 +290,7 @@ async function lookupAreaAddress(lat,lng){
 function setAreaPoint(lat,lng,address){
  areaPoint={latitude:lat,longitude:lng,...(address?{address}:{})};
  if(address)$("selectedAddress").textContent="Selected Address: "+address;else lookupAreaAddress(lat,lng);
+ if(!areaMap){initAreaMap();if(!areaMap){$("areaMsg").textContent="Map load అవుతోంది… location save కాలేదు.";return;}}
  if(areaMarker)areaMarker.setLatLng([lat,lng]);else areaMarker=L.marker([lat,lng]).addTo(areaMap);
  const km=Number($("radiusKm").value||5);
  if(areaCircle)areaCircle.setLatLng([lat,lng]).setRadius(km*1000);else areaCircle=L.circle([lat,lng],{radius:km*1000,color:"#198447",fillOpacity:.12}).addTo(areaMap);
@@ -306,12 +307,14 @@ function useMyLocation(){
 async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  renderAvailabilityStatus(!!d.driver?.isOnline);
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}
- }catch(e){message("areaMsg",e.message)}
+ selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}
+ }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
-function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input)input.click();}
+function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
 async function saveAvailabilityOnly(){
  const isOnline=$("onlineToggle").checked,previous=!isOnline;
+ if(isOnline&&(!availabilityReady||!selfieApprovedToday)){renderAvailabilityStatus(false);message("areaMsg","ఈరోజు Selfie తీసి Admin approval పొందిన తర్వాతే Online అవ్వవచ్చు.");openSelfiePicker();return;}
  $("onlineToggle").disabled=true;message("areaMsg",isOnline?"Going online…":"Going offline…");
  try{
   const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline})});
@@ -323,7 +326,7 @@ async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
  message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
  try{
-  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
   const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement("canvas");canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
@@ -487,7 +490,7 @@ async function restoreDeliverySession(){
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){loadOrders();loadDeliveryOffers()}},10000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){loadOrders();loadDeliveryOffers();loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
