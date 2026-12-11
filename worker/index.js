@@ -564,6 +564,7 @@ export default {
           if (!order) return json({ success: false, error: "Order not found." }, 404, origin);
           const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
           if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
+          if (driver.fields.isOnline?.booleanValue !== true) return json({ success: false, error: "This delivery partner is Offline. Select an Online partner." }, 409, origin);
           const { id: ignoredOrderId, ...existingOrderFields } = order;
           await saveDocument(env, "orders", orderId, {
             ...existingOrderFields,
