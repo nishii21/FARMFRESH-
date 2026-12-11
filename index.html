@@ -707,8 +707,11 @@ function startVoiceSearch(){
  const langMap={te:"te-IN",en:"en-IN",hi:"hi-IN"};
  const r=new SR();farmVoiceRecognition=r;farmVoiceBusy=true;r.lang=langMap[$("language")?.value]||"te-IN";r.interimResults=false;r.maxAlternatives=5;
  voiceStatus("🎙️ వింటున్నాను… మీ command చెప్పండి.");
- r.onresult=e=>{
-  const spoken=e.results[0][0].transcript.trim(),t=spoken.toLowerCase().replace(/[.,!?]/g," ");
+ r.onstart=()=>voiceStatus("🎙️ ఇప్పుడు మాట్లాడండి…");
+ r.onnomatch=()=>{voiceStatus("మీ మాట అర్థం కాలేదు. నెమ్మదిగా మళ్లీ చెప్పండి.");};
+ r.onresult=e=>{try{
+  const spoken=(e.results[e.resultIndex||0]?.[0]?.transcript||"").trim();
+  if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;},t=spoken.toLowerCase().replace(/[.,!?]/g," ");
   voiceStatus("మీరు చెప్పారు: "+spoken);
   const has=(...terms)=>terms.some(x=>t.includes(x));
   const done=(msg)=>{farmVoicePendingOrder=false;speakFarmFresh(msg)};
@@ -771,8 +774,9 @@ function startVoiceSearch(){
   if(orderIntent){if(!cart.length){done("మీ cart ఖాళీగా ఉంది. ముందుగా product పేరు చెప్పండి.");return;}if(!$("checkoutAddress")?.value.trim()){showPage("cart");done("ముందుగా delivery address నమోదు చేయండి.");return;}farmVoicePendingOrder=true;speakFarmFresh("మీ cart మొత్తం "+cart.reduce((sum,p)=>sum+Number(p.price)*p.count,0)+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");return;}
   if(has("cart total","total price","మొత్తం ధర","మొత్తం ఎంత")){done("మీ cart మొత్తం "+cart.reduce((sum,p)=>sum+Number(p.price)*p.count,0)+" రూపాయలు.");return;}
   done("ఆ product ప్రస్తుతం దొరకలేదు. మరోసారి product పేరు చెప్పండి.");
+ }catch(err){console.error("FarmFresh voice command error:",err);voiceStatus("Voice command లో సమస్య వచ్చింది. మళ్లీ mic నొక్కి ప్రయత్నించండి.");}
  };
- r.onerror=()=>{farmVoiceBusy=false;voiceStatus("Voice వినిపించలేదు. మైక్ permission ఇచ్చి మళ్లీ నొక్కండి.");};
+ r.onerror=e=>{farmVoiceBusy=false;const messages={ "not-allowed":"మైక్ permission ఇవ్వండి.", "service-not-allowed":"ఈ browser లో voice service అనుమతి లేదు.", "no-speech":"మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.", "audio-capture":"మైక్ పనిచేయడం లేదు. Phone microphone చెక్ చేయండి.", "network":"Internet connection చెక్ చేసి మళ్లీ ప్రయత్నించండి."};voiceStatus(messages[e.error]||("Voice సమస్య: "+(e.error||"unknown")));};
  r.onend=()=>{farmVoiceBusy=false;};
  try{r.start()}catch(e){farmVoiceBusy=false;speakFarmFresh("Voice ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.");}
 }
