@@ -297,7 +297,7 @@ async function loadDeliveryOffers(){
   const offers=d.offers||[];
   $("deliveryOffers").innerHTML=offers.length?offers.map(o=>{
    const left=Math.max(0,Math.ceil((Date.parse(o.deliveryOfferExpiresAt||"")-Date.now())/1000));
-   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b><div class="row"><button onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'accept\\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'reject\\')">Reject</button></div></article>';
+   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b><div class="row"><button onclick="respondDeliveryOffer(\''+esc(o.id)+'\',\'accept\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\''+esc(o.id)+'\',\'reject\')">Reject</button></div></article>';
   }).join(""):"No new offers. Online‌లో ఉండండి; కొత్త order వస్తే ఇక్కడ కనిపిస్తుంది.";
  }catch(e){$("deliveryOffers").textContent=e.message;}
 }
