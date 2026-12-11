@@ -227,16 +227,24 @@ export default {
           "Selected speech language: " + language + ". Pending order confirmation is active: " + String(pendingOrder) + ".",
           "Speech: " + speech
         ].join("\n");
-        const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-          prompt, max_tokens: 120, temperature: 0.1
-        });
-        const raw = String(aiResult?.response || aiResult?.output_text || aiResult || "").trim();
+        let aiResult;
+        try {
+          aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+            prompt, max_tokens: 120, temperature: 0.1
+          });
+        } catch (aiError) {
+          return json({ success: false, fallback: true, error: "AI temporarily unavailable. Use basic voice commands." }, 503, origin);
+        }
+        const raw = String(aiResult?.response || aiResult?.output_text || "").trim();
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
         let command = "";
         if (jsonMatch) {
           try { command = String(JSON.parse(jsonMatch[0]).command || "").trim(); } catch {}
         }
-        if (!command) command = raw.replace(/^["'`]|["'`]$/g, "").trim();
+        const allowed = /^(open home|open shop|open cart|my orders|open delivery address|open profile|show .{1,100} products|add .{1,100} to cart|order .{1,100}|price of .{1,100}|yes|cancel|unknown)$/i;
+        if (!allowed.test(command)) {
+          return json({ success: false, fallback: true, error: "AI returned an unsupported command." }, 422, origin);
+        }
         if (!command || command.length > 250) {
           return json({ success: false, fallback: true, error: "AI could not interpret this request." }, 422, origin);
         }
