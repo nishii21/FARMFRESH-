@@ -778,7 +778,7 @@ function startVoiceSearch(){
    if(aiResponse.ok&&aiData.success&&aiData.command&&aiData.command.toLowerCase()!=="unknown"){spoken=aiData.command;voiceStatus("AI అర్థం చేసుకుంది: "+spoken);}
    else if(!aiResponse.ok){voiceStatus("AI ప్రస్తుతం అందుబాటులో లేదు. సాధారణ voice control తో ప్రయత్నిస్తున్నాను.");}
   }catch(aiError){console.warn("FarmFresh AI fallback:",aiError);voiceStatus("AI connection లేదు. సాధారణ voice control తో ప్రయత్నిస్తున్నాను.");spoken=originalSpeech;}
-  const t=spoken.toLowerCase().replace(/[.,!?]/g," ");
+  const t=(originalSpeech+" "+spoken).toLowerCase().replace(/[.,!?]/g," ");
   const has=(...terms)=>terms.some(x=>t.includes(x));
   const done=(msg)=>{farmVoicePendingOrder=false;speakFarmFresh(msg)};
   const normalize=q=>q.toLowerCase().replace(/[.,!?]/g," ").replace(/\s+/g," ").trim();
@@ -823,7 +823,7 @@ function startVoiceSearch(){
   if(has("increase","add one more","quantity పెంచు","ఇంకొకటి వేయి")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,1);done(item.name+" quantity పెంచాను.");}else done("Cart లో product లేదు.");return;}
   if(has("decrease","quantity తగ్గించు","ఒకటి తగ్గించు")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,-1);done(item.name+" quantity తగ్గించాను.");}else done("Cart లో product లేదు.");return;}
   if(has("price","rate","cost","ధర","రేటు","ఎంత")){const found=findProducts(spoken);if(found.length){const p=found[0];done(p.name+" ధర "+p.price+" రూపాయలు, "+(p.qty||"ఒక unit")+" కు.");return;}}
-   const categoryCommand=has("vegetable","కూరగాయ","kooragay","sabzi","सब्जी","కూరలు","కూరగాయలు ఎక్కడ")?"Vegetables":has("fruit","పండు","pandlu","pandu","phal","फल","ఫలాలు","పండ్లు ఎక్కడ")?"Fruits":has("milk","dairy","పాలు","పాలూ","paalu","paal","paalu ekkada","doodh","दूध","పాల ఉత్పత్తులు","పాలు ఎక్కడ","నాకు పాలు కావాలి")?"Milk & Dairy":has("egg","poultry","గుడ్డు","గుడ్లు","gudlu","anda","अंडा","కోడిగుడ్లు")?"Eggs & Poultry":has("fish","చేప","చేపలు","chepa","machhli","मछली","చేపలు ఎక్కడ")?"Fish & Seafood":has("rice","grain","బియ్యం","ధాన్య","chawal","चावल","ధాన్యాలు")?"Grains & Pulses":"";
+   const categoryCommand=has("vegetable","కూరగాయ","kooragay","sabzi","सब्जी","కూరలు","కూరగాయలు ఎక్కడ")?"Vegetables":has("fruit","పండు","pandlu","pandu","phal","फल","ఫలాలు","పండ్లు ఎక్కడ")?"Fruits":has("milk","dairy","మిల్క్","పాలు","పాలూ","paalu","paal","paalu ekkada","doodh","दूध","పాల ఉత్పత్తులు","పాలు ఎక్కడ","నాకు పాలు కావాలి")?"Milk & Dairy":has("egg","poultry","గుడ్డు","గుడ్లు","gudlu","anda","अंडा","కోడిగుడ్లు")?"Eggs & Poultry":has("fish","చేప","చేపలు","chepa","machhli","मछली","చేపలు ఎక్కడ")?"Fish & Seafood":has("rice","grain","బియ్యం","ధాన్య","chawal","चावल","ధాన్యాలు")?"Grains & Pulses":"";
    if(categoryCommand){setHomeCategory(categoryCommand);showPage("home");renderProducts();scrollToProducts("home");const count=products.filter(p=>productCategoryMatches(p,categoryCommand)).length;speakFarmFresh(count?categoryCommand+" లో "+count+" products చూపిస్తున్నాను.":"ఈ category లో ప్రస్తుతం products అందుబాటులో లేవు.");return;}
    const orderIntent=has("order","ఆర్డర్ చేయి","ఆర్డర్ పెట్టు","ఆర్డర్ చెయ్","order chey","order pettu","ఆర్డర్","ऑर्डर");
    const addIntent=has("add","buy","కార్ట్ లో వేయి","కార్ట్‌లో వేయి","కార్ట్ లో పెట్టు","cart lo veyyi","cart lo pettu","కొను","కొనండి","खरीद");
