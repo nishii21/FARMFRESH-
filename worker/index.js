@@ -337,7 +337,8 @@ export default {
         return json({ success: true, registered: true, driver: {
           name: driverDoc.fields.name.stringValue,
           mobile,
-          vehicleType: driverDoc.fields.vehicleType?.stringValue || ""
+          vehicleType: driverDoc.fields.vehicleType?.stringValue || "",
+          vehicleNumber: driverDoc.fields.vehicleNumber?.stringValue || ""
         }, sessionToken }, 200, origin);
       }
 
@@ -427,6 +428,29 @@ export default {
           if (ownsItem) sellerOrders.push(order);
         }
         return json({ success: true, orders: sellerOrders }, 200, origin);
+      }
+
+      if (path === "/delivery/profile" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
+        const name = String(body.name || "").trim();
+        const vehicleType = String(body.vehicleType || "Bike").trim();
+        const vehicleNumber = String(body.vehicleNumber || "").trim();
+        if (!name || name.length > 80 || !vehicleType || vehicleType.length > 40 || vehicleNumber.length > 30) {
+          return json({ success: false, error: "Enter a valid name and vehicle details." }, 400, origin);
+        }
+        const driver = {
+          name, mobile, vehicleType, vehicleNumber,
+          active: current.fields.active?.booleanValue !== false,
+          isOnline: current.fields.isOnline?.booleanValue === true,
+          serviceArea: current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null,
+          createdAt: current.fields.createdAt?.stringValue || new Date().toISOString(),
+          profileUpdatedAt: new Date().toISOString()
+        };
+        await saveDocument(env, "deliveryDrivers", mobile, driver);
+        return json({ success: true, driver }, 200, origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
