@@ -228,6 +228,10 @@ export default {
           "Purpose examples: 'టీ చేసుకోవడానికి ఏం కావాలి', 'I want to make tea', 'chai banani hai' => select the closest actually available tea-related product category from the real list (for example Milk & Dairy if milk exists; do not invent tea powder or sugar). 'కూర వండాలి', 'need vegetables for curry', 'sabzi banana hai' => show Vegetables products if available. 'breakfast ki kuch chahiye' => choose the closest available food category from the real list.",
           "For named product requests, return show <product> products using the exact product name or a matching category. For add/order/price requests, preserve the user's requested action and product. Do not turn a general discovery request into an order.",
           "For navigation and app-control requests, map the meaning to the closest allowed navigation command.",
+          "Understand intent through synonyms and natural variations, not exact trigger phrases. Examples: 'show me what you have', 'emaina unnaya', 'em em dorukutayi', 'naaku kavalsinavi chupinchu', 'konchem manchi vegetables ivvu', 'intlo curry cheyyali', 'what can I cook today', 'ghar ke liye sabzi chahiye', 'daily use items kavali', 'fresh ga unnavi chupinchu'. Use context and the real product list to select the closest relevant products or category.",
+          "Category vocabulary: vegetables/veg/veggies/greens/kooralu/kooragayalu/kura/sabzi; fruits/pandlu/pallu/phal; milk/dairy/paalu/palu/doodh; eggs/egg/chicken/poultry/gudlu/kodi gudlu/anda; fish/seafood/chepalu/meen/machhli; rice/grains/pulses/biyyam/ biyyam/pappulu/dal/chawal. Map only to categories that actually exist in the supplied product list.",
+          "When a user asks for all products, what's available, today's items, fresh items, or products in general, return show <category> products for the broadest useful category supported by the real list; if no category can be inferred, return open shop. When a user asks a purpose such as cooking, breakfast, tea, snacks, or dinner, select only relevant available products and do not invent missing ingredients.",
+          "Treat polite and indirect requests as commands when the intent is clear: 'can you show', 'would you get', 'I need', 'I am looking for', 'is there any', 'emaina kavala', 'konchem chupistava', 'ivvagalava'. Do not require the user to say a fixed wake phrase or exact command.",
           "Never reject a sensible request only because its wording is new or absent from examples. Infer from the whole sentence and context. Use unknown only if the meaning is genuinely unclear or unrelated to FarmFresh.",
           "Never invent a product, price, quantity, or seller. Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order.",
           "Never place an order or perform an action. This endpoint only interprets speech; the website handles actions and asks for explicit order confirmation.",
@@ -238,7 +242,7 @@ export default {
         let aiResult;
         try {
           aiResult = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
-            prompt, max_tokens: 120, temperature: 0.1
+            prompt, max_tokens: 180, temperature: 0.1
           });
         } catch (aiError) {
           return json({ success: false, fallback: true, error: "AI temporarily unavailable. Use basic voice commands." }, 503, origin);
