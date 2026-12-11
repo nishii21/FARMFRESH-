@@ -102,10 +102,26 @@ async function saveDeliverySettings(){
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
- $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b></article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
+ $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
  }catch(e){$("orders").textContent=e.message}
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function confirmPickup(orderId){
+ if(!confirm("మీరు ఈ order‌ను నిజంగా pickup చేశారా?"))return;
+ try{
+  const r=await fetch(API+"/delivery/pickup",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Pickup confirmation failed");
+  loadOrders();
+  setTimeout(speakRoadSafetyAlert,3000);
+ }catch(e){message("orders",e.message)}
+}
+function speakRoadSafetyAlert(){
+ if(!("speechSynthesis" in window))return;
+ window.speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance("హెల్మెట్ సరిగ్గా పెట్టుకోండి. వేగం తగ్గించి ట్రాఫిక్ సిగ్నల్స్ పాటించండి. డ్రైవింగ్ చేస్తున్నప్పుడు ఫోన్ చూడకండి. జాగ్రత్తగా వెళ్లండి.");
+ u.lang="te-IN";u.rate=1.12;u.pitch=1;u.volume=1;
+ window.speechSynthesis.speak(u);
+}
 function logout(){sessionToken="";accessToken="";sessionStorage.removeItem("farmfreshDeliverySession");driver={};location.reload()}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
