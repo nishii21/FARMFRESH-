@@ -189,10 +189,10 @@ async function registerPartner(){
  try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
-function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");initAreaMap();renderDriverProfile();loadDeliverySettings();loadOrders();loadDeliveryOffers()}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");renderDriverProfile();loadDeliverySettings();loadOrders();loadDeliveryOffers();setTimeout(()=>{initAreaMap();if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
 function initAreaMap(){
  if(areaMap)return;
- if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
+ if(!window.L){message("areaMsg","Map library load అవుతోంది… Internet connection check చేయండి.");setTimeout(()=>{if(!areaMap&&window.L)initAreaMap()},900);return;}
  areaMap=L.map("areaMap",{zoomControl:false,scrollWheelZoom:true,touchZoom:true}).setView([17.385,78.4867],14);
  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
  const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
@@ -254,7 +254,7 @@ function showView(name){
  if(name==="orders")loadOrders();
   if(name==="new-offers")loadDeliveryOffers();
  if(name==="wallet")loadWallet();
- if(name==="home"&&areaMap)setTimeout(()=>areaMap.invalidateSize(true),180);
+ if(name==="home"){setTimeout(()=>{if(!areaMap)initAreaMap();if(areaMap)areaMap.invalidateSize(true)},250)}
  if(name==="profile")renderDriverProfile();
 }
 function renderDriverProfile(){
