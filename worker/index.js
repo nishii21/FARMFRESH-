@@ -330,10 +330,10 @@ export default {
       if (path === "/delivery/session" && request.method === "POST") {
         const mobile = await verifyMsg91(body.accessToken, env);
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
-        if (!driverDoc?.fields?.name?.stringValue) {
-          return json({ success: true, registered: false }, 200, origin);
-        }
         const sessionToken = await createDeliverySession(mobile, env);
+        if (!driverDoc?.fields?.name?.stringValue) {
+          return json({ success: true, registered: false, mobile, sessionToken }, 200, origin);
+        }
         return json({ success: true, registered: true, driver: {
           name: driverDoc.fields.name.stringValue,
           mobile,
@@ -342,7 +342,11 @@ export default {
       }
 
       if (path === "/" || path === "/register") {
-        const mobile = await verifyMsg91(body.accessToken, env);
+        const bearer = request.headers.get("Authorization") || "";
+        const deliveryMatch = bearer.match(/^Bearer\\s+(.+)$/i);
+        const mobile = body.role === "delivery"
+          ? await verifyDeliverySession(deliveryMatch?.[1], env)
+          : await verifyMsg91(body.accessToken, env);
         if (body.role === "farmer") {
           if (!body.name || !body.address || !body.farmName) {
             return json({ success: false, error: "Farmer details are incomplete" }, 400, origin);
