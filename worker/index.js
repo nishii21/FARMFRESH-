@@ -482,7 +482,7 @@ export default {
               ![2,5,10,15,20].includes(radiusKm)) {
             return json({ success: false, error: "Choose a valid map location and range (2, 5, 10, 15 or 20 km)." }, 400, origin);
           }
-          serviceArea = { latitude, longitude, radiusKm };
+          serviceArea = { latitude, longitude, radiusKm, address: String(area.address || "").slice(0, 500) };
         }
         const update = {
           name: current.fields.name.stringValue, mobile,
