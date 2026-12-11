@@ -19,7 +19,7 @@
 .app-subtitle{color:#65756a;font-size:13px;margin-top:5px}
 .map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
 .map-tools button{width:auto;margin:0;padding:9px 12px}
-.map-layer-note{font-size:12px;color:#65756a}.map-search{display:flex;gap:8px;margin:12px 0 8px}.map-search input{min-width:0;flex:1}.map-search button{width:auto;margin:0}.search-results{display:grid;gap:7px}.search-result{width:100%;margin:0;text-align:left;background:#f2f8f2;color:#183126}.header-actions{display:flex;align-items:center;gap:8px}.profile-icon{width:44px;height:44px;min-width:44px;padding:0;margin:0;border-radius:50%;font-size:20px;background:#eaf4ec;color:#176b3a}
+.map-layer-note{font-size:12px;color:#65756a}.map-search{display:flex;gap:8px;margin:12px 0 8px}.map-search input{min-width:0;flex:1}.map-search button{width:auto;margin:0}.search-results{display:grid;gap:7px}.search-result{width:100%;margin:0;text-align:left;background:#f2f8f2;color:#183126}.header-actions{display:flex;align-items:center;gap:8px}.profile-icon{width:auto;min-width:92px;padding:10px 14px;margin:0;border-radius:12px;font-size:15px;background:#fff;color:#176b3a;border:2px solid #d6f0dc;box-shadow:0 3px 10px #0002}.back-home-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;padding:15px 18px;background:#176b3a;color:#fff;border:2px solid #0e542b;border-radius:14px;box-shadow:0 4px 0 #0b4322,0 6px 14px #176b3a35;font-weight:850;letter-spacing:.2px}.back-home-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #0b4322,0 3px 8px #176b3a30}.back-wallet-btn{background:#eaf4ec;color:#176b3a;border:2px solid #9bc9a5;box-shadow:0 3px 0 #c4dfca;font-weight:800}html.session-restoring #dashboard{display:block!important}html.session-restoring #sessionRestoreNotice{display:none!important}
 .availability-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #dce9dd;border-radius:14px;background:#f8fbf8;margin-top:14px}.availability-info{display:flex;align-items:center;gap:10px;min-width:0}.status-dot{width:13px;height:13px;min-width:13px;border-radius:50%;background:#8b9690;box-shadow:0 0 0 4px #8b969022}.status-dot.online{background:#16a34a;box-shadow:0 0 0 4px #16a34a22}.status-text{font-weight:800}.status-sub{font-size:12px;color:#65756a;margin-top:3px}.availability-switch{position:relative;display:inline-block;width:54px;height:30px;flex:0 0 54px;margin:0}.availability-switch input{opacity:0;width:0;height:0}.availability-slider{position:absolute;inset:0;border-radius:99px;background:#b7c2b9;transition:.2s;cursor:pointer}.availability-slider:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px #0003}.availability-switch input:checked+.availability-slider{background:#16a34a}.availability-switch input:checked+.availability-slider:before{transform:translateX(24px)}.availability-switch input:focus-visible+.availability-slider{outline:3px solid #19844755;outline-offset:3px}
 .profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
 .profile-line:last-child{border:0}
@@ -50,7 +50,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
- <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><div class="header-actions"><button class="profile-icon" onclick="showView('profile')" aria-label="My Profile">👤</button><button class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div></div>
+ <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><div class="header-actions"><button class="profile-icon" onclick="showView('profile')" aria-label="My Profile">👤 Profile</button><button class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div></div>
  <div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div><button class="secondary" onclick="showView(&quot;wallet&quot;)">💰 Earnings & Wallet — Balance & History</button>
 </div>
 <div id="view-home" class="view active">
@@ -66,7 +66,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
 </div>
 <div id="view-orders" class="view">
-  <button class="secondary" onclick="showView('home')">← Back to Home</button>
+  <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
  <div class="card"><div class="row"><div><h3 style="margin:0">My Orders</h3><p class="muted">మీకు assign అయిన deliveries.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="orders"><p class="muted">Loading orders…</p></div></div>
 </div>
 <div id="view-wallet" class="view">
@@ -89,15 +89,18 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
  <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
  </div>
- <div id="view-offers" class="view"><button class="secondary" onclick="showView('home')">← Back to Home</button><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="secondary" onclick="showView('wallet')">Back to Wallet</button></div></div>
+ <div id="view-offers" class="view"><button class="secondary" onclick="showView('home')">← Back to Home</button><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="back-home-btn back-wallet-btn" onclick="showView('wallet')">← &nbsp; BACK TO WALLET</button></div></div>
  <div id="view-profile" class="view">
+ <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
  <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
-<div id="view-safety" class="view"><div class="card"><h3>Road Safety</h3><p class="muted">ప్రతి deliveryలో మీ భద్రత ముఖ్యం.</p><div class="notice">🪖 Helmet తప్పనిసరిగా ధరించండి.</div><div class="notice">🚦 Speed limit, traffic signals, one-way rules పాటించండి.</div><div class="notice">📵 Driving చేస్తున్నప్పుడు phone చూడకండి. అవసరమైతే సురక్షితంగా ఆపండి.</div><div class="notice">🌧 వర్షం లేదా రాత్రి సమయంలో extra జాగ్రత్తగా నడపండి.</div></div></div>
+<div id="view-safety" class="view"><button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button><div class="card"><h3>Road Safety</h3><p class="muted">ప్రతి deliveryలో మీ భద్రత ముఖ్యం.</p><div class="notice">🪖 Helmet తప్పనిసరిగా ధరించండి.</div><div class="notice">🚦 Speed limit, traffic signals, one-way rules పాటించండి.</div><div class="notice">📵 Driving చేస్తున్నప్పుడు phone చూడకండి. అవసరమైతే సురక్షితంగా ఆపండి.</div><div class="notice">🌧 వర్షం లేదా రాత్రి సమయంలో extra జాగ్రత్తగా నడపండి.</div></div></div>
 <div id="view-contact" class="view">
+ <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
  <div class="card"><h3>Contact FarmFresh</h3><p class="muted">FarmFresh Admin నుంచి అధికారిక contact వివరాలు అందిన తర్వాత ఇక్కడ చూపిస్తాం.</p><div class="contact-tile"><b>Delivery Partner Help</b><p class="muted">Order assignment, pickup లేదా delivery సమస్య ఉంటే Support‌లో వివరాలు రాసి copy చేసి Admin‌కు పంపండి.</p></div></div>
 </div>
 <div id="view-support" class="view">
+ <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
  <div class="card"><h3>Help & Support</h3><p class="muted">మీ సమస్యను ఇక్కడ రాయండి. ఈ వెర్షన్‌లో ఇది మీ phone‌లో message‌గా సిద్ధమవుతుంది; server‌కు ఆటోమేటిక్‌గా పంపబడదు.</p><label for="supportTopic">Issue type</label><select id="supportTopic"><option>Order assignment problem</option><option>Pickup or delivery problem</option><option>Map or location problem</option><option>Account or profile problem</option><option>Other</option></select><label for="supportMessage">Describe your issue</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button onclick="copySupportMessage()">Copy support message</button><div id="supportMsg" class="notice">Message రాసి Copy నొక్కండి.</div></div>
 </div>
 </section>
@@ -373,6 +376,7 @@ async function restoreDeliverySession(){
   sessionStorage.removeItem("farmfreshDeliverySession");
   sessionToken="";
   document.documentElement.classList.remove("session-restoring");
+  $("dashboard").classList.add("hidden");
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
