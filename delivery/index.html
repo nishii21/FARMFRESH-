@@ -92,7 +92,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  </div>
  <div id="view-offers" class="view"><button class="secondary" onclick="showView('home')">← Back to Home</button><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="back-home-btn back-wallet-btn" onclick="showView('wallet')">← &nbsp; BACK TO WALLET</button></div></div>
  <div id="view-profile" class="view">
- <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
+ <button type="button" class="back-home-btn" onclick="backToHome()">← &nbsp; BACK TO HOME</button>
  <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
 <div id="view-safety" class="view"><button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button><div class="card"><h3>Road Safety</h3><p class="muted">ప్రతి deliveryలో మీ భద్రత ముఖ్యం.</p><div class="notice">🪖 Helmet తప్పనిసరిగా ధరించండి.</div><div class="notice">🚦 Speed limit, traffic signals, one-way rules పాటించండి.</div><div class="notice">📵 Driving చేస్తున్నప్పుడు phone చూడకండి. అవసరమైతే సురక్షితంగా ఆపండి.</div><div class="notice">🌧 వర్షం లేదా రాత్రి సమయంలో extra జాగ్రత్తగా నడపండి.</div></div></div>
@@ -198,6 +198,14 @@ function toggleMapLayers(){
 }
 function toggleMenu(open){$("appDrawer").classList.toggle("hidden",!open)}
 function navigateView(name){toggleMenu(false);showView(name)}
+function backToHome(){
+ toggleMenu(false);
+ document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
+ const home=$("view-home");if(home)home.classList.add("active");
+ document.querySelectorAll(".menu-link[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view==="home"));
+ window.scrollTo({top:0,behavior:"instant"});
+ if(areaMap)setTimeout(()=>areaMap.invalidateSize(true),180);
+}
 function showView(name){
  document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
  const target=$("view-"+name);if(target)target.classList.add("active");
@@ -325,7 +333,6 @@ async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
  activeDeliveryOrderIds=list.filter(o=>o.pickupConfirmedAt&&String(o.status||"").toLowerCase()!=="delivered").map(o=>o.id);if(activeDeliveryOrderIds.length)startDeliveryLocationSharing();else if(deliveryLocationWatch!==null){navigator.geolocation.clearWatch(deliveryLocationWatch);deliveryLocationWatch=null;}
- $("homeOrderSummary").textContent=list.length?list.length+" assigned order(s) waiting for you.":"No orders assigned yet.";
  $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(String(o.status||"").toLowerCase()==="delivered"?'<div class="notice">✓ Delivered successfully</div>':o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div><button class="primary" onclick="completeDelivery(\''+esc(o.id)+'\')">Mark as Delivered</button>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
  }catch(e){$("orders").textContent=e.message}
 }
