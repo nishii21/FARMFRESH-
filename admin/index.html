@@ -42,6 +42,7 @@ async function login(){
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   await refresh();
+  await loadWithdrawals();
  }catch(e){adminKey="";$("message").textContent=e.message;}
  finally{btn.disabled=false;btn.textContent="Login";}
 }
@@ -56,7 +57,7 @@ async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='mu
 function renderOrders(orders){if(!orders.length){$("orders").innerHTML="<p class='muted'>No customer orders found.</p>";return;}
 const onlineDrivers=drivers.filter(d=>d.isOnline===true);$("orders").innerHTML=orders.map(o=>{const selected=onlineDrivers.some(d=>d.mobile===o.deliveryMobile)?o.deliveryMobile:"";const opts=onlineDrivers.map(d=>"<option value='"+esc(d.mobile)+"' "+(d.mobile===selected?"selected":"")+">"+esc(d.name)+" — "+esc(d.mobile)+" ("+esc(d.vehicleType||"")+") · Online</option>").join("");const assignmentControl=onlineDrivers.length?"<select id='driver-"+esc(o.id)+"'><option value=''>Select Online delivery partner</option>"+opts+"</select><button onclick=\"assignOrder('"+esc(o.id)+"')\">Assign Delivery Boy</button>":"<p class='error'>No Online delivery partners available. Ask a partner to switch Online.</p>";return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p><p class='items'><b>Items:</b> "+(o.items||[]).map(i=>esc(i.name)+" × "+esc(i.quantity)).join(", ")+"</p><p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Status:</b> <span class='status'>"+esc(o.status||"placed")+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":"Not assigned")+"</p>"+assignmentControl+"</article>";}).join("");}
 async function loadWithdrawals(){
- try{const d=await api(" /admin/withdrawals".trim());const list=d.withdrawals||[];
+ try{const d=await api("/admin/withdrawals");const list=d.withdrawals||[];
  $("withdrawals").innerHTML=list.length?list.map(x=>{const bank=x.bankDetails||{};const details="<p><b>Partner:</b> "+esc(x.mobile)+"</p><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>Bank:</b> "+esc(bank.bankName||"")+" · "+esc(bank.accountName||"")+"</p><p><b>Account:</b> "+esc(bank.accountNumber||"")+" · IFSC "+esc(bank.ifsc||"")+"</p><p><b>Status:</b> "+esc(x.status||"pending")+"</p>";const buttons=x.status==="pending"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','approved')\">Approve</button><button class='secondary' onclick=\"setWithdrawalStatus('"+esc(x.id)+"','rejected')\">Reject</button>":x.status==="approved"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','paid')\">Mark Paid (after bank transfer)</button>":"";return "<article class='order'>"+details+buttons+"</article>";}).join(""):"<p class='muted'>No withdrawal requests.</p>";
  }catch(e){$("withdrawals").textContent=e.message;}
 }
