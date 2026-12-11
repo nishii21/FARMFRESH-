@@ -525,10 +525,86 @@ export default {
         const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
         if (!order || order.deliveryMobile !== deliveryMobile) return json({ success: false, error: "This order is not assigned to your account." }, 403, origin);
         if (!order.pickupConfirmedAt) return json({ success: false, error: "Confirm pickup before completing delivery." }, 409, origin);
+        if (String(order.status || "").toLowerCase() === "delivered") {
+          return json({ success: true, orderId, status: "delivered", deliveredAt: order.deliveredAt || null, alreadyCompleted: true }, 200, origin);
+        }
         const { id: ignoredOrderId, ...existingOrderFields } = order;
         const deliveredAt = new Date().toISOString();
         await saveDocument(env, "orders", orderId, { ...existingOrderFields, status: "delivered", deliveredAt, updatedAt: deliveredAt });
-        return json({ success: true, orderId, status: "delivered", deliveredAt }, 200, origin);
+        const baseFee = 25;
+        const baseTxnId = deliveryMobile + "_" + orderId + "_base";
+        const existingBase = await firestoreRequest(env, "deliveryWalletTransactions/" + encodeURIComponent(baseTxnId)).catch(() => null);
+        if (!existingBase?.fields?.amount) {
+          await saveDocument(env, "deliveryWalletTransactions", baseTxnId, {
+            id: baseTxnId, mobile: deliveryMobile, orderId, type: "earning",
+            title: "Delivery completed · " + orderId, amount: baseFee, createdAt: deliveredAt
+          });
+        }
+        const deliveredOrders = (await readCollection(env, "orders")).filter(x =>
+          x.deliveryMobile === deliveryMobile && String(x.status || "").toLowerCase() === "delivered"
+        );
+        const completedCount = deliveredOrders.length;
+        const milestone = completedCount % 10 === 0 ? { amount: 120, title: "10-order milestone bonus" }
+          : completedCount % 5 === 0 ? { amount: 50, title: "5-order milestone bonus" } : null;
+        if (milestone) {
+          const bonusId = deliveryMobile + "_milestone_" + completedCount;
+          const existingBonus = await firestoreRequest(env, "deliveryWalletTransactions/" + encodeURIComponent(bonusId)).catch(() => null);
+          if (!existingBonus?.fields?.amount) await saveDocument(env, "deliveryWalletTransactions", bonusId, {
+            id: bonusId, mobile: deliveryMobile, orderId, type: "bonus",
+            title: milestone.title, amount: milestone.amount, createdAt: deliveredAt
+          });
+        }
+        return json({ success: true, orderId, status: "delivered", deliveredAt, earning: baseFee, milestoneBonus: milestone?.amount || 0 }, 200, origin);
+      }
+
+      if (path === "/delivery/wallet" && request.method === "GET") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const transactions = (await readCollection(env, "deliveryWalletTransactions"))
+          .filter(x => x.mobile === mobile).sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        const withdrawals = (await readCollection(env, "deliveryWithdrawals"))
+          .filter(x => x.mobile === mobile).sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        const earned = transactions.reduce((sum,x) => sum + (Number(x.amount)||0), 0);
+        const reserved = withdrawals.filter(x => ["pending","approved","paid"].includes(x.status)).reduce((sum,x) => sum + (Number(x.amount)||0), 0);
+        const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        const bank = driverDoc?.fields?.bankDetails ? fromFirestore(driverDoc.fields.bankDetails) : null;
+        return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions, withdrawals, bank, baseFee:25,
+          offers:[{title:"Complete 5 deliveries",reward:50,description:"5 completed orders bonus"},{title:"Complete 10 deliveries",reward:120,description:"10 completed orders bonus"}] },200,origin);
+      }
+
+      if (path === "/delivery/bank" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const accountName = String(body.accountName||"").trim().slice(0,80);
+        const accountNumber = String(body.accountNumber||"").replace(/\\s/g,"");
+        const ifsc = String(body.ifsc||"").trim().toUpperCase();
+        const bankName = String(body.bankName||"").trim().slice(0,80);
+        if (!accountName || !/^\\d{8,20}$/.test(accountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+          return json({success:false,error:"Enter account holder name, valid account number and IFSC."},400,origin);
+        }
+        const current = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
+        const driver = Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+        driver.bankDetails = {accountName,accountNumber,ifsc,bankName};
+        await saveDocument(env,"deliveryDrivers",mobile,driver);
+        return json({success:true,message:"Bank details saved securely."},200,origin);
+      }
+
+      if (path === "/delivery/withdraw" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const amount = Math.floor(Number(body.amount));
+        if (!Number.isFinite(amount) || amount < 100) return json({success:false,error:"Minimum withdrawal is ₹100."},400,origin);
+        const driverDoc = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+        if (!driverDoc?.fields?.bankDetails) return json({success:false,error:"Add your bank account details first."},409,origin);
+        const tx = (await readCollection(env,"deliveryWalletTransactions")).filter(x=>x.mobile===mobile);
+        const requests = (await readCollection(env,"deliveryWithdrawals")).filter(x=>x.mobile===mobile);
+        const earned = tx.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        const reserved = requests.filter(x=>["pending","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        if (amount > earned-reserved) return json({success:false,error:"Insufficient available wallet balance."},409,origin);
+        const id = crypto.randomUUID(), createdAt = new Date().toISOString();
+        await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,status:"pending",createdAt,
+          bankDetails:fromFirestore(driverDoc.fields.bankDetails)});
+        return json({success:true,id,status:"pending",message:"Withdrawal request submitted. Admin will process the bank transfer."},200,origin);
       }
 
       if (path === "/delivery/location" && request.method === "POST") {
@@ -589,6 +665,21 @@ export default {
         if (path === "/admin/orders" && request.method === "GET") {
           const orders = await readCollection(env, "orders");
           return json({ success: true, orders: orders.sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||""))) }, 200, origin);
+        }
+        if (path === "/admin/withdrawals" && request.method === "GET") {
+          const withdrawals = await readCollection(env,"deliveryWithdrawals");
+          return json({success:true,withdrawals:withdrawals.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
+        }
+        if (path === "/admin/withdrawal-status" && request.method === "POST") {
+          const id = String(body.id||"").trim(), status = String(body.status||"");
+          if (!id || !["approved","paid","rejected"].includes(status)) return json({success:false,error:"Valid withdrawal and status required."},400,origin);
+          const item = (await readCollection(env,"deliveryWithdrawals")).find(x=>x.id===id);
+          if (!item) return json({success:false,error:"Withdrawal request not found."},404,origin);
+          if (item.status==="paid" || item.status==="rejected") return json({success:false,error:"This request is already closed."},409,origin);
+          if (status==="paid" && item.status!=="approved") return json({success:false,error:"Approve the request before marking it paid."},409,origin);
+          const {id:ignored,...fields}=item;
+          await saveDocument(env,"deliveryWithdrawals",id,{...fields,status,updatedAt:new Date().toISOString()});
+          return json({success:true,id,status},200,origin);
         }
         if (path === "/admin/delivery-drivers" && request.method === "GET") {
           const drivers = await readCollection(env, "deliveryDrivers");
