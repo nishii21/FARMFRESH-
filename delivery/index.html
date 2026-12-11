@@ -60,6 +60,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
  <div class="availability-card"><div class="availability-info"><span id="availabilityDot" class="status-dot"></span><div><div id="availabilityTitle" class="status-text">Offline</div><div id="availabilitySubtitle" class="status-sub">Orders రాకుండా ఉన్నాయి</div></div></div><label class="availability-switch" aria-label="Toggle delivery availability"><input id="onlineToggle" type="checkbox" role="switch" aria-label="Go online or offline" onchange="saveAvailabilityOnly()"><span class="availability-slider"></span></label></div>
  </div>
+ <div class="card" id="offerCard"><h3>New Delivery Offers</h3><p class="muted">Order offer వస్తే 30 seconds‌లో Accept లేదా Reject చేయండి.</p><div id="deliveryOffers" class="muted">No new offers.</div></div>
  <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
 </div>
 <div id="view-orders" class="view">
@@ -140,7 +141,7 @@ async function registerPartner(){
  try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
-function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");initAreaMap();renderDriverProfile();loadDeliverySettings();loadOrders()}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");initAreaMap();renderDriverProfile();loadDeliverySettings();loadOrders();loadDeliveryOffers()}
 function initAreaMap(){
  if(areaMap)return;
  if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
@@ -287,6 +288,29 @@ async function requestWithdrawal(){
  try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount})});message("withdrawMsg",d.message);$("withdrawAmount").value="";await loadWallet();}
  catch(e){message("withdrawMsg",e.message);}
 }
+
+async function loadDeliveryOffers(){
+ if(!sessionToken)return;
+ try{
+  const r=await fetch(API+"/delivery/offers",{headers:{Authorization:"Bearer "+sessionToken}});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Offers unavailable");
+  const offers=d.offers||[];
+  $("deliveryOffers").innerHTML=offers.length?offers.map(o=>{
+   const left=Math.max(0,Math.ceil((Date.parse(o.deliveryOfferExpiresAt||"")-Date.now())/1000));
+   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b><div class="row"><button onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'accept\\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'reject\\')">Reject</button></div></article>';
+  }).join(""):"No new offers. Online‌లో ఉండండి; కొత్త order వస్తే ఇక్కడ కనిపిస్తుంది.";
+ }catch(e){$("deliveryOffers").textContent=e.message;}
+}
+async function respondDeliveryOffer(orderId,decision){
+ if(decision==="accept"&&!confirm("ఈ order delivery చేయడానికి అంగీకరిస్తున్నారా?"))return;
+ if(decision==="reject"&&!confirm("ఈ order‌ను reject చేయాలనుకుంటున్నారా? తర్వాతి online partner‌కు వెళ్తుంది."))return;
+ try{
+  const r=await fetch(API+"/delivery/offer-response",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,decision})});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Offer response failed");
+  message("areaMsg",decision==="accept"?"Order accepted successfully.":"Order rejected. Next available partner will receive it.");
+  await loadDeliveryOffers();await loadOrders();
+ }catch(e){message("areaMsg",e.message);await loadDeliveryOffers();}
+}
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
@@ -346,7 +370,7 @@ async function restoreDeliverySession(){
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden"))loadOrders()},15000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){loadOrders();loadDeliveryOffers()}},10000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
