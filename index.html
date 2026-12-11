@@ -322,7 +322,6 @@ try{const app=initializeApp(firebaseConfig);window.farmFreshDB=getFirestore(app)
 
 <script>
 const WORKER_URL="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-const MSG91_CONFIG={widgetId:"366c6665326d303435363634",tokenAuth:"597019TScnh1Fz6b19234eP1",exposeMethods:true,success:data=>console.log("MSG91 success",data),failure:error=>console.error("MSG91 failure",error)};
 let otpRequestId="",otpVerified=false,farmerOtpRequestId="",farmerOtpVerified=false;
 let cart=[],products=[
  {id:"demo1",name:"Fresh Tomatoes",price:40,qty:"1 kg",emoji:"🍅",category:"Vegetables",village:"Local"},
@@ -358,10 +357,9 @@ function showPage(page){const pages=["home","shop","search","seller","orders","c
 function msg(text){$("loginMessage").textContent=text}
 function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
 function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";window.scrollTo({top:0,behavior:"instant"});}
-let msg91InitAttempts=0;function msg91Loaded(){try{if(typeof window.initSendOTP!=="function"){if(msg91InitAttempts++<40){window.setTimeout(msg91Loaded,250);return}msg("OTP service could not initialize. Please refresh and try again.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service could not initialize. Please refresh and try again.",true);return}if(window.__farmFreshOtpWatchdog)clearTimeout(window.__farmFreshOtpWatchdog);window.initSendOTP(MSG91_CONFIG);msg("Enter your mobile number to continue.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service ready. Enter your mobile number.")}catch(e){console.error("MSG91 initialization:",e);msg("OTP service initialization failed. Please refresh.");if(typeof farmerFormNotice==="function")farmerFormNotice("farmerRegistrationMessage","OTP service initialization failed. Please refresh.",true)}}
 async function sendFarmFreshOTP() {
   const mobile = $("mobileNumber").value.trim();
-  if (!/^[6-9]\\d{9}$/.test(mobile)) return msg("Enter a valid 10 digit mobile number.");
+  if (!/^[6-9]\d{9}$/.test(mobile)) return msg("Enter a valid 10 digit mobile number.");
   msg("Sending OTP...");
   try {
     const response = await fetch(WORKER_URL + "/otp/send", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({mobile}) });
@@ -405,7 +403,7 @@ renderDashboard();$("loginScreen").style.display="none";document.body.classList.
 function farmerFormNotice(id,text,isError=false){const el=$(id);if(!el)return;el.textContent=text;el.style.color=isError?"#b42318":"";}
 async function sendFarmerOTP() {
   const mobile = $("farmerMobile").value.trim();
-  if (!/^[6-9]\\d{9}$/.test(mobile)) return farmerFormNotice("farmerRegistrationMessage","Enter valid 10 digit farmer mobile number.",true);
+  if (!/^[6-9]\d{9}$/.test(mobile)) return farmerFormNotice("farmerRegistrationMessage","Enter valid 10 digit farmer mobile number.",true);
   farmerFormNotice("farmerRegistrationMessage","Sending OTP...");
   try {
     const response = await fetch(WORKER_URL + "/otp/send", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile})});
