@@ -426,14 +426,14 @@ export default {
       }
 
       if (path === "/delivery/orders" && request.method === "GET") {
-        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orders = await readCollection(env, "orders");
         return json({ success: true, orders: orders.filter(order => order.deliveryMobile === deliveryMobile) }, 200, origin);
       }
 
       if (path === "/delivery/location" && request.method === "POST") {
-        const deliveryToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orderId = String(body.orderId || "");
         const latitude = Number(body.latitude), longitude = Number(body.longitude);
@@ -482,7 +482,7 @@ export default {
       }
 
       // Admin-only order and delivery-partner management. Configure FARMFRESH_ADMIN_KEY as a Worker secret.
-      const adminToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      const adminToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (path.startsWith("/admin/")) {
         if (!env.FARMFRESH_ADMIN_KEY || !adminToken || adminToken !== env.FARMFRESH_ADMIN_KEY) {
           return json({ success: false, error: "Admin authentication required." }, 401, origin);
