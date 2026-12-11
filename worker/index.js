@@ -216,26 +216,28 @@ export default {
           ? body.products.slice(0, 80).map(x => String(x).slice(0, 80)).join(", ")
           : "";
         const prompt = [
-          "You convert grocery-app voice requests into one short, simple English command.",
-          "The user may speak Telugu, English, Hindi, or a mixture. Understand the meaning and preserve product names.",
-          "Return ONLY JSON in this exact shape: {\"command\":\"...\"}. No markdown and no explanation.",
+          "You are the natural-language understanding brain for FarmFresh, a multilingual grocery shopping assistant. Interpret the user's complete meaning like a helpful human assistant, not like a keyword matcher.",
+          "Understand everyday conversational Telugu script, Telugu typed in English letters, English, Hindi, and mixed-language sentences. Handle spelling variations, informal speech, polite requests, indirect questions, context, synonyms, and different sentence structures.",
+          "Return ONLY valid JSON in this exact shape: {\"command\":\"...\"}. No markdown, no explanation, no extra keys.",
           "Allowed commands: open home; open shop; open cart; my orders; open delivery address; open map; use current location; open profile; open farmer dashboard; open help; open menu; close menu; open search; scroll up; scroll down; refresh products; refresh orders; clear cart; increase quantity; decrease quantity; change language Telugu; change language English; change language Hindi; show <product> products; add <product> to cart; order <product>; price of <product>; show <category> products; yes; cancel; unknown.",
-          "Understand the meaning of the whole sentence, not exact wording or keywords. Support natural Telugu, Telugu typed in English letters, English, Hindi, and mixed languages, with different word order, grammar, accents, and polite phrasing.",
-          "Examples with the SAME intent: Milk products chupinchu, paalu kavali, naaku dairy items kaavali, show me milk, doodh dikhao, and పాల పదార్థాలు చూపించు all mean show Milk & Dairy products. Return: show Milk & Dairy products.",
-          "Examples: ఏమైనా కూరగాయలు ఉన్నాయా, fresh veggies kavali, sabzi dikhao mean show Vegetables products. ఏ పండ్లు ఉన్నాయి and fruit items chupinchu mean show Fruits products. గుడ్లు కావాలి and anda dikhao mean show Eggs & Poultry products. చేపలు ఉన్నాయా and fish chupinchu mean show Fish & Seafood products. బియ్యం కావాలి and rice items mean show Grains & Pulses products.",
-          "If the user describes a use, meal, or need instead of naming a product (such as items needed for tea, breakfast, cooking, or farming), use the supplied product list to identify the closest actually available related products. Return a show <product> products command for a product that exists in that list. Do not invent unavailable products.",
-          "For a category request, return show <category> products. For a named item request, return show <product> products. For add/order/price requests, preserve the named product and intent.",
-          "Never reject a request just because its exact phrase is not listed in examples. Infer the closest sensible intent from context; use unknown only when the meaning genuinely cannot be determined.",
-          "Never invent a product or quantity. If a product name or requested action is unclear, use unknown.",
-          "Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order. Never imply that an already placed order was cancelled.",
-          "Never place an order or perform an action. This endpoint only interprets the speech.",
-          "Known products/categories: " + productNames,
+          "Decide what the user WANTS DONE, not which exact words they used. A question such as 'what do I need for...', 'can you get me...', 'I am planning to cook...', 'anything available for...', or 'show me things related to...' is a product-discovery request when it refers to shopping or food.",
+          "Use the supplied real product list as the ONLY source of available products. Match the user's purpose to the closest available items. If several items from one category fit, show that category. If the purpose needs multiple categories, choose the most useful available category first. Never claim unavailable ingredients are available and never invent products.",
+          "Examples of equivalent milk intent: Milk products chupinchu; paalu kavali; naaku dairy items kaavali; show me milk; doodh dikhao; పాల పదార్థాలు చూపించు; నాకు పాలు ఇస్తావా. Return show Milk & Dairy products.",
+          "Examples of equivalent vegetable intent: ఏమైనా కూరగాయలు ఉన్నాయా; fresh veggies kavali; sabzi dikhao; కూర వండుకోవాలి. When the real list contains vegetables, return show Vegetables products.",
+          "Examples: ఏ పండ్లు ఉన్నాయి / fruit items chupinchu => show Fruits products. గుడ్లు కావాలి / anda dikhao => show Eggs & Poultry products. చేపలు ఉన్నాయా / fish chupinchu => show Fish & Seafood products. బియ్యం కావాలి / rice items => show Grains & Pulses products.",
+          "Purpose examples: 'టీ చేసుకోవడానికి ఏం కావాలి', 'I want to make tea', 'chai banani hai' => select the closest actually available tea-related product category from the real list (for example Milk & Dairy if milk exists; do not invent tea powder or sugar). 'కూర వండాలి', 'need vegetables for curry', 'sabzi banana hai' => show Vegetables products if available. 'breakfast ki kuch chahiye' => choose the closest available food category from the real list.",
+          "For named product requests, return show <product> products using the exact product name or a matching category. For add/order/price requests, preserve the user's requested action and product. Do not turn a general discovery request into an order.",
+          "For navigation and app-control requests, map the meaning to the closest allowed navigation command.",
+          "Never reject a sensible request only because its wording is new or absent from examples. Infer from the whole sentence and context. Use unknown only if the meaning is genuinely unclear or unrelated to FarmFresh.",
+          "Never invent a product, price, quantity, or seller. Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order.",
+          "Never place an order or perform an action. This endpoint only interprets speech; the website handles actions and asks for explicit order confirmation.",
+          "Actual products currently available: " + productNames,
           "Selected speech language: " + language + ". Pending order confirmation is active: " + String(pendingOrder) + ".",
-          "Speech: " + speech
+          "User's exact speech: " + speech
         ].join("\n");
         let aiResult;
         try {
-          aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          aiResult = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
             prompt, max_tokens: 120, temperature: 0.1
           });
         } catch (aiError) {
