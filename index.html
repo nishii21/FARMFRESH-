@@ -619,7 +619,9 @@ async function placeOrder(){
   showCart();
   renderProducts();
   showOrderMessage("Order placed successfully!");
+  showPage("orders");
   await loadOrders();
+  notify("🎉 Order placed successfully! Your order details are now in My Orders.");
  }catch(e){
   console.error("Place order failed:",e);
   showOrderMessage("Order save failed: "+e.message,true);
