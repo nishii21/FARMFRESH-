@@ -203,6 +203,47 @@ export default {
 
       const body = request.method === "POST" ? await request.json() : {};
 
+      // Multilingual voice-command normalization. AI only interprets speech; it never places orders.
+      if (path === "/assistant/interpret" && request.method === "POST") {
+        const speech = String(body.text || "").trim().slice(0, 500);
+        if (!speech) return json({ success: false, error: "Voice text is empty." }, 400, origin);
+        if (!env.AI || typeof env.AI.run !== "function") {
+          return json({ success: false, fallback: true, error: "AI binding is unavailable." }, 503, origin);
+        }
+        const language = String(body.language || "auto").slice(0, 20);
+        const pendingOrder = body.pendingOrder === true;
+        const productNames = Array.isArray(body.products)
+          ? body.products.slice(0, 80).map(x => String(x).slice(0, 80)).join(", ")
+          : "";
+        const prompt = [
+          "You convert grocery-app voice requests into one short, simple English command.",
+          "The user may speak Telugu, English, Hindi, or a mixture. Understand the meaning and preserve product names.",
+          "Return ONLY JSON in this exact shape: {\\"command\\":\\"...\\"}. No markdown and no explanation.",
+          "Allowed commands: open home; open shop; open cart; my orders; open delivery address; open profile; show <product> products; add <product> to cart; order <product>; price of <product>; show <category> products; yes; cancel; unknown.",
+          "Never invent a product or quantity. If a product name is unclear, use unknown.",
+          "Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order. Never imply that an already placed order was cancelled.",
+          "Never place an order or perform an action. This endpoint only interprets the speech.",
+          "Known products/categories: " + productNames,
+          "Selected speech language: " + language + ". Pending order confirmation is active: " + String(pendingOrder) + ".",
+          "Speech: " + speech
+        ].join("\\n");
+        const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+          prompt, max_tokens: 120, temperature: 0.1
+        });
+        const raw = String(aiResult?.response || aiResult?.output_text || aiResult || "").trim();
+        const jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);
+        let command = "";
+        if (jsonMatch) {
+          try { command = String(JSON.parse(jsonMatch[0]).command || "").trim(); } catch {}
+        }
+        if (!command) command = raw.replace(/^["'`]|["'`]$/g, "").trim();
+        if (!command || command.length > 250) {
+          return json({ success: false, fallback: true, error: "AI could not interpret this request." }, 422, origin);
+        }
+        return json({ success: true, command }, 200, origin);
+      }
+
+
       // MSG91 OTP Widget proxy: keep the account authkey on the Worker, never in the browser.
       if (path === "/otp/send" && request.method === "POST") {
         const mobile = String(body.mobile || "").replace(/\D/g, "");
