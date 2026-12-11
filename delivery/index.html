@@ -56,13 +56,13 @@ async function verifyOtp(){
  try{
  const r=await fetch(API+"/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile,otp,reqId:requestId})});const d=await r.json();if(!r.ok||!d.success||!d.accessToken)throw Error(d.error||"OTP verification failed");accessToken=d.accessToken;
  const check=await fetch(API+"/delivery/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken})});const c=await check.json();if(!check.ok||!c.success)throw Error(c.error||"Could not check partner account");
- sessionToken=c.sessionToken||"";if(c.registered){driver=c.driver||{};openDashboard()}else{$("login").classList.add("hidden");$("register").classList.remove("hidden");message("registerMsg","OTP verified. Complete your profile once.");}
+ sessionToken=c.sessionToken||"";if(!sessionToken)throw Error("Secure session token was not returned. Please refresh the app and login with OTP again.");sessionStorage.setItem("farmfreshDeliverySession",sessionToken);if(c.registered){driver=c.driver||{};openDashboard()}else{$("login").classList.add("hidden");$("register").classList.remove("hidden");message("registerMsg","OTP verified. Complete your profile once.");}
  }catch(e){message("loginMsg",e.message)}
 }
 async function registerPartner(){
  const name=$("driverName").value.trim();if(!name)return message("registerMsg","Enter your full name.");
  message("registerMsg","Creating your account…");
- try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;driver={name,mobile:$("mobile").value.trim()};openDashboard()}
+ try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;sessionStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
 function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");initAreaMap();loadDeliverySettings();loadOrders()}
@@ -106,7 +106,7 @@ async function loadOrders(){
  }catch(e){$("orders").textContent=e.message}
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function logout(){sessionToken="";accessToken="";driver={};location.reload()}
+function logout(){sessionToken="";accessToken="";sessionStorage.removeItem("farmfreshDeliverySession");driver={};location.reload()}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
