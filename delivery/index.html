@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b3a"><title>FarmFresh Delivery Partner</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#183126;background:#f3f8f2}*{box-sizing:border-box}body{margin:0;min-height:100vh}.top{background:#176b3a;color:#fff;padding:22px 18px 28px;border-radius:0 0 24px 24px}.top small{opacity:.85}.top h1{margin:8px 0 4px;font-size:25px}.wrap{width:min(680px,100%);margin:0 auto;padding:18px}.card{background:white;border:1px solid #e3ece3;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 5px 20px #173b1b0a}.hidden{display:none!important}label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}input,select{width:100%;padding:14px;border:1px solid #ccd9ce;border-radius:11px;font:inherit;background:#fff}button{border:0;border-radius:12px;padding:14px 16px;background:#198447;color:#fff;font:inherit;font-weight:700;width:100%;margin-top:12px}button.secondary{background:#eaf4ec;color:#176b3a}button:disabled{opacity:.55}.muted{color:#65756a;font-size:14px}.notice{padding:11px;border-radius:10px;background:#f0f7ef;margin-top:12px;font-size:14px}.order{border:1px solid #e1ebe1;padding:14px;border-radius:13px;margin:12px 0}.pill{display:inline-block;padding:5px 9px;background:#e9f5eb;color:#176b3a;border-radius:99px;font-size:12px;font-weight:700}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.foot{text-align:center;color:#758277;font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header class="top"><small>FARMFRESH • DELIVERY PARTNER APP</small><h1>Delivery Partner</h1><div>Deliver fresh. Deliver on time.</div></header>
+<main class="wrap">
+<section id="login" class="card">
+<h2>Partner Login</h2><p class="muted">మీ మొబైల్ నంబర్‌తో OTP ద్వారా Login అవ్వండి.</p>
+<label for="mobile">Mobile number</label><input id="mobile" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">
+<button id="sendBtn" onclick="sendOtp()">Send OTP</button>
+<div id="otpArea" class="hidden"><label for="otp">OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="Enter OTP"><button onclick="verifyOtp()">Verify OTP</button></div>
+<div id="loginMsg" class="notice" role="status">Enter your mobile number to continue.</div>
+</section>
+<section id="register" class="card hidden">
+<h2>Complete your partner profile</h2><p class="muted">First-time delivery partners మాత్రమే ఈ వివరాలు ఇవ్వాలి.</p>
+<label for="driverName">Full name</label><input id="driverName" placeholder="Your name">
+<label for="vehicleType">Vehicle type</label><select id="vehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Other</option></select>
+<label for="vehicleNumber">Vehicle number (optional)</label><input id="vehicleNumber" placeholder="TS 00 AB 1234">
+<button onclick="registerPartner()">Create Delivery Account</button><div id="registerMsg" class="notice"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="card"><div class="row"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div></div><button class="secondary" style="max-width:110px;margin:0" onclick="loadOrders()">Refresh</button></div><div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div></div>
+<div class="card"><h3>Assigned Orders</h3><div id="orders"><p class="muted">Loading orders…</p></div></div>
+<button class="secondary" onclick="logout()">Logout</button>
+</section>
+<div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
+</main>
+<script>
+const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
+let requestId="",accessToken="",sessionToken="",driver={};
+const $=id=>document.getElementById(id);
+function message(id,text){$(id).textContent=text}
+async function sendOtp(){
+ const mobile=$("mobile").value.trim();
+ if(!/^[6-9][0-9]{9}$/.test(mobile))return message("loginMsg","Enter a valid 10-digit Indian mobile number.");
+ message("loginMsg","Sending OTP…");
+ try{const r=await fetch(API+"/otp/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile})});const d=await r.json();if(!r.ok||!d.success||!d.message)throw Error(d.error||"OTP could not be sent");requestId=d.message;$("otpArea").classList.remove("hidden");message("loginMsg","OTP sent. Please check your phone.");}
+ catch(e){message("loginMsg",e.message)}
+}
+async function verifyOtp(){
+ const mobile=$("mobile").value.trim(),otp=$("otp").value.trim();
+ if(!requestId||!otp)return message("loginMsg","Send OTP and enter the code.");
+ message("loginMsg","Verifying OTP…");
+ try{
+ const r=await fetch(API+"/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile,otp,reqId:requestId})});const d=await r.json();if(!r.ok||!d.success||!d.accessToken)throw Error(d.error||"OTP verification failed");accessToken=d.accessToken;
+ const check=await fetch(API+"/delivery/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken})});const c=await check.json();if(!check.ok||!c.success)throw Error(c.error||"Could not check partner account");
+ if(c.registered){sessionToken=c.sessionToken;driver=c.driver||{};openDashboard()}else{$("login").classList.add("hidden");$("register").classList.remove("hidden");message("registerMsg","OTP verified. Complete your profile once.");}
+ }catch(e){message("loginMsg",e.message)}
+}
+async function registerPartner(){
+ const name=$("driverName").value.trim();if(!name)return message("registerMsg","Enter your full name.");
+ message("registerMsg","Creating your account…");
+ try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"delivery",accessToken,name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;driver={name,mobile:$("mobile").value.trim()};openDashboard()}
+ catch(e){message("registerMsg",e.message)}
+}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");loadOrders()}
+async function loadOrders(){
+ $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
+ try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
+ $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b></article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
+ }catch(e){$("orders").textContent=e.message}
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function logout(){sessionToken="";accessToken="";driver={};location.reload()}
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body></html>
