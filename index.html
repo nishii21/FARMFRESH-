@@ -635,8 +635,9 @@ function updateFarmMapPin(lat,lng,zoom=18){
  if(!farmMap){
   farmMap=L.map("farmMap",{zoomControl:false,scrollWheelZoom:true,dragging:true,touchZoom:true}).setView([Number(lat),Number(lng)],Math.min(19,Math.max(5,zoom)));
   const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+  const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
   const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Labels © Esri"});
-  const hybrid=L.layerGroup([satellite,labels]);
+  const hybrid=L.layerGroup([satellite,roadsOverlay,labels]);
   const roads=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
   const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
   hybrid.addTo(farmMap);
