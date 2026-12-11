@@ -53,7 +53,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <div id="view-home" class="view active">
  <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
  <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
- <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div>
+ <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div><div class="notice" id="selectedAddress" aria-live="polite">Map‌లో location ఎంచుకుంటే పూర్తి address ఇక్కడ కనిపిస్తుంది.</div>
  <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div>
  <p class="map-help">ప్రస్తుత Road Map‌లో Area / Street / Landmark Search చేయండి లేదా Use current location నొక్కండి. Map‌పై tap చేసి కూడా delivery centre ఎంచుకోవచ్చు.</p>
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
@@ -153,7 +153,7 @@ async function searchDeliveryArea(){
 function selectDeliverySearchResult(i){
  const x=window.farmFreshAreaSearchResults?.[i];if(!x)return;
  const lat=Number(x.lat),lng=Number(x.lon);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
- setAreaPoint(lat,lng);areaMap.setView([lat,lng],17);$("areaSearchResults").textContent="Selected: "+x.display_name;
+ setAreaPoint(lat,lng,x.display_name);areaMap.setView([lat,lng],17);$("areaSearchResults").textContent="Selected: "+x.display_name;
 }
 $("areaSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchDeliveryArea();}});
 function toggleMapLayers(){
@@ -197,8 +197,15 @@ async function copySupportMessage(){
  try{await navigator.clipboard.writeText(content);message("supportMsg","Support message copy అయింది. FarmFresh Admin‌కు పంపండి.");}
  catch(e){message("supportMsg","Copy చేయలేకపోయాం. Message‌ను select చేసి copy చేయండి: "+content);}
 }
-function setAreaPoint(lat,lng){
- areaPoint={latitude:lat,longitude:lng};
+let addressLookupId=0;
+async function lookupAreaAddress(lat,lng){
+ const lookupId=++addressLookupId; $("selectedAddress").textContent="Address: Looking up this location…";
+ try{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&zoom=18&addressdetails=1",{headers:{"Accept":"application/json","Accept-Language":"en,te"}});if(!r.ok)throw Error("Address unavailable");const d=await r.json();if(lookupId!==addressLookupId)return;areaPoint.address=d.display_name||"Address not available";$("selectedAddress").textContent="Selected Address: "+areaPoint.address;}
+ catch(e){if(lookupId===addressLookupId)$("selectedAddress").textContent="Address lookup unavailable. Search an area or landmark to view its address."}
+}
+function setAreaPoint(lat,lng,address){
+ areaPoint={latitude:lat,longitude:lng,...(address?{address}:{})};
+ if(address)$("selectedAddress").textContent="Selected Address: "+address;else lookupAreaAddress(lat,lng);
  if(areaMarker)areaMarker.setLatLng([lat,lng]);else areaMarker=L.marker([lat,lng]).addTo(areaMap);
  const km=Number($("radiusKm").value||5);
  if(areaCircle)areaCircle.setLatLng([lat,lng]).setRadius(km*1000);else areaCircle=L.circle([lat,lng],{radius:km*1000,color:"#198447",fillOpacity:.12}).addTo(areaMap);
@@ -215,7 +222,7 @@ function useMyLocation(){
 async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  $("onlineToggle").checked=!!d.driver?.isOnline;
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude));areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}
  }catch(e){message("areaMsg",e.message)}
 }
 async function saveAvailabilityOnly(){
@@ -231,7 +238,7 @@ async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
  message("areaMsg","Saving your delivery area…");
- try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value)}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");}
+ try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");}
  catch(e){message("areaMsg",e.message)}
 }
 async function loadOrders(){
