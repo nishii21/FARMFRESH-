@@ -183,7 +183,7 @@ nav select{flex:0 0 auto;min-width:92px}
  <button type="button" data-page="cart" onclick="showPage('cart')">Cart 🛒 <span id="cartCount" style="display:inline-block;min-width:22px;text-align:center;background:#176b3a;color:#fff;border-radius:20px;padding:2px 6px;font-size:12px">0</span></button>
 
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
-</nav><div id="appNotice" role="status" aria-live="polite"></div><button id="globalVoiceButton" type="button" onclick="startVoiceSearch()" aria-label="Voice control" style="position:fixed;right:16px;bottom:18px;z-index:100200;border-radius:50%;width:60px;height:60px;padding:0;font-size:25px;box-shadow:0 4px 14px #0004">🎙️</button><div id="voiceStatus" role="status" aria-live="polite" style="display:none;position:fixed;left:12px;right:88px;bottom:25px;z-index:100199;background:#fff;color:#176b3a;border:1px solid #cfe3ca;border-radius:12px;padding:10px 12px;box-shadow:0 3px 12px #0002;font-size:13px"></div>
+</nav><div id="appNotice" role="status" aria-live="polite"></div><div id="voiceStatus" role="status" aria-live="polite" style="display:none;max-width:760px;margin:8px auto;padding:10px 12px;background:#fff;color:#176b3a;border:1px solid #cfe3ca;border-radius:12px;font-size:13px"></div>
 
 <div id="page-home" class="app-page active">
  <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
@@ -739,9 +739,16 @@ function startVoiceSearch(){
   if(has("rice","grains","బియ్యం","ధాన్యాలు")){setHomeCategory("Grains");showPage("home");done("ధాన్యాలు చూపిస్తున్నాను.");return;}
   const addPhrase=t.match(/(?:add|buy|కార్ట్ లో వేయి|కార్ట్‌లో వేయి|కొను)\s+(.+)/);
   if(addPhrase){const query=addPhrase[1].replace(/to my cart|to cart|కార్ట్ లో|కార్ట్‌లో/g,"").trim();const match=products.find(p=>(p.name+" "+p.category).toLowerCase().includes(query)||query.split(/\s+/).some(w=>w.length>2&&(p.name+" "+p.category).toLowerCase().includes(w)));if(match){addCart(match.id);showPage("cart");done(match.name+" cart లో చేర్చాను.");return;}}
-  const query=spoken.replace(/వెతుకు|చూపించు|కావాలి|search|find|show/gi,"").trim();
-  if(query){$("search").value=query;if($("homeSearchInput"))$("homeSearchInput").value=query;if($("voiceSearchInput"))$("voiceSearchInput").value=query;homeCategoryFilter="";renderProducts();showPage("search");speakFarmFresh(query+" కోసం products వెతుకుతున్నాను.");}
-  else speakFarmFresh("క్షమించండి, అర్థం కాలేదు. మళ్లీ చెప్పండి.");
+  let query=spoken.toLowerCase().replace(/వెతుకు|చూపించు|కావాలి|నాకు|search|find|show|please|అందుబాటులో ఉన్న/gi," ").replace(/[.,!?]/g," ").replace(/\\s+/g," ").trim();
+  const voiceAliases=[[/టమాటా|టమాటాలు|టొమాటో|tomatoes?/g,"tomato"],[/బంగాళాదుంప|ఆలుగడ్డ|potatoes?/g,"potato"],[/ఉల్లిపాయ|ఉల్లిగడ్డ|onions?/g,"onion"],[/బియ్యం|అన్నం|rice/g,"rice"],[/పాలు|పాలూ|milk/g,"milk"],[/గుడ్లు|కోడిగుడ్లు|eggs?/g,"eggs"],[/చేపలు|చేప|fish/g,"fish"],[/పండ్లు|ఫ్రూట్స్|fruits?/g,"fruits"],[/కూరగాయలు|వెజిటబుల్స్|vegetables?/g,"vegetables"],[/ఆపిల్|యాపిల్|apples?/g,"apple"],[/అరటిపండు|అరటిపళ్ళు|bananas?/g,"banana"]];
+  voiceAliases.forEach(([pattern,replacement])=>{query=query.replace(pattern,replacement)});
+  if(query){
+   $("search").value=query;if($("homeSearchInput"))$("homeSearchInput").value=query;if($("voiceSearchInput"))$("voiceSearchInput").value=query;
+   homeCategoryFilter="";renderProducts();showPage("search");
+   const found=products.filter(p=>(p.name+" "+p.category+" "+(p.village||"")).toLowerCase().includes(query));
+   if(found.length)speakFarmFresh(query+" దొరికాయి. "+found.length+" products చూపిస్తున్నాను.");
+   else speakFarmFresh(query+" products ప్రస్తుతం లేవు. మరో product పేరు చెప్పండి.");
+  } else speakFarmFresh("క్షమించండి, అర్థం కాలేదు. మళ్లీ product పేరు చెప్పండి.");
  };
  r.onerror=()=>{farmVoiceBusy=false;voiceStatus("Voice వినిపించలేదు. మైక్ permission ఇచ్చి మళ్లీ నొక్కండి.");};
  r.onend=()=>{farmVoiceBusy=false;};
