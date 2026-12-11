@@ -443,24 +443,29 @@ export default {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const isOnline = body.isOnline === true;
-        const area = body.serviceArea || {};
-        const latitude = Number(area.latitude), longitude = Number(area.longitude), radiusKm = Number(area.radiusKm);
-        if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
-            !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
-            ![2,5,10,15,20].includes(radiusKm)) {
-          return json({ success: false, error: "Choose a valid map location and range (2, 5, 10, 15 or 20 km)." }, 400, origin);
-        }
         const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
-        await saveDocument(env, "deliveryDrivers", mobile, {
+        let serviceArea = current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null;
+        if (body.serviceArea !== undefined) {
+          const area = body.serviceArea || {};
+          const latitude = Number(area.latitude), longitude = Number(area.longitude), radiusKm = Number(area.radiusKm);
+          if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+              !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+              ![2,5,10,15,20].includes(radiusKm)) {
+            return json({ success: false, error: "Choose a valid map location and range (2, 5, 10, 15 or 20 km)." }, 400, origin);
+          }
+          serviceArea = { latitude, longitude, radiusKm };
+        }
+        const update = {
           name: current.fields.name.stringValue, mobile,
           vehicleType: current.fields.vehicleType?.stringValue || "",
           vehicleNumber: current.fields.vehicleNumber?.stringValue || "",
           active: true, isOnline,
-          serviceArea: { latitude, longitude, radiusKm },
           settingsUpdatedAt: new Date().toISOString()
-        });
-        return json({ success: true, isOnline, serviceArea: { latitude, longitude, radiusKm } }, 200, origin);
+        };
+        if (serviceArea) update.serviceArea = serviceArea;
+        await saveDocument(env, "deliveryDrivers", mobile, update);
+        return json({ success: true, isOnline, serviceArea }, 200, origin);
       }
 
       if (path === "/delivery/orders" && request.method === "GET") {
