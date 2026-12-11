@@ -56,7 +56,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div>
  <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Satellite + roads is default</span></div>
  <p class="map-help">Area లేదా street పేరు Search చేయండి, లేదా map‌పై tap చేసి delivery centre ఎంచుకోండి.</p>
- <div class="row"><button class="secondary" onclick="useMyLocation()">Use my location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
+ <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
  <label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
  </div>
  <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
@@ -67,6 +67,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <div id="view-profile" class="view">
  <div class="card"><h3>My Profile</h3><p class="muted">మీ వివరాలు మార్చి Save Profile నొక్కండి. Saved details మీ account‌లో ఉంటాయి.</p><label for="profileName">Full name</label><input id="profileName" maxlength="80" placeholder="Your full name"><label for="profileMobile">Mobile number</label><input id="profileMobile" readonly><label for="profileVehicleType">Vehicle type</label><select id="profileVehicleType"><option>Bike</option><option>Scooter</option><option>Bicycle</option><option>Auto</option><option>Car</option><option>Van</option><option>Other</option></select><label for="profileVehicleNumber">Vehicle number</label><input id="profileVehicleNumber" maxlength="30" placeholder="TS09AB1234"><button onclick="saveDriverProfile()">Save Profile</button><div id="profileMsg" class="notice">మీ వివరాలు update చేసి save చేయండి.</div><button class="secondary" onclick="logout()">Logout</button></div>
 </div>
+<div id="view-safety" class="view"><div class="card"><h3>Road Safety</h3><p class="muted">ప్రతి deliveryలో మీ భద్రత ముఖ్యం.</p><div class="notice">🪖 Helmet తప్పనిసరిగా ధరించండి.</div><div class="notice">🚦 Speed limit, traffic signals, one-way rules పాటించండి.</div><div class="notice">📵 Driving చేస్తున్నప్పుడు phone చూడకండి. అవసరమైతే సురక్షితంగా ఆపండి.</div><div class="notice">🌧 వర్షం లేదా రాత్రి సమయంలో extra జాగ్రత్తగా నడపండి.</div></div></div>
 <div id="view-contact" class="view">
  <div class="card"><h3>Contact FarmFresh</h3><p class="muted">FarmFresh Admin నుంచి అధికారిక contact వివరాలు అందిన తర్వాత ఇక్కడ చూపిస్తాం.</p><div class="contact-tile"><b>Delivery Partner Help</b><p class="muted">Order assignment, pickup లేదా delivery సమస్య ఉంటే Support‌లో వివరాలు రాసి copy చేసి Admin‌కు పంపండి.</p></div></div>
 </div>
@@ -79,6 +80,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <button class="menu-link active" data-view="home" onclick="navigateView('home')">🏠 Home</button>
  <button class="menu-link" data-view="orders" onclick="navigateView('orders')">📦 My Orders</button>
  <button class="menu-link" data-view="profile" onclick="navigateView('profile')">👤 Profile</button>
+ <button class="menu-link" data-view="safety" onclick="navigateView('safety')">🛡 Road Safety</button>
  <button class="menu-link" data-view="contact" onclick="navigateView('contact')">☎ Contact</button>
  <button class="menu-link" data-view="support" onclick="navigateView('support')">❔ Support</button>
  <button class="menu-link" onclick="logout()">↪ Logout</button>
