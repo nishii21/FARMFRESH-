@@ -24,6 +24,20 @@
 .profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
 .profile-line:last-child{border:0}
 .contact-tile{background:#f3f8f2;padding:14px;border-radius:12px;margin:10px 0}
+.incoming-offer-overlay{position:fixed;inset:0;z-index:7000;background:rgba(8,24,14,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.incoming-offer-overlay.hidden{display:none!important}
+.incoming-offer-box{width:min(440px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:20px;box-shadow:0 18px 60px #0005;border:2px solid #b8dfc0}
+.incoming-offer-title{font-size:22px;font-weight:900;color:#176b3a;margin:0 0 6px}
+.incoming-offer-timer{display:inline-block;background:#fff3d8;color:#8a4b08;border-radius:99px;padding:7px 12px;font-weight:850}
+.incoming-offer-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.incoming-offer-stat{background:#f0f7ef;border-radius:13px;padding:12px}
+.incoming-offer-stat strong{display:block;font-size:21px;color:#176b3a;margin-top:4px}
+.incoming-offer-address{padding:12px;background:#f7f8f7;border-radius:12px;line-height:1.5;overflow-wrap:anywhere}
+.incoming-offer-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.incoming-offer-actions button{margin:0;min-height:52px;font-size:16px}
+.incoming-offer-actions .reject{background:#fff0f0;color:#a12626;border:2px solid #efc2c2}
+.incoming-offer-note{font-size:12px;color:#65756a;margin-top:10px}
+
 textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px;padding:13px;font:inherit}
 @media(min-width:700px){.drawer-panel{width:340px}}
 
@@ -123,6 +137,25 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <button class="menu-link" data-view="support" onclick="navigateView('support')">❔ Support</button>
  <button class="menu-link" onclick="logout()">↪ Logout</button>
  </aside>
+</div>
+<div id="incomingOfferModal" class="incoming-offer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomingOfferTitle">
+ <section class="incoming-offer-box">
+  <div class="incoming-offer-title" id="incomingOfferTitle">🛵 New Order Request!</div>
+  <div class="incoming-offer-timer" id="incomingOfferTimer">30 seconds left</div>
+  <div id="incomingOfferCustomer" class="muted" style="margin-top:12px;font-weight:800"></div>
+  <div class="incoming-offer-stats">
+   <div class="incoming-offer-stat"><span class="muted">Order Total</span><strong id="incomingOfferTotal">₹0</strong></div>
+   <div class="incoming-offer-stat"><span class="muted">Your Delivery Earning</span><strong id="incomingOfferEarning">₹25</strong></div>
+   <div class="incoming-offer-stat"><span class="muted">Approx. Distance</span><strong id="incomingOfferDistance">-- km</strong></div>
+   <div class="incoming-offer-stat"><span class="muted">Order ID</span><strong id="incomingOfferId" style="font-size:14px;overflow-wrap:anywhere">—</strong></div>
+  </div>
+  <div class="incoming-offer-address"><b>Delivery Address</b><div id="incomingOfferAddress" class="muted" style="margin-top:5px"></div></div>
+  <div class="incoming-offer-actions">
+   <button type="button" id="incomingOfferAccept" onclick="respondDeliveryOffer(activeIncomingOfferId,'accept')">✓ Accept</button>
+   <button type="button" class="reject" id="incomingOfferReject" onclick="respondDeliveryOffer(activeIncomingOfferId,'reject')">✕ Reject</button>
+  </div>
+  <div class="incoming-offer-note">దూరం delivery centre నుంచి customer location వరకు సుమారు straight-line estimate. Road distance వేరుగా ఉండవచ్చు.</div>
+ </section>
 </div>
 <div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
 </main>
@@ -315,28 +348,66 @@ async function requestWithdrawal(){
  catch(e){message("withdrawMsg",e.message);}
 }
 
+let activeIncomingOfferId="",incomingOfferTimer=null,incomingOfferDeadline=0;
+function estimateOfferDistanceKm(order){
+ const dest=order&&order.customerLocation;
+ if(!areaPoint||!dest)return null;
+ const lat1=Number(areaPoint.latitude),lon1=Number(areaPoint.longitude),lat2=Number(dest.latitude),lon2=Number(dest.longitude);
+ if(![lat1,lon1,lat2,lon2].every(Number.isFinite))return null;
+ const rad=x=>x*Math.PI/180,R=6371,dLat=rad(lat2-lat1),dLon=rad(lon2-lon1);
+ const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+ return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function updateIncomingOfferTimer(){
+ if(!activeIncomingOfferId)return;
+ const left=Math.max(0,Math.ceil((incomingOfferDeadline-Date.now())/1000));
+ $("incomingOfferTimer").textContent=left+" seconds left";
+ $("incomingOfferAccept").disabled=left<=0;$("incomingOfferReject").disabled=left<=0;
+ if(left<=0){$("incomingOfferTimer").textContent="Offer expired";$("incomingOfferModal").classList.add("hidden");activeIncomingOfferId="";if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}}
+}
+function showIncomingOffer(order){
+ if(!order){$("incomingOfferModal").classList.add("hidden");activeIncomingOfferId="";if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}return;}
+ if(activeIncomingOfferId===order.id)return;
+ activeIncomingOfferId=order.id;incomingOfferDeadline=Date.parse(order.deliveryOfferExpiresAt||"");
+ $("incomingOfferCustomer").textContent=order.customerName||"Customer";
+ $("incomingOfferTotal").textContent="₹"+Number(order.total||0).toFixed(2);
+ $("incomingOfferEarning").textContent="₹25";
+ const km=estimateOfferDistanceKm(order);$("incomingOfferDistance").textContent=km===null?"Not available":km.toFixed(1)+" km";
+ $("incomingOfferId").textContent=String(order.id||"").slice(0,18);
+ $("incomingOfferAddress").textContent=order.address||"Address not available";
+ $("incomingOfferAccept").disabled=false;$("incomingOfferReject").disabled=false;
+ $("incomingOfferModal").classList.remove("hidden");
+ if(incomingOfferTimer)clearInterval(incomingOfferTimer);
+ updateIncomingOfferTimer();incomingOfferTimer=setInterval(updateIncomingOfferTimer,1000);
+}
 async function loadDeliveryOffers(){
  if(!sessionToken)return;
  try{
   const r=await fetch(API+"/delivery/offers",{headers:{Authorization:"Bearer "+sessionToken}});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Offers unavailable");
   const offers=d.offers||[];
+  if(offers.length)showIncomingOffer(offers[0]);else if(activeIncomingOfferId)showIncomingOffer(null);
   $("deliveryOffers").innerHTML=offers.length?offers.map(o=>{
    const left=Math.max(0,Math.ceil((Date.parse(o.deliveryOfferExpiresAt||"")-Date.now())/1000));
-   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b><div class="row"><button onclick="respondDeliveryOffer(\''+esc(o.id)+'\',\'accept\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\''+esc(o.id)+'\',\'reject\')">Reject</button></div></article>';
-  }).join(""):"No new offers. Online‌లో ఉండండి; కొత్త order వస్తే ఇక్కడ కనిపిస్తుంది.";
+   const km=estimateOfferDistanceKm(o),distance=km===null?"Distance unavailable":km.toFixed(1)+" km approx.";
+   return '<article class="order"><div class="row"><b>New Order #'+esc(o.id)+'</b><span class="pill">'+left+' sec left</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><p><b>Order Total: ₹'+Number(o.total||0).toFixed(2)+'</b><br><b>Delivery earning: ₹25</b><br><b>Distance: '+distance+'</b></p><div class="row"><button onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'accept\\')">Accept Order</button><button class="secondary" onclick="respondDeliveryOffer(\\''+esc(o.id)+'\\',\\'reject\\')">Reject</button></div></article>';
+  }).join(""):"No new offers. Online‌లో ఉండండి; కొత్త order వస్తే popup కనిపిస్తుంది.";
  }catch(e){$("deliveryOffers").textContent=e.message;}
 }
 async function respondDeliveryOffer(orderId,decision){
- if(decision==="accept"&&!confirm("ఈ order delivery చేయడానికి అంగీకరిస్తున్నారా?"))return;
- if(decision==="reject"&&!confirm("ఈ order‌ను reject చేయాలనుకుంటున్నారా? తర్వాతి online partner‌కు వెళ్తుంది."))return;
+ if(!orderId)return;
+ const accept=$("incomingOfferAccept"),reject=$("incomingOfferReject");
+ if(accept)accept.disabled=true;if(reject)reject.disabled=true;
  try{
   const r=await fetch(API+"/delivery/offer-response",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,decision})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Offer response failed");
-  message("areaMsg",decision==="accept"?"Order accepted successfully.":"Order rejected. Next available partner will receive it.");
-  await loadDeliveryOffers();await loadOrders();
- }catch(e){message("areaMsg",e.message);await loadDeliveryOffers();}
+  if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}
+  activeIncomingOfferId="";$("incomingOfferModal").classList.add("hidden");
+  message("areaMsg",decision==="accept"?"Order accepted! My Orders‌లో next pickup step కనిపిస్తుంది.":"Order rejected. Next online partner‌కు offer పంపబడుతుంది.");
+  await loadOrders();await loadDeliveryOffers();
+ }catch(e){message("areaMsg",e.message);if(accept)accept.disabled=false;if(reject)reject.disabled=false;await loadDeliveryOffers();}
 }
+
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
