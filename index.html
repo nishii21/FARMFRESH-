@@ -155,8 +155,8 @@ nav select{flex:0 0 auto;min-width:92px}
    <button onclick="showCustomerLogin()">Customer Login</button>
    <button class="secondary" onclick="openFarmerPortal()">Farmer / Seller</button>
   </div>
-  <h2 id="loginTitle">Customer Login</h2>
-  <p id="loginDescription">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
+  <h2 id="loginTitle" class="hidden">Customer Login</h2>
+  <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
   <div id="phoneSection" class="hidden">
    <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
    <button onclick="sendFarmFreshOTP()">Send OTP</button>
@@ -171,7 +171,7 @@ nav select{flex:0 0 auto;min-width:92px}
    <input id="customerAddress" placeholder="Delivery Address / Village">
    <button onclick="openFarmFreshHome()">Continue to FarmFresh</button>
   </div>
-  <p id="loginMessage">Loading OTP service...</p>
+  <p id="loginMessage" class="hidden" aria-live="polite"></p>
  </div>
 </div>
 
@@ -354,7 +354,7 @@ function openFarmFreshFeature(feature){
  notify(messages[feature]||"FarmFresh feature selected.");
 }
 function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken){loadFarmerProducts();loadSellerOrders();}if(page==="shop"||page==="search")renderProducts()}
-function msg(text){$("loginMessage").textContent=text}
+function msg(text){const el=$("loginMessage");el.textContent=text;el.classList.remove("hidden")}
 function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
 function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";window.scrollTo({top:0,behavior:"instant"});}
 async function sendFarmFreshOTP() {
@@ -864,16 +864,6 @@ window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 </script>
 <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">Swiggy లాగా: address search చేయండి, map మీద pin పెట్టండి లేదా drag చేసి ఇంటి దగ్గరికి సెట్ చేయండి.</p><div class="farm-map-search"><input id="farmMapSearchInput" type="search" placeholder="Search village, street, area or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
-<script>
-/* Keep the login usable even if the third-party OTP script is slow or blocked. */
-window.__farmFreshOtpWatchdog=window.setTimeout(function(){
- var m=document.getElementById("loginMessage");
- if(m && m.textContent.trim()==="Loading OTP service..."){
-  m.textContent="OTP service is not responding. Your mobile number box is available; please check internet and retry.";
-  var p=document.getElementById("phoneSection"); if(p)p.classList.remove("hidden");
- }
-},7000);
-</script>
 
 </body>
 </html>
