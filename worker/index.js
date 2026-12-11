@@ -218,7 +218,7 @@ export default {
         const prompt = [
           "You convert grocery-app voice requests into one short, simple English command.",
           "The user may speak Telugu, English, Hindi, or a mixture. Understand the meaning and preserve product names.",
-          "Return ONLY JSON in this exact shape: {\\"command\\":\\"...\\"}. No markdown and no explanation.",
+          "Return ONLY JSON in this exact shape: {\"command\":\"...\"}. No markdown and no explanation.",
           "Allowed commands: open home; open shop; open cart; my orders; open delivery address; open profile; show <product> products; add <product> to cart; order <product>; price of <product>; show <category> products; yes; cancel; unknown.",
           "Never invent a product or quantity. If a product name is unclear, use unknown.",
           "Only output yes when the speech clearly confirms a pending order and pendingOrder is true. Only output cancel for cancelling a pending, not-yet-placed order. Never imply that an already placed order was cancelled.",
@@ -226,12 +226,12 @@ export default {
           "Known products/categories: " + productNames,
           "Selected speech language: " + language + ". Pending order confirmation is active: " + String(pendingOrder) + ".",
           "Speech: " + speech
-        ].join("\\n");
+        ].join("\n");
         const aiResult = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
           prompt, max_tokens: 120, temperature: 0.1
         });
         const raw = String(aiResult?.response || aiResult?.output_text || aiResult || "").trim();
-        const jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
         let command = "";
         if (jsonMatch) {
           try { command = String(JSON.parse(jsonMatch[0]).command || "").trim(); } catch {}
