@@ -558,7 +558,7 @@ export default {
       }
 
       if (path === "/delivery/wallet" && request.method === "GET") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const transactions = (await readCollection(env, "deliveryWalletTransactions"))
           .filter(x => x.mobile === mobile).sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
@@ -573,13 +573,13 @@ export default {
       }
 
       if (path === "/delivery/bank" && request.method === "POST") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const accountName = String(body.accountName||"").trim().slice(0,80);
-        const accountNumber = String(body.accountNumber||"").replace(/\\s/g,"");
+        const accountNumber = String(body.accountNumber||"").replace(/\s/g,"");
         const ifsc = String(body.ifsc||"").trim().toUpperCase();
         const bankName = String(body.bankName||"").trim().slice(0,80);
-        if (!accountName || !/^\\d{8,20}$/.test(accountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+        if (!accountName || !/^\d{8,20}$/.test(accountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
           return json({success:false,error:"Enter account holder name, valid account number and IFSC."},400,origin);
         }
         const current = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
@@ -590,7 +590,7 @@ export default {
       }
 
       if (path === "/delivery/withdraw" && request.method === "POST") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const amount = Math.floor(Number(body.amount));
         if (!Number.isFinite(amount) || amount < 100) return json({success:false,error:"Minimum withdrawal is ₹100."},400,origin);
