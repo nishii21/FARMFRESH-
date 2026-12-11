@@ -30,14 +30,14 @@
 <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న ప్రాంతాన్ని Map‌లో ఎంచుకోండి. ఆ ప్రాంతం మరియు రేంజ్‌ను Admin చూడగలరు.</p>
 <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
 <div id="areaMap" role="application" aria-label="Choose delivery service area map"></div><p class="map-help">Map‌లో మీ delivery centre దగ్గర tap చేయండి. Green circle మీ delivery range.</p><div class="row"><button class="secondary" onclick="useMyLocation()">Use my location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌పై నొక్కి మీ delivery centre ఎంచుకోండి.</div>
-<label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
+<label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
 </div>
 <div class="card"><h3>Assigned Orders</h3><div id="orders"><p class="muted">Loading orders…</p></div></div>
 <button class="secondary" onclick="logout()">Logout</button>
 </section>
 <div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js\'"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null;
@@ -93,6 +93,15 @@ async function loadDeliverySettings(){
  $("onlineToggle").checked=!!d.driver?.isOnline;
  if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);setAreaPoint(Number(s.latitude),Number(s.longitude));areaMap.setView([Number(s.latitude),Number(s.longitude)],12)}
  }catch(e){message("areaMsg",e.message)}
+}
+async function saveAvailabilityOnly(){
+ const isOnline=$("onlineToggle").checked;
+ message("areaMsg",isOnline?"Going online…":"Going offline…");
+ try{
+  const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline})});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Availability update failed");
+  message("areaMsg",isOnline?"You are now Online for deliveries.":"You are now Offline.");
+ }catch(e){$("onlineToggle").checked=!isOnline;message("areaMsg",e.message)}
 }
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
