@@ -711,7 +711,8 @@ function startVoiceSearch(){
  r.onnomatch=()=>{voiceStatus("మీ మాట అర్థం కాలేదు. నెమ్మదిగా మళ్లీ చెప్పండి.");};
  r.onresult=e=>{try{
   const spoken=(e.results[e.resultIndex||0]?.[0]?.transcript||"").trim();
-  if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;},t=spoken.toLowerCase().replace(/[.,!?]/g," ");
+  if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;}
+  const t=spoken.toLowerCase().replace(/[.,!?]/g," ");
   voiceStatus("మీరు చెప్పారు: "+spoken);
   const has=(...terms)=>terms.some(x=>t.includes(x));
   const done=(msg)=>{farmVoicePendingOrder=false;speakFarmFresh(msg)};
