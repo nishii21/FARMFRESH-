@@ -37,6 +37,7 @@
 </section>
 <div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js\'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null;
@@ -67,7 +68,8 @@ async function registerPartner(){
 }
 function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");initAreaMap();loadDeliverySettings();loadOrders()}
 function initAreaMap(){
- if(areaMap||!window.L)return;
+ if(areaMap)return;
+ if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
  areaMap=L.map("areaMap").setView([17.385,78.4867],11);
  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(areaMap);
  areaMap.on("click",e=>setAreaPoint(e.latlng.lat,e.latlng.lng));
