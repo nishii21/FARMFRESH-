@@ -172,6 +172,40 @@ async function saveDocument(env, collection, id, data) {
   return firestoreRequest(env, collection + "/" + encodeURIComponent(id), "PATCH", { fields });
 }
 
+
+async function readDocumentWithVersion(env, collection, id) {
+  const doc = await firestoreRequest(env, collection + "/" + encodeURIComponent(id));
+  return { id, updateTime: doc.updateTime, data: Object.fromEntries(Object.entries(doc.fields || {}).map(([k,v])=>[k,fromFirestore(v)])) };
+}
+async function saveDocumentIfUnchanged(env, collection, id, data, updateTime) {
+  if (!updateTime) throw new Error("Order version missing; retry.");
+  const fields = {};
+  for (const [key,value] of Object.entries(data)) fields[key]=toFirestore(value);
+  return firestoreRequest(env, collection + "/" + encodeURIComponent(id) + "?currentDocument.updateTime=" + encodeURIComponent(updateTime), "PATCH", {fields});
+}
+async function dispatchNextDeliveryPartner(env, orderId) {
+  for (let attempt=0; attempt<4; attempt++) {
+    let current;
+    try { current=await readDocumentWithVersion(env,"orders",orderId); } catch { return {success:false,reason:"order_not_found"}; }
+    const order=current.data;
+    if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status)) return {success:false,reason:"already_assigned_or_closed"};
+    const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
+    const drivers=(await readCollection(env,"deliveryDrivers"))
+      .filter(d=>d.active!==false && d.isOnline===true && d.mobile && !tried.includes(d.mobile))
+      .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
+    if (!drivers.length) {
+      const next={...order,deliveryOfferStatus:"waiting",deliveryOfferMobile:"",deliveryOfferExpiresAt:null,deliveryOfferUpdatedAt:new Date().toISOString()};
+      try { await saveDocumentIfUnchanged(env,"orders",orderId,next,current.updateTime); return {success:false,reason:"no_online_partner"}; }
+      catch(e) { if (/FAILED_PRECONDITION|precondition/i.test(e.message)) continue; throw e; }
+    }
+    const driver=drivers[0],now=Date.now(),expiresAt=new Date(now+30000).toISOString();
+    const next={...order,deliveryOfferTried:[...tried,driver.mobile],deliveryOfferMobile:driver.mobile,deliveryOfferStatus:"offered",deliveryOfferExpiresAt:expiresAt,deliveryOfferUpdatedAt:new Date(now).toISOString()};
+    try { await saveDocumentIfUnchanged(env,"orders",orderId,next,current.updateTime); return {success:true,offeredTo:driver.mobile,expiresAt}; }
+    catch(e) { if (/FAILED_PRECONDITION|precondition/i.test(e.message)) continue; throw e; }
+  }
+  return {success:false,reason:"concurrent_update_retry"};
+}
+
 async function readCollection(env, collection) {
   const result = await firestoreRequest(env, collection + "?pageSize=100");
   return (result.documents || []).map(doc => ({
@@ -496,6 +530,43 @@ export default {
         return json({ success: true, isOnline, serviceArea }, 200, origin);
       }
 
+
+      if (path === "/delivery/offers" && request.method === "GET") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env), now=Date.now();
+        const orders=await readCollection(env,"orders");
+        const expired=orders.filter(o=>o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")<=now);
+        for (const item of expired) {
+          try {
+            const current=await readDocumentWithVersion(env,"orders",item.id), o=current.data;
+            if(o.deliveryOfferStatus!=="offered" || !o.deliveryOfferMobile) continue;
+            const timed={...o,deliveryOfferStatus:"timed_out",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
+            await saveDocumentIfUnchanged(env,"orders",item.id,timed,current.updateTime);
+            await dispatchNextDeliveryPartner(env,item.id);
+          } catch(e) { if(!/FAILED_PRECONDITION|precondition/i.test(e.message)) throw e; }
+        }
+        return json({success:true,offers:orders.filter(o=>o.deliveryOfferMobile===mobile && o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>now)},200,origin);
+      }
+      if (path === "/delivery/offer-response" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env), orderId=String(body.orderId||"").trim(), decision=String(body.decision||"");
+        if(!orderId || !["accept","reject"].includes(decision)) return json({success:false,error:"Valid order and accept/reject response required."},400,origin);
+        const current=await readDocumentWithVersion(env,"orders",orderId), o=current.data;
+        if(o.deliveryOfferMobile!==mobile || o.deliveryOfferStatus!=="offered") return json({success:false,error:"This offer is no longer available."},409,origin);
+        if(Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
+        const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
+        if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
+        if(decision==="reject") {
+          const rejected={...o,deliveryOfferStatus:"rejected",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
+          await saveDocumentIfUnchanged(env,"orders",orderId,rejected,current.updateTime);
+          const next=await dispatchNextDeliveryPartner(env,orderId);
+          return json({success:true,decision:"rejected",nextPartnerOffered:!!next.success,waiting:next.reason==="no_online_partner"},200,origin);
+        }
+        const accepted={...o,deliveryMobile:mobile,deliveryName:driver.fields.name?.stringValue||"",deliveryVehicleType:driver.fields.vehicleType?.stringValue||"",deliveryAssignedAt:new Date().toISOString(),deliveryOfferStatus:"accepted",deliveryOfferMobile:"",deliveryAssignmentMethod:"automatic"};
+        try { await saveDocumentIfUnchanged(env,"orders",orderId,accepted,current.updateTime); return json({success:true,decision:"accepted",orderId},200,origin); }
+        catch(e) { if(/FAILED_PRECONDITION|precondition/i.test(e.message)) return json({success:false,error:"Another partner or Admin updated this order first."},409,origin); throw e; }
+      }
+
       if (path === "/delivery/orders" && request.method === "GET") {
         const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
@@ -695,6 +766,7 @@ export default {
           const orders = await readCollection(env, "orders");
           const order = orders.find(item => item.id === orderId);
           if (!order) return json({ success: false, error: "Order not found." }, 404, origin);
+          if (order.deliveryMobile) return json({ success: false, error: "This order is already assigned." }, 409, origin);
           const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
           if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
           if (driver.fields.isOnline?.booleanValue !== true) return json({ success: false, error: "This delivery partner is Offline. Select an Online partner." }, 409, origin);
@@ -719,7 +791,8 @@ export default {
           ...body.order, customerMobile: mobile,
           createdAt: new Date().toISOString(), status: "placed"
         });
-        return json({ success: true, id }, 200, origin);
+        const deliveryAssignment=await dispatchNextDeliveryPartner(env,id);
+        return json({ success: true, id, deliveryAssignment: deliveryAssignment.success ? "offered" : "waiting" }, 200, origin);
       }
       if (path === "/orders" && request.method === "GET") {
         const orders = await readCollection(env, "orders");
