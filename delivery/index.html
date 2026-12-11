@@ -326,7 +326,7 @@ async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
  message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
  try{
-  if(!/^image\/(jpeg|png|webp)$/.test(file.type)throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
   const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement("canvas");canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
