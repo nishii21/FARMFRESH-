@@ -481,6 +481,45 @@ export default {
         return json({ success: true, orderId, status: body.status }, 200, origin);
       }
 
+      // Admin-only order and delivery-partner management. Configure FARMFRESH_ADMIN_KEY as a Worker secret.
+      const adminToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+      if (path.startsWith("/admin/")) {
+        if (!env.FARMFRESH_ADMIN_KEY || !adminToken || adminToken !== env.FARMFRESH_ADMIN_KEY) {
+          return json({ success: false, error: "Admin authentication required." }, 401, origin);
+        }
+        if (path === "/admin/orders" && request.method === "GET") {
+          const orders = await readCollection(env, "orders");
+          return json({ success: true, orders: orders.sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||""))) }, 200, origin);
+        }
+        if (path === "/admin/delivery-drivers" && request.method === "GET") {
+          const drivers = await readCollection(env, "deliveryDrivers");
+          return json({ success: true, drivers: drivers.filter(d => d.active !== false).map(d => ({
+            name: d.name || "", mobile: d.mobile || "", vehicleType: d.vehicleType || "",
+            vehicleNumber: d.vehicleNumber || ""
+          })) }, 200, origin);
+        }
+        if (path === "/admin/assign-delivery" && request.method === "POST") {
+          const orderId = String(body.orderId || "").trim();
+          const deliveryMobile = String(body.deliveryMobile || "").trim();
+          if (!orderId || !deliveryMobile) return json({ success: false, error: "Order ID and delivery partner are required." }, 400, origin);
+          const orders = await readCollection(env, "orders");
+          const order = orders.find(item => item.id === orderId);
+          if (!order) return json({ success: false, error: "Order not found." }, 404, origin);
+          const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
+          if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
+          const { id: ignoredOrderId, ...existingOrderFields } = order;
+          await saveDocument(env, "orders", orderId, {
+            ...existingOrderFields,
+            deliveryMobile,
+            deliveryName: driver.fields.name.stringValue,
+            deliveryVehicleType: driver.fields.vehicleType?.stringValue || "",
+            deliveryAssignedAt: new Date().toISOString()
+          });
+          return json({ success: true, orderId, deliveryMobile, deliveryName: driver.fields.name.stringValue }, 200, origin);
+        }
+        return json({ success: false, error: "Admin route not found." }, 404, origin);
+      }
+
       const sessionToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const mobile = await verifyUserSession(sessionToken, env, "customer");
       if (path === "/orders" && request.method === "POST") {
