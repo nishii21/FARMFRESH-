@@ -142,6 +142,14 @@ async function verifyFarmerSession(token, env) {
   return verifyUserSession(token, env, "farmer");
 }
 
+async function createDeliverySession(mobile, env) {
+  return createUserSession(mobile, "delivery", env);
+}
+
+async function verifyDeliverySession(token, env) {
+  return verifyUserSession(token, env, "delivery");
+}
+
 async function firestoreRequest(env, path, method = "GET", body) {
   const token = await googleAccessToken(env);
   const response = await fetch("https://firestore.googleapis.com/v1/projects/" +
@@ -319,6 +327,20 @@ export default {
         return json({ success: true, message: data.message || "OTP resent." }, 200, origin);
       }
 
+      if (path === "/delivery/session" && request.method === "POST") {
+        const mobile = await verifyMsg91(body.accessToken, env);
+        const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!driverDoc?.fields?.name?.stringValue) {
+          return json({ success: true, registered: false }, 200, origin);
+        }
+        const sessionToken = await createDeliverySession(mobile, env);
+        return json({ success: true, registered: true, driver: {
+          name: driverDoc.fields.name.stringValue,
+          mobile,
+          vehicleType: driverDoc.fields.vehicleType?.stringValue || ""
+        }, sessionToken }, 200, origin);
+      }
+
       if (path === "/" || path === "/register") {
         const mobile = await verifyMsg91(body.accessToken, env);
         if (body.role === "farmer") {
@@ -332,6 +354,17 @@ export default {
           });
           const sessionToken = await createFarmerSession(mobile, env);
           return json({ success: true, mobile, role: "farmer", sessionToken }, 200, origin);
+        }
+        if (body.role === "delivery") {
+          if (!body.name) return json({ success: false, error: "Delivery partner name is required" }, 400, origin);
+          await saveDocument(env, "deliveryDrivers", mobile, {
+            name: String(body.name).slice(0, 80), mobile,
+            vehicleType: String(body.vehicleType || "Bike").slice(0, 40),
+            vehicleNumber: String(body.vehicleNumber || "").slice(0, 30),
+            active: true, createdAt: new Date().toISOString()
+          });
+          const sessionToken = await createDeliverySession(mobile, env);
+          return json({ success: true, mobile, role: "delivery", sessionToken }, 200, origin);
         }
         if (!body.name || !body.address) {
           return json({ success: false, error: "Customer name and address are required" }, 400, origin);
@@ -390,6 +423,34 @@ export default {
           if (ownsItem) sellerOrders.push(order);
         }
         return json({ success: true, orders: sellerOrders }, 200, origin);
+      }
+
+      if (path === "/delivery/orders" && request.method === "GET") {
+        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
+        const orders = await readCollection(env, "orders");
+        return json({ success: true, orders: orders.filter(order => order.deliveryMobile === deliveryMobile) }, 200, origin);
+      }
+
+      if (path === "/delivery/location" && request.method === "POST") {
+        const deliveryToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
+        const orderId = String(body.orderId || "");
+        const latitude = Number(body.latitude), longitude = Number(body.longitude);
+        if (!orderId || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          return json({ success: false, error: "Order ID and valid coordinates are required" }, 400, origin);
+        }
+        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        if (!order || order.deliveryMobile !== deliveryMobile) {
+          return json({ success: false, error: "This order is not assigned to your account" }, 403, origin);
+        }
+        const { id: ignoredOrderId, ...existingOrderFields } = order;
+        await saveDocument(env, "orders", orderId, {
+          ...existingOrderFields,
+          deliveryLocation: { latitude, longitude },
+          deliveryUpdatedAt: new Date().toISOString()
+        });
+        return json({ success: true, orderId }, 200, origin);
       }
 
       if (path === "/orders/status" && request.method === "POST") {
