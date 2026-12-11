@@ -841,15 +841,16 @@ window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 </script>
 <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">Swiggy లాగా: address search చేయండి, map మీద pin పెట్టండి లేదా drag చేసి ఇంటి దగ్గరికి సెట్ చేయండి.</p><div class="farm-map-search"><input id="farmMapSearchInput" type="search" placeholder="Search village, street, area or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
-<script src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script failed to load. Check internet and refresh.';var fm=document.getElementById('farmerRegistrationMessage');if(fm){fm.textContent='MSG91 script failed to load. Check internet and refresh.';fm.style.color='#b42318';}"></script>
 <script>
+/* Keep the login usable even if the third-party OTP script is slow or blocked. */
 window.__farmFreshOtpWatchdog=window.setTimeout(function(){
  var m=document.getElementById("loginMessage");
  if(m && m.textContent.trim()==="Loading OTP service..."){
-  m.textContent="OTP service is taking too long. Please check internet and tap Customer Login again.";
+  m.textContent="OTP service is not responding. Your mobile number box is available; please check internet and retry.";
   var p=document.getElementById("phoneSection"); if(p)p.classList.remove("hidden");
  }
-},10000);
+},7000);
 </script>
+<script async src="https://verify.msg91.com/otp-provider.js" onload="msg91Loaded()" onerror="document.getElementById('loginMessage').textContent='MSG91 script could not load. Check internet, then refresh.';var p=document.getElementById('phoneSection');if(p)p.classList.remove('hidden');var fm=document.getElementById('farmerRegistrationMessage');if(fm){fm.textContent='MSG91 script could not load. Check internet, then refresh.';fm.style.color='#b42318';}"></script>
 </body>
 </html>
