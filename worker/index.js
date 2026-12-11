@@ -343,7 +343,7 @@ export default {
 
       if (path === "/" || path === "/register") {
         const bearer = request.headers.get("Authorization") || "";
-        const deliveryMatch = bearer.match(/^Bearer\\s+(.+)$/i);
+        const deliveryMatch = bearer.match(/^Bearer\s+(.+)$/i);
         const mobile = body.role === "delivery"
           ? await verifyDeliverySession(deliveryMatch?.[1], env)
           : await verifyMsg91(body.accessToken, env);
