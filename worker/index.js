@@ -517,6 +517,20 @@ export default {
         return json({ success: true, orderId, status: "out_for_delivery", pickupConfirmedAt }, 200, origin);
       }
 
+      if (path === "/delivery/complete" && request.method === "POST") {
+        const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
+        const orderId = String(body.orderId || "").trim();
+        if (!orderId) return json({ success: false, error: "Order ID is required." }, 400, origin);
+        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        if (!order || order.deliveryMobile !== deliveryMobile) return json({ success: false, error: "This order is not assigned to your account." }, 403, origin);
+        if (!order.pickupConfirmedAt) return json({ success: false, error: "Confirm pickup before completing delivery." }, 409, origin);
+        const { id: ignoredOrderId, ...existingOrderFields } = order;
+        const deliveredAt = new Date().toISOString();
+        await saveDocument(env, "orders", orderId, { ...existingOrderFields, status: "delivered", deliveredAt, updatedAt: deliveredAt });
+        return json({ success: true, orderId, status: "delivered", deliveredAt }, 200, origin);
+      }
+
       if (path === "/delivery/location" && request.method === "POST") {
         const deliveryToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
