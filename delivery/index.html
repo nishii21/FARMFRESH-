@@ -89,7 +89,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null;
+let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[];
 const $=id=>document.getElementById(id);
 function message(id,text){$(id).textContent=text}
 async function sendOtp(){
@@ -213,9 +213,20 @@ async function saveDeliverySettings(){
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
+ activeDeliveryOrderIds=list.filter(o=>o.pickupConfirmedAt&&String(o.status||"").toLowerCase()!=="delivered").map(o=>o.id);if(activeDeliveryOrderIds.length)startDeliveryLocationSharing();else if(deliveryLocationWatch!==null){navigator.geolocation.clearWatch(deliveryLocationWatch);deliveryLocationWatch=null;}
  $("homeOrderSummary").textContent=list.length?list.length+" assigned order(s) waiting for you.":"No orders assigned yet.";
  $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
  }catch(e){$("orders").textContent=e.message}
+}
+function startDeliveryLocationSharing(){
+ if(deliveryLocationWatch!==null||!navigator.geolocation||!activeDeliveryOrderIds.length)return;
+ deliveryLocationWatch=navigator.geolocation.watchPosition(async pos=>{
+  const coords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+  for(const orderId of [...activeDeliveryOrderIds]){
+   try{const r=await fetch(API+"/delivery/location",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,latitude:coords.latitude,longitude:coords.longitude})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Location update failed");}
+   catch(e){console.warn("FarmFresh live location update failed:",e.message);}
+  }
+ },e=>{message("orders","Active delivery location permission ఇవ్వండి. Location sharing కోసం Allow చేయండి.");deliveryLocationWatch=null;},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function confirmPickup(orderId){
