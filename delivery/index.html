@@ -6,6 +6,26 @@
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#183126;background:#f3f8f2}*{box-sizing:border-box}body{margin:0;min-height:100vh}.top{background:#176b3a;color:#fff;padding:22px 18px 28px;border-radius:0 0 24px 24px}.top small{opacity:.85}.top h1{margin:8px 0 4px;font-size:25px}.wrap{width:min(680px,100%);margin:0 auto;padding:18px}.card{background:white;border:1px solid #e3ece3;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 5px 20px #173b1b0a}.hidden{display:none!important}label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}input,select{width:100%;padding:14px;border:1px solid #ccd9ce;border-radius:11px;font:inherit;background:#fff}button{border:0;border-radius:12px;padding:14px 16px;background:#198447;color:#fff;font:inherit;font-weight:700;width:100%;margin-top:12px}button.secondary{background:#eaf4ec;color:#176b3a}button:disabled{opacity:.55}.muted{color:#65756a;font-size:14px}.notice{padding:11px;border-radius:10px;background:#f0f7ef;margin-top:12px;font-size:14px}.order{border:1px solid #e1ebe1;padding:14px;border-radius:13px;margin:12px 0}.pill{display:inline-block;padding:5px 9px;background:#e9f5eb;color:#176b3a;border-radius:99px;font-size:12px;font-weight:700}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}#areaMap{height:340px;min-height:300px;width:100%;display:block;border-radius:14px;overflow:hidden;border:1px solid #cbdccb;margin-top:12px;background:#e8f0e8;z-index:1}.map-help{font-size:12px;color:#65756a;margin-top:8px}.card h3{margin:0 0 8px;color:#176b3a}.top{position:relative}.top:after{content:"";display:block;width:54px;height:4px;border-radius:9px;background:#a9d6b4;margin-top:16px}.wrap{padding:18px 14px 26px}.card{padding:18px}.row{align-items:center}.order button{margin-top:14px}.foot{text-align:center;color:#758277;font-size:12px;padding:12px}
+/* App navigation and pages */
+.menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menu-btn{width:auto;margin:0;padding:10px 14px;background:#ffffff20;border:1px solid #ffffff55}
+.drawer{position:fixed;inset:0;z-index:5000;background:#10271977;display:flex;justify-content:flex-end}
+.drawer-panel{width:min(310px,86vw);height:100%;background:#fff;padding:22px;box-shadow:-8px 0 30px #0002;overflow:auto}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;color:#176b3a}
+.drawer-top button{width:auto;margin:0;background:#edf5ee;color:#176b3a}
+.menu-link{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:15px;text-align:left;background:#f2f8f2;color:#183126;border-radius:12px}
+.menu-link.active{background:#176b3a;color:#fff}
+.view{display:none}.view.active{display:block}
+.app-subtitle{color:#65756a;font-size:13px;margin-top:5px}
+.map-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.map-tools button{width:auto;margin:0;padding:9px 12px}
+.map-layer-note{font-size:12px;color:#65756a}
+.profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
+.profile-line:last-child{border:0}
+.contact-tile{background:#f3f8f2;padding:14px;border-radius:12px;margin:10px 0}
+textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px;padding:13px;font:inherit}
+@media(min-width:700px){.drawer-panel{width:340px}}
+
 </style>
 </head>
 <body>
@@ -26,15 +46,44 @@
 <button onclick="registerPartner()">Create Delivery Account</button><div id="registerMsg" class="notice"></div>
 </section>
 <section id="dashboard" class="hidden">
-<div class="card"><div class="row"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div></div><button class="secondary" style="max-width:110px;margin:0" onclick="loadOrders()">Refresh</button></div><div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div></div>
-<div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న ప్రాంతాన్ని Map‌లో ఎంచుకోండి. ఆ ప్రాంతం మరియు రేంజ్‌ను Admin చూడగలరు.</p>
-<label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
-<div id="areaMap" role="application" aria-label="Choose delivery service area map"></div><p class="map-help">Map‌లో మీ delivery centre దగ్గర tap చేయండి. Green circle మీ delivery range.</p><div class="row"><button class="secondary" onclick="useMyLocation()">Use my location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌పై నొక్కి మీ delivery centre ఎంచుకోండి.</div>
-<label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
+<div class="card">
+ <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><button class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div>
+ <div class="notice">Assignment status: <b>Waiting for Admin assignment</b></div>
 </div>
-<div class="card"><h3>Assigned Orders</h3><div id="orders"><p class="muted">Loading orders…</p></div></div>
-<button class="secondary" onclick="logout()">Logout</button>
+<div id="view-home" class="view active">
+ <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
+ <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
+ <div id="areaMap" role="application" aria-label="FarmFresh hybrid delivery area map"></div>
+ <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Satellite + roads is default</span></div>
+ <p class="map-help">Map‌ను drag చేయండి లేదా మీ location ఉపయోగించండి. Green circle మీ delivery range.</p>
+ <div class="row"><button class="secondary" onclick="useMyLocation()">Use my location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
+ <label class="row" style="justify-content:flex-start"><input id="onlineToggle" type="checkbox" style="width:22px;height:22px;flex:0 0 22px" onchange="saveAvailabilityOnly()"> <span>Available for deliveries (Online)</span></label><button class="secondary" onclick="saveDeliverySettings()">Update availability</button>
+ </div>
+ <div class="card"><div class="row"><div><h3 style="margin:0">Assigned Orders</h3><p class="muted">కొత్త orders ఇక్కడ కనిపిస్తాయి.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="homeOrderSummary" class="muted">My Orders‌లో పూర్తి వివరాలు చూడండి.</div><button onclick="showView('orders')">Open My Orders</button></div>
+</div>
+<div id="view-orders" class="view">
+ <div class="card"><div class="row"><div><h3 style="margin:0">My Orders</h3><p class="muted">మీకు assign అయిన deliveries.</p></div><button class="secondary" style="max-width:105px;margin:0" onclick="loadOrders()">Refresh</button></div><div id="orders"><p class="muted">Loading orders…</p></div></div>
+</div>
+<div id="view-profile" class="view">
+ <div class="card"><h3>My Profile</h3><div class="profile-line"><span class="muted">Full name</span><br><b id="profileDriverName">—</b></div><div class="profile-line"><span class="muted">Mobile number</span><br><b id="profileDriverMobile">—</b></div><div class="profile-line"><span class="muted">Vehicle type</span><br><b id="profileVehicleType">—</b></div><div class="profile-line"><span class="muted">Vehicle number</span><br><b id="profileVehicleNumber">Not provided</b></div><button class="secondary" onclick="logout()">Logout</button></div>
+</div>
+<div id="view-contact" class="view">
+ <div class="card"><h3>Contact FarmFresh</h3><p class="muted">FarmFresh Admin నుంచి అధికారిక contact వివరాలు అందిన తర్వాత ఇక్కడ చూపిస్తాం.</p><div class="contact-tile"><b>Delivery Partner Help</b><p class="muted">Order assignment, pickup లేదా delivery సమస్య ఉంటే Support‌లో వివరాలు రాసి copy చేసి Admin‌కు పంపండి.</p></div></div>
+</div>
+<div id="view-support" class="view">
+ <div class="card"><h3>Help & Support</h3><p class="muted">మీ సమస్యను ఇక్కడ రాయండి. ఈ వెర్షన్‌లో ఇది మీ phone‌లో message‌గా సిద్ధమవుతుంది; server‌కు ఆటోమేటిక్‌గా పంపబడదు.</p><label for="supportTopic">Issue type</label><select id="supportTopic"><option>Order assignment problem</option><option>Pickup or delivery problem</option><option>Map or location problem</option><option>Account or profile problem</option><option>Other</option></select><label for="supportMessage">Describe your issue</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button onclick="copySupportMessage()">Copy support message</button><div id="supportMsg" class="notice">Message రాసి Copy నొక్కండి.</div></div>
+</div>
 </section>
+<div id="appDrawer" class="drawer hidden" onclick="if(event.target===this)toggleMenu(false)">
+ <aside class="drawer-panel"><div class="drawer-top"><b>🌿 FarmFresh Menu</b><button onclick="toggleMenu(false)">✕</button></div>
+ <button class="menu-link active" data-view="home" onclick="navigateView('home')">🏠 Home</button>
+ <button class="menu-link" data-view="orders" onclick="navigateView('orders')">📦 My Orders</button>
+ <button class="menu-link" data-view="profile" onclick="navigateView('profile')">👤 Profile</button>
+ <button class="menu-link" data-view="contact" onclick="navigateView('contact')">☎ Contact</button>
+ <button class="menu-link" data-view="support" onclick="navigateView('support')">❔ Support</button>
+ <button class="menu-link" onclick="logout()">↪ Logout</button>
+ </aside>
+</div>
 <div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
@@ -66,19 +115,54 @@ async function registerPartner(){
  try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;sessionStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
-function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");initAreaMap();loadDeliverySettings();loadOrders()}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");showView("home");initAreaMap();renderDriverProfile();loadDeliverySettings();loadOrders()}
 function initAreaMap(){
  if(areaMap)return;
  if(!window.L){message("areaMsg","Map library load కాలేదు. Internet connection check చేసి Refresh నొక్కండి.");return;}
- areaMap=L.map("areaMap",{zoomControl:true,scrollWheelZoom:true}).setView([17.385,78.4867],14);
- const detailed=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,subdomains:"abcd",attribution:"© OpenStreetMap contributors © CARTO"});
+ areaMap=L.map("areaMap",{zoomControl:false,scrollWheelZoom:true,touchZoom:true}).setView([17.385,78.4867],14);
+ const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+ const roadsOverlay=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Transportation © Esri, HERE, Garmin, © OpenStreetMap contributors"});
+ const labels=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,opacity:1,attribution:"Labels © Esri"});
+ const hybrid=L.layerGroup([satellite,roadsOverlay,labels]);
  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
- const hot=L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors, HOT"});
- detailed.addTo(areaMap);
- L.control.layers({"Detailed streets":detailed,"OpenStreetMap":osm,"Humanitarian map":hot},null,{collapsed:false}).addTo(areaMap);
+ const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+ hybrid.addTo(areaMap);
+ const layerControl=L.control.layers({"FarmFresh Hybrid — Satellite + Roads":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":osm,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(areaMap);
+ window.farmFreshDeliveryLayerControl=layerControl;
+ L.control.zoom({position:"bottomright"}).addTo(areaMap);
  L.control.scale({metric:true,imperial:false,position:"bottomleft"}).addTo(areaMap);
  areaMap.on("click",e=>setAreaPoint(e.latlng.lat,e.latlng.lng));
  setTimeout(()=>areaMap.invalidateSize(),500);setTimeout(()=>areaMap.invalidateSize(),1400);
+}
+function toggleMapLayers(){
+ const control=window.farmFreshDeliveryLayerControl?._container;
+ if(!control)return;
+ const collapsed=control.classList.contains("leaflet-control-layers-collapsed");
+ if(collapsed)control.classList.remove("leaflet-control-layers-collapsed");
+ else control.classList.add("leaflet-control-layers-collapsed");
+}
+function toggleMenu(open){$("appDrawer").classList.toggle("hidden",!open)}
+function navigateView(name){toggleMenu(false);showView(name)}
+function showView(name){
+ document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
+ const target=$("view-"+name);if(target)target.classList.add("active");
+ document.querySelectorAll(".menu-link[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===name));
+ if(name==="orders")loadOrders();
+ if(name==="home"&&areaMap)setTimeout(()=>areaMap.invalidateSize(true),180);
+ if(name==="profile")renderDriverProfile();
+}
+function renderDriverProfile(){
+ $("profileDriverName").textContent=driver.name||"—";
+ $("profileDriverMobile").textContent=driver.mobile||$("mobile").value||"—";
+ $("profileVehicleType").textContent=driver.vehicleType||"—";
+ $("profileVehicleNumber").textContent=driver.vehicleNumber||"Not provided";
+}
+async function copySupportMessage(){
+ const topic=$("supportTopic").value,detail=$("supportMessage").value.trim();
+ if(!detail)return message("supportMsg","దయచేసి సమస్య వివరాలు రాయండి.");
+ const content="FarmFresh Delivery Partner Support\\nIssue: "+topic+"\\nPartner: "+(driver.name||"") +"\\nMobile: "+(driver.mobile||$("mobile").value||"")+"\\nDetails: "+detail;
+ try{await navigator.clipboard.writeText(content);message("supportMsg","Support message copy అయింది. FarmFresh Admin‌కు పంపండి.");}
+ catch(e){message("supportMsg","Copy చేయలేకపోయాం. Message‌ను select చేసి copy చేయండి: "+content);}
 }
 function setAreaPoint(lat,lng){
  areaPoint={latitude:lat,longitude:lng};
@@ -118,7 +202,7 @@ async function saveDeliverySettings(){
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
- $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
+ $("homeOrderSummary").textContent=list.length?list.length+" assigned order(s) waiting for you.":"No orders assigned yet.";\n $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.status||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><b>₹'+Number(o.total||0)+'</b>'+(o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">Confirm order pickup</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
  }catch(e){$("orders").textContent=e.message}
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
