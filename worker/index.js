@@ -763,21 +763,19 @@ export default {
           const orderId = String(body.orderId || "").trim();
           const deliveryMobile = String(body.deliveryMobile || "").trim();
           if (!orderId || !deliveryMobile) return json({ success: false, error: "Order ID and delivery partner are required." }, 400, origin);
-          const orders = await readCollection(env, "orders");
-          const order = orders.find(item => item.id === orderId);
-          if (!order) return json({ success: false, error: "Order not found." }, 404, origin);
-          if (order.deliveryMobile) return json({ success: false, error: "This order is already assigned." }, 409, origin);
+          let current;
+          try { current = await readDocumentWithVersion(env, "orders", orderId); }
+          catch { return json({ success: false, error: "Order not found." }, 404, origin); }
+          const order = current.data;
+          if (order.deliveryMobile || order.deliveryOfferStatus === "offered") return json({ success: false, error: "This order already has an active assignment or offer." }, 409, origin);
           const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
           if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
           if (driver.fields.isOnline?.booleanValue !== true) return json({ success: false, error: "This delivery partner is Offline. Select an Online partner." }, 409, origin);
-          const { id: ignoredOrderId, ...existingOrderFields } = order;
-          await saveDocument(env, "orders", orderId, {
-            ...existingOrderFields,
-            deliveryMobile,
-            deliveryName: driver.fields.name.stringValue,
-            deliveryVehicleType: driver.fields.vehicleType?.stringValue || "",
-            deliveryAssignedAt: new Date().toISOString()
-          });
+          const assigned = { ...order, deliveryMobile, deliveryName: driver.fields.name.stringValue,
+            deliveryVehicleType: driver.fields.vehicleType?.stringValue || "", deliveryAssignedAt: new Date().toISOString(),
+            deliveryOfferStatus: "admin_assigned", deliveryOfferMobile: "" };
+          try { await saveDocumentIfUnchanged(env, "orders", orderId, assigned, current.updateTime); }
+          catch (e) { if (/FAILED_PRECONDITION|precondition/i.test(e.message)) return json({ success: false, error: "Order changed just now. Refresh and try again." }, 409, origin); throw e; }
           return json({ success: true, orderId, deliveryMobile, deliveryName: driver.fields.name.stringValue }, 200, origin);
         }
         return json({ success: false, error: "Admin route not found." }, 404, origin);
