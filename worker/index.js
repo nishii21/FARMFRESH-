@@ -202,6 +202,62 @@ export default {
       }
 
       const body = request.method === "POST" ? await request.json() : {};
+
+      // MSG91 OTP Widget proxy: keep the account authkey on the Worker, never in the browser.
+      if (path === "/otp/send" && request.method === "POST") {
+        const mobile = String(body.mobile || "").replace(/\\D/g, "");
+        if (!/^[6-9]\\d{9}$/.test(mobile)) {
+          return json({ success: false, error: "Enter a valid 10 digit Indian mobile number." }, 400, origin);
+        }
+        if (!env.MSG91_AUTHKEY) return json({ success: false, error: "MSG91 server key is not configured." }, 500, origin);
+        const upstream = await fetch("https://control.msg91.com/api/v5/widget/sendOtp", {
+          method: "POST",
+          headers: { authkey: env.MSG91_AUTHKEY, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ widgetId: "366c6665326d303435363634", identifier: "91" + mobile })
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok || data.type !== "success" || !data.message) {
+          return json({ success: false, error: data.message || data.error || data.errors || "MSG91 could not send OTP.", details: data }, 502, origin);
+        }
+        return json({ success: true, message: data.message }, 200, origin);
+      }
+
+      if (path === "/otp/verify" && request.method === "POST") {
+        const mobile = String(body.mobile || "").replace(/\\D/g, "");
+        const otp = String(body.otp || "").trim();
+        const reqId = String(body.reqId || "").trim();
+        if (!/^[6-9]\\d{9}$/.test(mobile) || !/^\\d{4,9}$/.test(otp) || !reqId) {
+          return json({ success: false, error: "Enter the mobile number and valid OTP." }, 400, origin);
+        }
+        if (!env.MSG91_AUTHKEY) return json({ success: false, error: "MSG91 server key is not configured." }, 500, origin);
+        const upstream = await fetch("https://control.msg91.com/api/v5/widget/verifyOtp", {
+          method: "POST",
+          headers: { authkey: env.MSG91_AUTHKEY, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ widgetId: "366c6665326d303435363634", reqId, otp })
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok || data.type !== "success" || !data.message) {
+          return json({ success: false, error: data.message || data.error || data.errors || "OTP verification failed.", details: data }, 400, origin);
+        }
+        return json({ success: true, accessToken: data.message }, 200, origin);
+      }
+
+      if (path === "/otp/retry" && request.method === "POST") {
+        const reqId = String(body.reqId || "").trim();
+        if (!reqId) return json({ success: false, error: "Send OTP first." }, 400, origin);
+        if (!env.MSG91_AUTHKEY) return json({ success: false, error: "MSG91 server key is not configured." }, 500, origin);
+        const upstream = await fetch("https://control.msg91.com/api/v5/widget/retryOtp", {
+          method: "POST",
+          headers: { authkey: env.MSG91_AUTHKEY, "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ widgetId: "366c6665326d303435363634", reqId })
+        });
+        const data = await upstream.json().catch(() => ({}));
+        if (!upstream.ok || data.type !== "success") {
+          return json({ success: false, error: data.message || data.error || data.errors || "Could not resend OTP.", details: data }, 400, origin);
+        }
+        return json({ success: true, message: data.message || "OTP resent." }, 200, origin);
+      }
+
       if (path === "/" || path === "/register") {
         const mobile = await verifyMsg91(body.accessToken, env);
         if (body.role === "farmer") {
