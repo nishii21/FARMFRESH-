@@ -793,6 +793,20 @@ function startVoiceSearch(){
    else speakFarmFresh("Order పెట్టడానికి confirm లేదా yes అని చెప్పండి. రద్దు చేయడానికి cancel అని చెప్పండి.");
    return;
   }
+  if(has("scroll up","go to top","పైకి వెళ్లు","పైకి పో","పైనికి")){window.scrollTo({top:0,behavior:"smooth"});done("పైకి తీసుకెళ్లాను.");return;}
+  if(has("scroll down","go to bottom","కిందికి వెళ్లు","కిందికి పో","క్రిందికి")){window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});done("కిందికి తీసుకెళ్లాను.");return;}
+  if(has("open menu","show menu","మెనూ తెరువు","మెనూ చూపించు")){const m=$("farmMenu");if(m)m.classList.remove("hidden");done("Menu తెరిచాను.");return;}
+  if(has("close menu","hide menu","మెనూ మూసేయి")){toggleFarmMenu(true);done("Menu మూసేశాను.");return;}
+  if(has("open farmer dashboard","farmer dashboard","seller dashboard","రైతు డాష్ బోర్డ్","సెల్లర్ డాష్ బోర్డ్")){showPage("seller");done("Farmer Seller Dashboard తెరిచాను. Login అవసరమైతే login చేయండి.");return;}
+  if(has("open help","customer help","సహాయం","help కావాలి")){showFarmHelp();done("Help వివరాలు తెరిచాను.");return;}
+  if(has("open map","show map","మ్యాప్ తెరువు","మ్యాప్ చూపించు")){showPage("delivery");setTimeout(()=>openFarmMapPicker(),250);done("Map తెరిచాను. Pin ఎంచుకోండి.");return;}
+  if(has("use current location","current location","నా లొకేషన్","ప్రస్తుత స్థానం","నా దగ్గర లొకేషన్")){showPage("delivery");getMyLocation();done("మీ అనుమతితో current location తీసుకుంటున్నాను.");return;}
+  if(has("refresh products","reload products","products refresh","వస్తువులు రిఫ్రెష్")){loadProducts();done("Products refresh చేస్తున్నాను.");return;}
+  if(has("refresh orders","orders refresh","ఆర్డర్లు రిఫ్రెష్")){loadOrders();done("Orders refresh చేస్తున్నాను.");return;}
+  if(has("change language telugu","తెలుగు భాష","తెలుగులో మాట్లాడు","తెలుగు పెట్టు")){$("language").value="te";changeLanguage();done("తెలుగు భాష ఎంచుకున్నాను.");return;}
+  if(has("change language english","english language","ఇంగ్లీష్ పెట్టు")){$("language").value="en";changeLanguage();done("English selected.");return;}
+  if(has("change language hindi","hindi language","హిందీ పెట్టు")){$("language").value="hi";changeLanguage();done("हिन्दी भाषा चुनी गई.");return;}
+  if(has("open search","search products","సెర్చ్ తెరువు","వెతుకు")){showPage("search");setTimeout(()=>$("search")?.focus(),250);done("Search తెరిచాను. ఏ product కావాలో చెప్పండి.");return;}
   if(has("stop voice","ఆపు","ఆపేయి","వాయిస్ ఆపు")){if("speechSynthesis"in window)window.speechSynthesis.cancel();voiceStatus("Voice control ఆపబడింది.");return;}
   if(has("open home","go home","హోమ్","ఇంటికి వెళ్లు")){showPage("home");done("Home page తెరిచాను.");return;}
    if(has("open shop","show shop","షాప్","వస్తువులు చూపించు","shop chupinchu")){showPage("shop");setTimeout(()=>{const x=$("products");if(x)x.scrollIntoView({behavior:"smooth",block:"start"});},450);done("Shop తెరిచాను. Products చూపిస్తున్నాను.");return;}
