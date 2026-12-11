@@ -320,10 +320,17 @@ async function saveAvailabilityOnly(){
 }
 async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
- if(file.size>5*1024*1024){message("areaMsg","Selfie 5 MB లోపు ఉండాలి.");input.value="";return;}
- message("areaMsg","Selfie upload అవుతోంది…");
+ message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
  try{
-  const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":file.type},body:file});
+  if(!/^image\\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  let blob=null;
+  for(const quality of [.78,.68,.58,.48,.38]){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob&&blob.size<=480*1024)break;}
+  if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
+  const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
   renderAvailabilityStatus(false);message("areaMsg","Selfie submit అయింది. Admin approve చేసిన తర్వాత Online అవ్వవచ్చు.");
  }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
