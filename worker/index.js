@@ -459,6 +459,10 @@ export default {
         const doc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const fields = doc?.fields || {};
         return json({ success: true, driver: {
+          name: fields.name?.stringValue || "",
+          mobile,
+          vehicleType: fields.vehicleType?.stringValue || "",
+          vehicleNumber: fields.vehicleNumber?.stringValue || "",
           isOnline: fields.isOnline?.booleanValue === true,
           serviceArea: fields.serviceArea ? fromFirestore(fields.serviceArea) : null
         } }, 200, origin);
