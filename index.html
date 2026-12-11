@@ -629,6 +629,7 @@ async function placeOrder(){
 }
 function openFarmFreshDeliveryRoute(lat,lng){const a=Number(lat),b=Number(lng);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){notify("ఈ order కి సరైన map location లేదు.",true);return;}const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a+","+b)+"&travelmode=driving";window.open(url,"_blank","noopener");}
 async function loadOrders(){
+ if(!window.farmFreshTrackingRefreshTimer){window.farmFreshTrackingRefreshTimer=setInterval(()=>{const panel=$("orders");if(panel&&panel.classList.contains("active")&&currentUser.mobile)loadOrders()},12000)}
  if(!currentUser.mobile)return;
  if(!window.farmFreshCustomerSessionToken){
   $("orderList").textContent="Please login again with OTP to view your orders.";
