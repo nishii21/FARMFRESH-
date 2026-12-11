@@ -720,18 +720,18 @@ function startVoiceSearch(){
   const aliases=[[/టమాటాలు?|టొమాటోలు?|tomatoes?/g,"tomato"],[/బంగాళాదుంపలు?|ఆలుగడ్డలు?|potatoes?/g,"potato"],[/ఉల్లిపాయలు?|ఉల్లిగడ్డలు?|onions?/g,"onion"],[/బియ్యం|అన్నం|rice/g,"rice"],[/పాలు|పాలూ|milk/g,"milk"],[/గుడ్లు|కోడిగుడ్లు|eggs?/g,"egg"],[/చేపలు|చేప|fish/g,"fish"],[/పండ్లు|ఫ్రూట్స్|fruits?/g,"fruit"],[/కూరగాయలు|వెజిటబుల్స్|vegetables?/g,"vegetable"],[/ఆపిల్|యాపిల్|apples?/g,"apple"],[/అరటిపండ్లు?|bananas?/g,"banana"]];
   const cleanQuery=raw=>{let q=normalize(raw).replace(/\b(?:please|show|find|search|available|products?|price|rate|cost|tell me|i want|give me|buy|add|order|to cart|in cart|now)\b/g," ").replace(/చూపించు|చూపించండి|వెతుకు|కావాలి|నాకు|ధర|రేటు|ఎంత|కొను|కొనండి|ఆర్డర్|కార్ట్ లో వేయి|కార్ట్‌లో వేయి|చూపించండి|నాకు చూపించు/g," ").replace(/\b(?:kg|kgs|kilo|kilos|litre|liter|liters|litres|pack|packs|quantity|qty)\b/g," ").replace(/\d+(?:\.\d+)?/g," ").replace(/\s+/g," ").trim();aliases.forEach(([re,to])=>q=q.replace(re,to));return q;};
   const findProducts=query=>{const words=cleanQuery(query).split(/\s+/).filter(w=>w.length>1);if(!words.length)return [];return products.map(p=>{const hay=normalize(p.name+" "+p.category+" "+(p.village||""));const score=words.reduce((n,w)=>n+(hay.includes(w)||hay.includes(w+"s")||hay.includes(w.replace(/s$/,""))?1:0),0);return {p,score};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.p);};
-  const scrollToProducts=()=>setTimeout(()=>{const target=$("searchProductList")||$("homeProductList");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});},180);
+   const scrollToProducts=(page="search")=>setTimeout(()=>{const target=page==="search"?$("searchProductList"):($("productList")||$("products"));if(target)target.scrollIntoView({behavior:"smooth",block:"start"});},450);
   if(farmVoicePendingOrder){
-   if(has("confirm","yes","అవును","కన్ఫర్మ్","ఓకే","ok","हाँ","हां","पक्का")){farmVoicePendingOrder=false;speakFarmFresh("మీ order place చేస్తున్నాను.");placeOrder();}
+    if(has("confirm","yes","అవును","కన్ఫర్మ్","ఓకే","ok","avunu","sare","हाँ","हां","पक्का")){farmVoicePendingOrder=false;speakFarmFresh("మీ order place చేస్తున్నాను.");placeOrder().then(()=>{const m=$("orderMessage")?.textContent||"";speakFarmFresh(m.includes("successfully")?"మీ order విజయవంతంగా place అయింది. "+m:m||"Order status చూపిస్తున్నాను.");});}
    else if(has("cancel","వద్దు","క్యాన్సిల్","no","नहीं","रद्द")){farmVoicePendingOrder=false;done("Order cancel చేశాను.");}
    else speakFarmFresh("Order పెట్టడానికి confirm లేదా yes అని చెప్పండి. రద్దు చేయడానికి cancel అని చెప్పండి.");
    return;
   }
   if(has("stop voice","ఆపు","ఆపేయి","వాయిస్ ఆపు")){if("speechSynthesis"in window)window.speechSynthesis.cancel();voiceStatus("Voice control ఆపబడింది.");return;}
   if(has("open home","go home","హోమ్","ఇంటికి వెళ్లు")){showPage("home");done("Home page తెరిచాను.");return;}
-  if(has("open shop","show shop","షాప్","వస్తువులు చూపించు")){showPage("shop");done("Shop తెరిచాను.");return;}
-  if(has("open cart","show cart","కార్ట్","బుట్ట చూపించు")){showPage("cart");done("Cart తెరిచాను.");return;}
-  if(has("my orders","show orders","track order","ఆర్డర్ వివరాలు","నా ఆర్డర్లు","ఆర్డర్ ఎక్కడ")){showPage("orders");done("మీ orders చూపిస్తున్నాను.");return;}
+   if(has("open shop","show shop","షాప్","వస్తువులు చూపించు","shop chupinchu")){showPage("shop");setTimeout(()=>{const x=$("products");if(x)x.scrollIntoView({behavior:"smooth",block:"start"});},450);done("Shop తెరిచాను. Products చూపిస్తున్నాను.");return;}
+   if(has("open cart","show cart","కార్ట్","బుట్ట చూపించు","cart chupinchu")){showPage("cart");setTimeout(()=>{const x=$("page-cart");if(x)x.scrollIntoView({behavior:"smooth",block:"start"});},350);done("Cart తెరిచాను.");return;}
+   if(has("my orders","show orders","track order","ఆర్డర్ వివరాలు","నా ఆర్డర్లు","ఆర్డర్ ఎక్కడ","orders chupinchu","naa orders")){showPage("orders");setTimeout(()=>{const x=$("page-orders");if(x)x.scrollIntoView({behavior:"smooth",block:"start"});},350);done("మీ orders చూపిస్తున్నాను.");return;}
   if(has("profile","నా వివరాలు","ప్రొఫైల్")){showPage("profile");done("Profile తెరిచాను.");return;}
   if(has("address","delivery location","చిరునామా","అడ్రస్","च पता")){showPage("delivery");done("Delivery address page తెరిచాను.");return;}
   if(has("map","మ్యాప్","లొకేషన్ చూపించు")){showPage("delivery");setTimeout(()=>openFarmMapPicker(),250);done("Map తెరిచాను. మీ ఇంటి దగ్గర pin పెట్టండి.");return;}
@@ -743,14 +743,14 @@ function startVoiceSearch(){
   if(has("increase","add one more","quantity పెంచు","ఇంకొకటి వేయి")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,1);done(item.name+" quantity పెంచాను.");}else done("Cart లో product లేదు.");return;}
   if(has("decrease","quantity తగ్గించు","ఒకటి తగ్గించు")){const item=cart[cart.length-1];if(item){changeCartQty(item.id,-1);done(item.name+" quantity తగ్గించాను.");}else done("Cart లో product లేదు.");return;}
   if(has("price","rate","cost","ధర","రేటు","ఎంత")){const found=findProducts(spoken);if(found.length){const p=found[0];done(p.name+" ధర "+p.price+" రూపాయలు, "+(p.qty||"ఒక unit")+" కు.");return;}}
-  if(has("vegetables","కూరగాయలు")){setHomeCategory("Vegetables");showPage("home");done("కూరగాయలు చూపిస్తున్నాను.");return;}
-  if(has("fruits","పండ్లు")){setHomeCategory("Fruits");showPage("home");done("పండ్లు చూపిస్తున్నాను.");return;}
-  if(has("milk","dairy","పాలు")){setHomeCategory("Milk & Dairy");showPage("home");done("పాలు మరియు పాల ఉత్పత్తులు చూపిస్తున్నాను.");return;}
+   if(has("vegetables","కూరగాయలు","vegetables chupinchu")){setHomeCategory("Vegetables");showPage("home");scrollToProducts("home");done("కూరగాయలు చూపిస్తున్నాను.");return;}
+   if(has("fruits","పండ్లు","fruits chupinchu")){setHomeCategory("Fruits");showPage("home");scrollToProducts("home");done("పండ్లు చూపిస్తున్నాను.");return;}
+   if(has("milk","dairy","పాలు","milk chupinchu")){setHomeCategory("Milk & Dairy");showPage("home");scrollToProducts("home");done("పాలు మరియు పాల ఉత్పత్తులు చూపిస్తున్నాను.");return;}
   if(has("eggs","poultry","గుడ్లు")){setHomeCategory("Eggs & Poultry");showPage("home");done("గుడ్లు మరియు poultry products చూపిస్తున్నాను.");return;}
   if(has("fish","చేపలు")){setHomeCategory("Fish & Seafood");showPage("home");done("చేపలు చూపిస్తున్నాను.");return;}
   if(has("rice","grains","బియ్యం","ధాన్యాలు")){setHomeCategory("Grains");showPage("home");done("ధాన్యాలు చూపిస్తున్నాను.");return;}
-  const orderIntent=has("order","ఆర్డర్ చేయి","ఆర్డర్ పెట్టు","ऑर्डर");
-  const addIntent=has("add","buy","కార్ట్ లో వేయి","కార్ట్‌లో వేయి","కొను","కొనండి","खरीद");
+   const orderIntent=has("order","ఆర్డర్ చేయి","ఆర్డర్ పెట్టు","ఆర్డర్ చెయ్","order chey","order pettu","ఆర్డర్","ऑर्डर");
+   const addIntent=has("add","buy","కార్ట్ లో వేయి","కార్ట్‌లో వేయి","కార్ట్ లో పెట్టు","cart lo veyyi","cart lo pettu","కొను","కొనండి","खरीद");
   const found=findProducts(spoken);
   if(found.length){
    const p=found[0];
@@ -767,7 +767,7 @@ function startVoiceSearch(){
     return;
    }
    $("search").value=cleanQuery(spoken);if($("homeSearchInput"))$("homeSearchInput").value=cleanQuery(spoken);if($("voiceSearchInput"))$("voiceSearchInput").value=cleanQuery(spoken);
-   homeCategoryFilter="";renderProducts();showPage("search");scrollToProducts();
+   homeCategoryFilter="";showPage("search");renderProducts();scrollToProducts("search");
    const summary=found.slice(0,4).map(x=>x.name+" "+x.price+" rupees "+(x.qty||"unit")).join(". ");
    speakFarmFresh(found.length+" products దొరికాయి. "+summary+". Products మీకు కనిపించేలా తెరిచాను.");
    return;
