@@ -493,17 +493,17 @@ export default {
         const kind=String(url.searchParams.get("kind")||"");
         const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(!["selfie","profile","id"].includes(kind)) return json({success:false,error:"Invalid verification photo type."},400,origin);
-        if(!env.DELIVERY_VERIFICATION_BUCKET) return json({success:false,code:"STORAGE_NOT_CONFIGURED",error:"Private photo storage is not configured yet. Connect the private R2 bucket first."},503,origin);
         const type=request.headers.get("Content-Type")||"";
         if(!/^image\/(jpeg|png|webp)$/.test(type)) return json({success:false,error:"Upload a JPG, PNG or WEBP image."},400,origin);
-        const bytes=await request.arrayBuffer();
-        if(!bytes.byteLength||bytes.byteLength>5*1024*1024) return json({success:false,error:"Photo must be 5 MB or smaller."},400,origin);
+        const bytes=new Uint8Array(await request.arrayBuffer());
+        if(!bytes.byteLength||bytes.byteLength>500*1024) return json({success:false,error:"Compressed photo must be 500 KB or smaller."},400,origin);
+        let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+        const photoData=btoa(binary);
         const key="delivery-verification/"+mobile+"/"+date+"/"+kind+"-"+Date.now();
-        await env.DELIVERY_VERIFICATION_BUCKET.put(key,bytes,{httpMetadata:{contentType:type,cacheControl:"private, no-store"}});
         const recordId=mobile+"__"+date;
         const current=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)).catch(()=>null);
         const existing=current?.fields?Object.fromEntries(Object.entries(current.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Status"]:"pending",updatedAt:new Date().toISOString()};
+        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:"pending",updatedAt:new Date().toISOString()};
         if(kind==="selfie") next.status="pending"; else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
         if(kind==="selfie"){
@@ -778,10 +778,16 @@ export default {
         }
         if (path === "/admin/verification-photo" && request.method === "GET") {
           const key=String(url.searchParams.get("key")||"");
-          if(!key.startsWith("delivery-verification/")||key.includes("..")||!env.DELIVERY_VERIFICATION_BUCKET)return json({success:false,error:"Photo not found."},404,origin);
-          const object=await env.DELIVERY_VERIFICATION_BUCKET.get(key);
-          if(!object)return json({success:false,error:"Photo not found."},404,origin);
-          return new Response(object.body,{headers:{"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Cache-Control":"private, no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin"}});
+          const parts=key.split("/");
+          if(parts.length!==4||parts[0]!=="delivery-verification"||!/^\\d{8,15}$/.test(parts[1])||parts[2].includes(".."))return json({success:false,error:"Photo not found."},404,origin);
+          const record=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(parts[1]+"__"+parts[2])).catch(()=>null);
+          if(!record?.fields)return json({success:false,error:"Photo not found."},404,origin);
+          const values=Object.fromEntries(Object.entries(record.fields).map(([k,v])=>[k,fromFirestore(v)]));
+          const kind=parts[3].split("-")[0];
+          if(!["selfie","profile","id"].includes(kind)||values[kind+"Key"]!==key||!values[kind+"Data"])return json({success:false,error:"Photo not found."},404,origin);
+          const binary=atob(values[kind+"Data"]),bytes=new Uint8Array(binary.length);
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+          return new Response(bytes,{headers:{"Content-Type":values[kind+"ContentType"]||"application/octet-stream","Cache-Control":"private, no-store","Access-Control-Allow-Origin":origin,"Vary":"Origin"}});
         }
         if (path === "/admin/verification-status" && request.method === "POST") {
           const mobile=String(body.mobile||"").trim(),date=String(body.date||"").trim(),status=String(body.status||"");
