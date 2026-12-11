@@ -142,7 +142,7 @@ nav select{flex:0 0 auto;min-width:92px}
 
 /* One voice button moves beside the search field on the active page. */
 .farm-search-voice-row{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important}
-.farm-search-voice-row input{flex:1!important;min-width:0!important}
+.farm-search-voice-row input{flex:1!important;min-width:0!important}.shop-categories .category{width:100%;min-height:95px;background:#fff;color:#176b3a;border:1px solid #d9edcf;border-radius:14px;box-shadow:0 2px 8px #176b3a12;cursor:pointer}.shop-categories .category:active{background:#e8f5e9;transform:scale(.98)}.voice-only-row{min-height:46px;justify-content:flex-end;margin:8px 0}.voice-only-row #farmVoiceFloat{display:inline-flex!important}
 #farmVoiceFloat{position:static!important;flex:0 0 44px!important;width:44px!important;height:44px!important;border:0!important;border-radius:12px!important;background:#176b3a!important;color:#fff!important;font-size:21px!important;box-shadow:0 2px 7px #0002!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;touch-action:manipulation}
 #farmVoiceFloat:active{transform:scale(.96)}
 body.login-active #farmVoiceFloat{display:none!important}
@@ -210,12 +210,13 @@ body.login-active #farmVoiceFloat{display:none!important}
  <div id="page-shop" class="app-page">
   <div class="farm-search-voice-row" id="shopSearchVoiceRow"><input class="search" id="search" placeholder="🔍 Search vegetables, rice, milk, village..." oninput="renderProducts()"></div>
   <h2 class="section" id="categories">Shop by Category</h2>
-  <div class="categories">
-   <div class="category">🥬<br>Vegetables</div><div class="category">🍎<br>Fruits</div>
-   <div class="category">🌾<br>Grains & Pulses</div><div class="category">🥛<br>Milk & Dairy</div>
-   <div class="category">🥚<br>Eggs & Poultry</div><div class="category">🐟<br>Fish & Seafood</div>
-   <div class="category">🌱<br>Seeds & Farm Supplies</div><div class="category">🧺<br>Village Products</div>
+  <div class="categories shop-categories">
+   <button type="button" class="category" onclick="setShopCategory('Vegetables')">🥬<br>Vegetables</button><button type="button" class="category" onclick="setShopCategory('Fruits')">🍎<br>Fruits</button>
+   <button type="button" class="category" onclick="setShopCategory('Grains & Pulses')">🌾<br>Grains & Pulses</button><button type="button" class="category" onclick="setShopCategory('Milk & Dairy')">🥛<br>Milk & Dairy</button>
+   <button type="button" class="category" onclick="setShopCategory('Eggs & Poultry')">🥚<br>Eggs & Poultry</button><button type="button" class="category" onclick="setShopCategory('Fish & Seafood')">🐟<br>Fish & Seafood</button>
+   <button type="button" class="category" onclick="setShopCategory('Seeds & Farm Supplies')">🌱<br>Seeds & Farm Supplies</button><button type="button" class="category" onclick="setShopCategory('Village Products')">🧺<br>Village Products</button>
   </div>
+  <div class="row" style="justify-content:center;margin:10px 0"><button type="button" class="secondary" onclick="setShopCategory('')">Show All Categories</button></div>
   <h2 class="section" id="products">Fresh Products</h2>
   <p class="muted" style="text-align:center">రైతులు జోడించిన ఉత్పత్తులు ఇక్కడ కనిపిస్తాయి.</p>
   <div class="products" id="productList"></div>
@@ -299,7 +300,7 @@ body.login-active #farmVoiceFloat{display:none!important}
  </div>
  <div id="page-cart" class="app-page">
   <section class="panel" id="cart">
-   <h2>🛒 Your Shopping Cart</h2><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3>
+   <h2>🛒 Your Shopping Cart</h2><div class="farm-search-voice-row voice-only-row" id="cartVoiceRow" aria-label="Voice assistant"></div><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3>
    <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
    <label>Payment Method</label><div class="payment-choice"><label><input type="radio" name="paymentMethod" value="cod" checked> Cash on Delivery (COD)</label><label class="payment-disabled"><input type="radio" name="paymentMethod" value="online" disabled> Online Payment (Coming soon)</label></div>
    <button onclick="placeOrder()">Place Order</button><p id="orderMessage" class="muted small" aria-live="polite"></p>
@@ -307,7 +308,7 @@ body.login-active #farmVoiceFloat{display:none!important}
   </section>
  </div>
  <div id="page-orders" class="app-page">
-  <section class="panel" id="orders"><h2 class="section">📦 My Orders & Tracking</h2><button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button><div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div><p class="muted small">Order status seller / admin update చేసినప్పుడు ఇక్కడ refresh చేసి చూడవచ్చు. Live map tracking ఇంకా configure చేయాలి.</p></section>
+  <section class="panel" id="orders"><h2 class="section">📦 My Orders & Tracking</h2><div class="farm-search-voice-row voice-only-row" id="ordersVoiceRow" aria-label="Voice assistant"></div><button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button><div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div><p class="muted small">Order status seller / admin update చేసినప్పుడు ఇక్కడ refresh చేసి చూడవచ్చు. Live map tracking ఇంకా configure చేయాలి.</p></section>
  </div>
  <div id="page-profile" class="app-page">
   <section class="panel" id="dashboard">
@@ -345,6 +346,13 @@ function notify(text,isError=false){const login=$("loginScreen");if(login&&login
 let homeCategoryFilter="";
 function scrollHomeCategories(direction){const strip=$("homeCategoryStrip");if(strip)strip.scrollBy({left:direction*190,behavior:"smooth"});}
 function setHomeCategory(category){homeCategoryFilter=category;const input=$("search");if(input)input.value="";const h=$("homeProductsHeading");if(h)h.textContent=category?"🌿 "+category:"🌿 All Fresh Products";renderProducts();}
+function setShopCategory(category){
+ homeCategoryFilter=category||"";
+ const input=$("search");if(input)input.value="";
+ const heading=$("products");if(heading)heading.textContent=category?"Fresh Products · "+category:"Fresh Products";
+ renderProducts();
+ const target=$("productList");if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),120);
+}
 function syncHomeSearch(value){const input=$("search");if(input)input.value=value;homeCategoryFilter="";renderProducts();}
 function toggleFarmMenu(close){const p=$("farmMenu");if(!p)return;if(close)p.classList.add("hidden");else p.classList.toggle("hidden");}
 function showFarmHelp(){toggleFarmMenu(true);notify("Help: For order support, open My Orders. For address support, open Delivery Location. Official customer care contact will be added after confirmation.");}
@@ -737,7 +745,7 @@ function voiceStatus(message){const el=$("voiceStatus");if(el){el.textContent=me
 function moveFarmVoiceToActiveSearch(){
  const mic=$("farmVoiceFloat"),status=$("voiceStatus");if(!mic)return;
  const active=document.querySelector(".app-page.active");
- const row=active?.querySelector("#homeSearchVoiceRow, #shopSearchVoiceRow, #voiceSearchVoiceRow");
+ const row=active?.querySelector("#homeSearchVoiceRow, #shopSearchVoiceRow, #voiceSearchVoiceRow, #cartVoiceRow, #ordersVoiceRow");
  if(row){row.appendChild(mic);row.insertAdjacentElement("afterend",status);mic.style.display="inline-flex";}
  else{mic.style.display="none";if(status)status.style.display="none";}
 }
