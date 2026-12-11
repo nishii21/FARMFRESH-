@@ -503,14 +503,18 @@ export default {
         const recordId=mobile+"__"+date;
         const current=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)).catch(()=>null);
         const existing=current?.fields?Object.fromEntries(Object.entries(current.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:"pending",updatedAt:new Date().toISOString()};
-        if(kind==="selfie") next.status="pending"; else next.initialStatus="pending";
+        const checkedAt=new Date().toISOString();
+        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:"pending",updatedAt:checkedAt};
+        if(kind==="selfie") {
+          next.status="pending";
+          next.uploadChecks={status:"passed",contentType:type,bytes:bytes.byteLength,checkedAt,checks:["supported_image_type","non_empty_file","maximum_500kb"]};
+        } else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
         if(kind==="selfie"){
           const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
           if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:false,selfiePendingDate:date});}
         }
-        return json({success:true,status:"pending",date,message:"Photo submitted. Admin approval is required before going Online."},200,origin);
+        return json({success:true,status:"pending",uploadChecks:"passed",date,message:"Photo upload checks passed. Admin visual review is still required before going Online."},200,origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
