@@ -429,6 +429,40 @@ export default {
         return json({ success: true, orders: sellerOrders }, 200, origin);
       }
 
+      if (path === "/delivery/settings" && request.method === "GET") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const doc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        const fields = doc?.fields || {};
+        return json({ success: true, driver: {
+          isOnline: fields.isOnline?.booleanValue === true,
+          serviceArea: fields.serviceArea ? fromFirestore(fields.serviceArea) : null
+        } }, 200, origin);
+      }
+      if (path === "/delivery/settings" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const isOnline = body.isOnline === true;
+        const area = body.serviceArea || {};
+        const latitude = Number(area.latitude), longitude = Number(area.longitude), radiusKm = Number(area.radiusKm);
+        if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+            !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+            ![2,5,10,15,20].includes(radiusKm)) {
+          return json({ success: false, error: "Choose a valid map location and range (2, 5, 10, 15 or 20 km)." }, 400, origin);
+        }
+        const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
+        await saveDocument(env, "deliveryDrivers", mobile, {
+          name: current.fields.name.stringValue, mobile,
+          vehicleType: current.fields.vehicleType?.stringValue || "",
+          vehicleNumber: current.fields.vehicleNumber?.stringValue || "",
+          active: true, isOnline,
+          serviceArea: { latitude, longitude, radiusKm },
+          settingsUpdatedAt: new Date().toISOString()
+        });
+        return json({ success: true, isOnline, serviceArea: { latitude, longitude, radiusKm } }, 200, origin);
+      }
+
       if (path === "/delivery/orders" && request.method === "GET") {
         const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
@@ -499,7 +533,7 @@ export default {
           const drivers = await readCollection(env, "deliveryDrivers");
           return json({ success: true, drivers: drivers.filter(d => d.active !== false).map(d => ({
             name: d.name || "", mobile: d.mobile || "", vehicleType: d.vehicleType || "",
-            vehicleNumber: d.vehicleNumber || ""
+            vehicleNumber: d.vehicleNumber || "", isOnline: d.isOnline === true, serviceArea: d.serviceArea || null
           })) }, 200, origin);
         }
         if (path === "/admin/assign-delivery" && request.method === "POST") {
