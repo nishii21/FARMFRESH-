@@ -535,7 +535,7 @@ async function restoreDeliverySession(){
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){loadOrders();loadDeliveryOffers();loadDeliverySettings()}},15000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body></html>
