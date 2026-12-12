@@ -437,13 +437,13 @@ export default {
       }
 
       if (path === "/seller/store-location" && request.method === "GET") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const farmerMobile=await verifyFarmerSession(token,env);
         const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
         return json({success:true,storeLocation:doc?.fields?.storeLocation?fromFirestore(doc.fields.storeLocation):null},200,origin);
       }
       if (path === "/seller/store-location" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const farmerMobile=await verifyFarmerSession(token,env);
         const latitude=Number(body.latitude),longitude=Number(body.longitude);
         if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)
