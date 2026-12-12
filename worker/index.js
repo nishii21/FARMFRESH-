@@ -799,6 +799,7 @@ export default {
         await saveDocument(env, "orders", orderId, {
           ...existingOrderFields,
           status: body.status,
+          sellerStatus: body.status,
           updatedAt: new Date().toISOString()
         });
         return json({ success: true, orderId, status: body.status }, 200, origin);
