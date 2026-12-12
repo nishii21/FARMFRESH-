@@ -17,12 +17,13 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <body>
 <header><h1>🌿 FarmFresh Admin</h1><p>Orders & Delivery Partner Assignment</p></header>
 <main>
-<section class="panel" id="loginPanel">
+<section class="panel hidden" id="loginPanel">
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
 <div class="row"><button id="loginBtn" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p><div class="panel" style="margin-top:14px;background:#f8fcf8"><h3>Contact Support</h3><p class="muted">Forgot your Admin Secret Key or having trouble signing in?</p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Login%20Help" style="color:#176b3a;font-weight:700">✉ Email FarmFresh Support</a></p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0AI%20forgot%20my%20Admin%20Secret%20Key.%20Please%20verify%20my%20admin%20identity%20and%20guide%20me%20through%20a%20secure%20reset.%0AI%20will%20not%20send%20my%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700">Forgot Secret Key? — Request secure reset</a></p><p class="muted">For security, the existing key cannot be displayed or recovered by email. Support must verify your identity before arranging a reset.</p></div>
 </section>
+<p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><button class="secondary back-btn" type="button" onclick="goBack()">← Back</button><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Support"><span class="qicon">🎧</span><span>Contact Support</span></a></nav>
 <div class="row" id="ordersPanel"><h2 style="flex:2">Customer Orders</h2></div>
@@ -71,7 +72,7 @@ async function setWithdrawalStatus(id,status){
  catch(e){$("message").textContent=e.message;}
 }
 function goBack(){if(window.history.length>1){window.history.back();}else{$("message").textContent="No previous page is available.";}}
-async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved)return;adminKey=saved;try{await api("/admin/delivery-drivers");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();}catch(e){sessionStorage.removeItem("farmfreshAdminKey");adminKey="";$("message").textContent="Session expired. Please login again.";}}
+async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script></body></html>
