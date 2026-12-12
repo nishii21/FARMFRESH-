@@ -467,7 +467,7 @@ function renderFarmFreshDeliveryOrderMaps(list){
   if(!valid(store)&&!valid(home)&&!valid(driver)){el.innerHTML='<div style="padding:18px;color:#52665a">Store / customer coordinates are not available yet.</div>';return;}
   let map=window.ffDeliveryOrderMaps[id];
   if(!map){const first=valid(store)?store:valid(home)?home:driver;map=L.map(el,{zoomControl:true,scrollWheelZoom:false}).setView([Number(first.latitude),Number(first.longitude)],14);const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});tiles.addTo(map);tiles.on('tileerror',()=>{if(!map._ffFallback){map._ffFallback=true;L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}).addTo(map);}});window.ffDeliveryOrderMaps[id]=map;}
-  map.eachLayer(layer=>{if(layer instanceof L.Marker||layer instanceof L.Polyline)map.removeLayer(layer);});
+  map.eachLayer(layer=>{if(layer instanceof L.Marker||layer instanceof L.Polyline||layer instanceof L.CircleMarker)map.removeLayer(layer);});
   const points=[];
   const pin=(p,emoji,label)=>{if(!valid(p))return;const ll=[Number(p.latitude),Number(p.longitude)];points.push(ll);L.marker(ll,{icon:L.divIcon({className:'',html:'<span class="ff-map-pin">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,28]})}).addTo(map).bindPopup(label);};
   pin(store,'🏪','Store / Pickup');pin(home,'🏠','Customer Home');pin(driver,'🚴','Your live delivery location');
