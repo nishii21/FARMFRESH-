@@ -702,7 +702,14 @@ async function loadOrders(){
     if(!res.ok||!data.success)throw Error(data.error||("Orders request failed ("+res.status+")."));
     const orders=Array.isArray(data.orders)?data.orders:[];
     if(!orders.length&&cached.length&&attempt<2){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));continue;}
-    if(orders.length){localStorage.setItem(cacheKey,JSON.stringify(orders));renderFarmFreshOrders(orders);}
+    if(orders.length){
+     const merged=new Map();
+     for(const order of cached)if(order&&order.id)merged.set(String(order.id),order);
+     for(const order of orders)if(order&&order.id)merged.set(String(order.id),{...(merged.get(String(order.id))||{}),...order});
+     const allOrders=[...merged.values()].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+     try{localStorage.setItem(cacheKey,JSON.stringify(allOrders));}catch(e){console.warn("Could not update local order cache:",e);}
+     renderFarmFreshOrders(allOrders);
+    }
     else if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
