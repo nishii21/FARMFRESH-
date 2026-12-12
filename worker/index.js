@@ -376,6 +376,17 @@ export default {
         }, sessionToken }, 200, origin);
       }
 
+      if (path === "/farmer/session" && request.method === "POST") {
+        const mobile = await verifyMsg91(body.accessToken, env);
+        const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!farmerDoc?.fields?.name?.stringValue) {
+          return json({ success: false, registered: false, error: "Farmer account not found. Please register first." }, 404, origin);
+        }
+        const farmer = Object.fromEntries(Object.entries(farmerDoc.fields || {}).map(([k,v]) => [k,fromFirestore(v)]));
+        const sessionToken = await createFarmerSession(mobile, env);
+        return json({ success: true, registered: true, mobile, farmer, sessionToken }, 200, origin);
+      }
+
       if (path === "/" || path === "/register") {
         const bearer = request.headers.get("Authorization") || "";
         const deliveryMatch = bearer.match(/^Bearer\s+(.+)$/i);
