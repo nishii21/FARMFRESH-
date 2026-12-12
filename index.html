@@ -685,7 +685,8 @@ function farmMapplsSetPin(lat,lng){
  }
 }
 function updateFarmGoogleMapPreview(lat,lng,zoom=17){const frame=$("farmGoogleMapPreview");if(!frame||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return;const query=Number(lat)+","+Number(lng);const next="https://www.google.com/maps?q="+encodeURIComponent(query)+"&z="+Math.max(5,Math.min(20,Number(zoom)||17))+"&output=embed";if(frame.src!==next)frame.src=next;}
-function setCustomerCoordinateField(lat,lng){const input=$("customerGoogleCoords");if(input)input.value=Number(lat).toFixed(6)+", "+Number(lng).toFixed(6);}\nfunction updateFarmMapPin(lat,lng,zoom=18){
+function setCustomerCoordinateField(lat,lng){const input=$("customerGoogleCoords");if(input)input.value=Number(lat).toFixed(6)+", "+Number(lng).toFixed(6);}
+function updateFarmMapPin(lat,lng,zoom=18){
  currentCoords={latitude:Number(lat),longitude:Number(lng)};
  $("mapPickerCoordinates").textContent=`📍 Selected: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
  updateFarmGoogleMapPreview(lat,lng,zoom);
@@ -748,7 +749,9 @@ function openMap(){if(currentCoords){openFarmMapPicker();updateFarmMapPin(curren
 function openCheckoutMapPicker(){farmReturnToCheckoutAfterAddressSave=true;showPage("delivery");setTimeout(()=>{getMyLocation();},180);}
 function useSavedDeliveryAddressAtCheckout(){try{const saved=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");const address=saved?.address||currentUser?.address||"";if(!address){$("checkoutAddressMessage").textContent="Saved address లేదు. Map లో location select చేసి Save Delivery Address నొక్కండి.";return;} $("checkoutAddress").value=address;$("checkoutAddressMessage").textContent="✅ Saved delivery address selected.";}catch(e){$("checkoutAddressMessage").textContent="Saved address చదవలేకపోయాం. మళ్లీ ప్రయత్నించండి.";}}
 let farmReturnToCheckoutAfterAddressSave=false;
-function showAddressSavedPopup(address){const el=$("addressSaveMessage");if(!el)return;el.textContent="✅ Address Saved Successfully!\n"+address+"\nమీ Home, Profile మరియు Checkout లో ఈ address ఉపయోగించవచ్చు.";el.classList.add("address-save-success");el.scrollIntoView({behavior:"smooth",block:"nearest"});}\nfunction closeAddressSavedPopup(){}\nfunction saveDeliveryAddress(){
+function showAddressSavedPopup(address){const el=$("addressSaveMessage");if(!el)return;el.textContent="✅ Address Saved Successfully!\n"+address+"\nమీ Home, Profile మరియు Checkout లో ఈ address ఉపయోగించవచ్చు.";el.classList.add("address-save-success");el.scrollIntoView({behavior:"smooth",block:"nearest"});}
+function closeAddressSavedPopup(){}
+function saveDeliveryAddress(){
  const value=id=>($(id)?.value||"").trim();
  const say=(t,isError=false)=>{const el=$("addressSaveMessage");if(el){el.textContent=t;el.style.color=isError?"#b42318":"#176b3a";el.style.fontWeight="bold";el.classList.toggle("address-save-success",!isError&&t.startsWith("✅"));}const top=$("locationMessage");if(top)top.textContent="";const notice=$("appNotice");if(notice)notice.style.display="none";};
  const village=value("addressVillage");if(!village){say("Village / Town పేరు నమోదు చేయండి.",true);$("addressVillage")?.focus();return;}
