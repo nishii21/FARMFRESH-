@@ -699,8 +699,9 @@ function updateFarmMapPin(lat,lng,zoom=18){
   const hybrid=L.layerGroup([satellite,roadsOverlay,labels]);
   const roads=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
   const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
-  hybrid.addTo(farmMap);
-  L.control.layers({"Hybrid — Satellite + Place Names":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":roads,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(farmMap);
+  roads.addTo(farmMap);
+  L.control.layers({"Road Map — OpenStreetMap":roads,"Hybrid — Satellite + Place Names":hybrid,"Satellite":satellite,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(farmMap);
+  hybrid.on("tileerror",function(){if(!farmMap.hasLayer(roads)){roads.addTo(farmMap);}});
   L.control.zoom({position:"bottomright"}).addTo(farmMap);
   L.control.scale({metric:true,imperial:false,position:"bottomleft"}).addTo(farmMap);
   const gps=farmGpsCoords||{latitude:Number(lat),longitude:Number(lng)};
