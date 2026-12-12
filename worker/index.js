@@ -436,6 +436,25 @@ export default {
         return json({ success: true, id }, 200, origin);
       }
 
+      if (path === "/seller/store-location" && request.method === "GET") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+        return json({success:true,storeLocation:doc?.fields?.storeLocation?fromFirestore(doc.fields.storeLocation):null},200,origin);
+      }
+      if (path === "/seller/store-location" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const latitude=Number(body.latitude),longitude=Number(body.longitude);
+        if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)
+          return json({success:false,error:"Select a valid Farm / Shop map location."},400,origin);
+        const current=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile));
+        const farmer=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+        const storeLocation={latitude,longitude,address:String(body.address||"").slice(0,500),updatedAt:new Date().toISOString()};
+        await saveDocument(env,"farmers",farmerMobile,{...farmer,storeLocation});
+        return json({success:true,storeLocation},200,origin);
+      }
+
       if (path === "/seller/products" && request.method === "GET") {
         const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
@@ -859,19 +878,41 @@ export default {
       const sessionToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const mobile = await verifyUserSession(sessionToken, env, "customer");
       if (path === "/orders" && request.method === "POST") {
-        const id = crypto.randomUUID();
-        await saveDocument(env, "orders", id, {
-          ...body.order, customerMobile: mobile,
-          createdAt: new Date().toISOString(), status: "placed"
-        });
+        const id=crypto.randomUUID();
+        const orderData={...body.order,customerMobile:mobile,createdAt:new Date().toISOString(),status:"placed"};
+        const firstProduct=Array.isArray(orderData.items)?orderData.items.find(item=>item.productId):null;
+        if(firstProduct?.productId){
+          try{
+            const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(firstProduct.productId));
+            const farmerMobile=productDoc.fields?.farmerMobile?.stringValue||"";
+            if(farmerMobile){
+              orderData.farmerMobile=farmerMobile;
+              const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+              if(farmerDoc?.fields?.storeLocation)orderData.storeLocation=fromFirestore(farmerDoc.fields.storeLocation);
+            }
+          }catch(e){console.warn("Could not attach seller store location:",e.message);}
+        }
+        await saveDocument(env,"orders",id,orderData);
         const deliveryAssignment=await dispatchNextDeliveryPartner(env,id);
-        return json({ success: true, id, deliveryAssignment: deliveryAssignment.success ? "offered" : "waiting" }, 200, origin);
+        return json({success:true,id,deliveryAssignment:deliveryAssignment.success?"offered":"waiting",storeLocation:orderData.storeLocation||null},200,origin);
       }
       if (path === "/orders" && request.method === "GET") {
-        const orders = await readCollection(env, "orders");
-        return json({ success: true, orders: orders.filter(o =>
-          o.customerMobile === mobile || o.farmerMobile === mobile
-        ) }, 200, origin);
+        const orders=await readCollection(env,"orders");
+        const mine=orders.filter(o=>o.customerMobile===mobile||o.farmerMobile===mobile);
+        for(const order of mine){
+          if(order.storeLocation||!Array.isArray(order.items))continue;
+          const product=order.items.find(item=>item.productId);if(!product)continue;
+          try{
+            const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
+            const farmerMobile=productDoc.fields?.farmerMobile?.stringValue||"";
+            if(farmerMobile){
+              order.farmerMobile=order.farmerMobile||farmerMobile;
+              const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+              if(farmerDoc?.fields?.storeLocation)order.storeLocation=fromFirestore(farmerDoc.fields.storeLocation);
+            }
+          }catch(e){console.warn("Store location lookup skipped:",e.message);}
+        }
+        return json({success:true,orders:mine},200,origin);
       }
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
