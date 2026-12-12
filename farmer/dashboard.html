@@ -1,1 +1,15 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farmer Dashboard</title><link rel="stylesheet" href="style.css"></head><body><header><h1>Farmer Dashboard</h1><p id="welcome">FarmFresh Seller</p></header><main class="wrap"><div class="nav"><a href="dashboard.html">Dashboard</a><a href="location.html">Shop Location</a><a href="products.html">Products</a><a href="orders.html">Customer Orders</a><a href="#" onclick="logout()">Logout</a></div><section class="card"><h2>My Farm / Shop</h2><p id="storeMsg" class="status">Loading…</p><a href="location.html">Set Shop Location on Map →</a></section><section class="card"><h3>Quick Actions</h3><a href="products.html">Manage Products</a><br><br><a href="orders.html">Manage Customer Orders</a></section></main><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farmer Home - FarmFresh</title><link rel="stylesheet" href="style.css"></head>
+<body><header><h1>🌿 Farmer Home</h1><p>FarmFresh Seller Portal</p></header>
+<main class="wrap">
+<section class="profile-card">
+  <div class="profile-top"><div class="profile-avatar" aria-hidden="true">👨‍🌾</div><div><span class="profile-kicker">MY PROFILE</span><h2 id="farmerName">Farmer</h2><p id="farmerShop">Farm / Shop details</p></div></div>
+  <div class="profile-details"><p><b>Mobile:</b> <span id="farmerMobile">—</span></p><p><b>Address:</b> <span id="farmerAddress">—</span></p><p><b>Category:</b> <span id="farmerCategory">—</span></p></div>
+  <div class="profile-actions"><a href="profile.html" class="profile-action">Edit Profile</a><button class="logout-btn" onclick="logout()">Logout</button></div>
+</section>
+<section class="card add-product-card"><div class="add-product-art" aria-hidden="true">🥬</div><div class="add-product-copy"><span class="profile-kicker">SELL ON FARMFRESH</span><h2>Add Product</h2><p>Add your fresh products with price, quantity and photo.</p><a class="primary-link" href="products.html">＋ Add Product</a></div></section>
+<section class="card"><h3>My Shop Location</h3><p id="storeMsg" class="status">Loading…</p><a href="location.html">Set / Update Shop Location →</a></section>
+<section class="card"><h3>Customer Orders</h3><p class="muted">View and update orders received for your shop.</p><a class="primary-link secondary-link" href="orders.html">View Orders</a></section>
+<section class="card"><h3>Help &amp; Support</h3><p class="muted">Need help? Check your mobile number, shop details, product photo and internet connection. If an action fails, take a screenshot of the error and keep it for support.</p><a href="mailto:">Contact Support</a></section>
+<div class="bottom-back"><a class="back-link" href="index.html">← Back to Farmer Login</a></div>
+</main><script src="app.js"></script></body></html>
