@@ -311,7 +311,12 @@ body.login-active #farmVoiceFloat{display:none!important}
    <div id="farmMapPlaceholder"></div>
    <p class="small muted">Map pin confirm చేసిన తర్వాత address details ఇక్కడ fill చేయండి. Saved address ఉంటే వివరాలు మార్చి మళ్లీ Save చేయవచ్చు.</p><button type="button" class="secondary" onclick="restoreDeliveryAddress()">✏️ Edit / Load Saved Address</button>
    <button type="button" class="secondary" onclick="useMapPinAddress()">✓ Use This Location</button>
-   <h3 style="color:#176b3a;margin:18px 0 5px">🏡 Enter Your Village Address</h3>
+   <h3 style="color:#176b3a;margin:18px 0 5px">🏡 Delivery Contact Details</h3>
+   <p class="muted small">డెలివరీ తీసుకునే వ్యక్తి వివరాలు నమోదు చేయండి. Save చేసిన తర్వాత Checkout లో ఆటోమేటిక్‌గా వస్తాయి.</p>
+   <label>Receiver Name</label><input id="addressReceiverName" placeholder="డెలివరీ తీసుకునే వారి పేరు">
+   <label>Contact Mobile Number</label><input id="addressReceiverMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number">
+   <label>Delivery Instructions (optional)</label><input id="addressInstructions" placeholder="ఉదా: ఇంటి ముందు కాల్ చేయండి">
+   <h3 style="color:#176b3a;margin:18px 0 5px">🏡 Delivery Address</h3>
    <p class="muted small">Map pin select చేసిన తర్వాత దొరికిన వివరాలు auto-fill అవుతాయి. తప్పుంటే మార్చండి.</p>
    <label>House / Door No. (optional)</label><input id="addressHouse" placeholder="ఉదా: H.No. 2-45">
    <label>Street / Area (optional)</label><input id="addressStreet" placeholder="Street / Colony / వీధి పేరు">
@@ -641,6 +646,7 @@ async function placeOrder(){
  const order={
   customerName:currentUser.name,
   address,
+  deliveryDetails:(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");return saved?.parts||null;}catch(e){return null;}})(),
   items:cart.map(p=>({productId:p.id,name:p.name,price:Number(p.price),quantity:p.count,unit:p.qty||""})),
   total:cart.reduce((s,p)=>s+Number(p.price)*p.count,0),
   customerLocation:currentCoords||null
@@ -853,23 +859,28 @@ async function lookupFarmAddress(lat,lng){
  try{
   if(window.google&&google.maps&&google.maps.Geocoder){
    const geocoder=new google.maps.Geocoder();
-   const result=await new Promise((resolve,reject)=>geocoder.geocode({location:{lat:Number(lat),lng:Number(lng)}},(results,status)=>{if(status==="OK"&&results&&results[0])resolve(results[0]);else reject(new Error("Google address lookup unavailable: "+status));}));
-   const parts={};
-   (result.address_components||[]).forEach(c=>{
-    const t=c.types||[],v=c.long_name;
-    if(t.includes("street_number"))parts.house_number=v;
-    if(t.includes("route"))parts.road=v;
-    if(t.includes("premise"))parts.premise=v;
-    if(t.includes("locality"))parts.city=v;
-    if(t.includes("postal_town"))parts.postal_town=v;
-    if(t.includes("sublocality_level_1")||t.includes("sublocality"))parts.sublocality=v;
-    if(t.includes("neighborhood"))parts.neighbourhood=v;
-    if(t.includes("administrative_area_level_3")){parts.admin3=v;parts.mandal=v;}
-    if(t.includes("administrative_area_level_2")){parts.admin2=v;parts.district=v;}
-    if(t.includes("administrative_area_level_1"))parts.state=v;
-    if(t.includes("postal_code"))parts.postcode=v;
+   const results=await new Promise((resolve,reject)=>geocoder.geocode({location:{lat:Number(lat),lng:Number(lng)}},(items,status)=>{if(status==="OK"&&items&&items.length)resolve(items);else reject(new Error("Google address lookup unavailable: "+status));}));
+   const parts={};let formatted="";
+   // Combine detailed street/area results with postal-code results; Google's first result may omit PIN.
+   results.forEach(result=>{
+    if(!formatted&&result.formatted_address)formatted=result.formatted_address;
+    (result.address_components||[]).forEach(c=>{
+     const t=c.types||[],v=c.long_name;
+     if(t.includes("street_number"))parts.house_number=v;
+     if(t.includes("route"))parts.road=v;
+     if(t.includes("premise"))parts.premise=v;
+     if(t.includes("locality"))parts.city=v;
+     if(t.includes("postal_town"))parts.postal_town=v;
+     if(t.includes("sublocality_level_1")||t.includes("sublocality"))parts.sublocality=v;
+     if(t.includes("neighborhood"))parts.neighbourhood=v;
+     if(t.includes("administrative_area_level_3")){parts.admin3=v;parts.mandal=v;}
+     if(t.includes("administrative_area_level_2")){parts.admin2=v;parts.district=v;}
+     if(t.includes("administrative_area_level_1"))parts.state=v;
+     if(t.includes("postal_code"))parts.postcode=v;
+    });
    });
-   applyIfCurrent(result.formatted_address,parts);return;
+   if(parts.postcode){applyIfCurrent(formatted,parts);return;}
+   window.farmFreshGooglePartialAddress={name:formatted,parts};
   }
  }catch(e){console.warn("Google reverse geocoding unavailable; trying free fallback:",e);}
  try{
@@ -878,8 +889,10 @@ async function lookupFarmAddress(lat,lng){
   if(!res.ok)throw new Error("Free address lookup unavailable");
   const d=await res.json();if(request!==farmAddressLookupRequest)return;
   const a=normalize(d);
-  const name=[d.locality,d.city,d.principalSubdivision,d.countryName,d.postcode].filter(Boolean).join(", ");
-  if(name){applyIfCurrent(name,a);return;}
+  const g=window.farmFreshGooglePartialAddress||{parts:{}};
+  Object.keys(g.parts||{}).forEach(k=>{if(!a[k])a[k]=g.parts[k];});
+  const name=[d.locality,d.city,d.principalSubdivision,d.countryName,d.postcode].filter(Boolean).join(", ")||g.name;
+  if(name){applyIfCurrent(name,a);if(!a.postcode)throw new Error("PIN code not supplied by primary geocoder");return;}
   throw new Error("No address returned");
  }catch(e){console.warn("BigDataCloud reverse geocoding unavailable; trying secondary fallback:",e);}
  try{
@@ -911,15 +924,19 @@ function closeAddressSavedPopup(){}
 function saveDeliveryAddress(){
  const value=id=>($(id)?.value||"").trim();
  const say=(t,isError=false)=>{const el=$("addressSaveMessage");if(el){el.textContent=t;el.style.color=isError?"#b42318":"#176b3a";el.style.fontWeight="bold";el.classList.toggle("address-save-success",!isError&&t.startsWith("✅"));}const top=$("locationMessage");if(top)top.textContent="";const notice=$("appNotice");if(notice)notice.style.display="none";};
+ const receiverName=value("addressReceiverName"),receiverMobile=value("addressReceiverMobile"),instructions=value("addressInstructions");
+ if(!receiverName){say("Delivery తీసుకునే వారి పేరు నమోదు చేయండి.",true);$("addressReceiverName")?.focus();return;}
+ if(!/^[6-9]\d{9}$/.test(receiverMobile)){say("Valid 10 digit mobile number నమోదు చేయండి.",true);$("addressReceiverMobile")?.focus();return;}
  const village=value("addressVillage");if(!village){say("Village / Town పేరు నమోదు చేయండి.",true);$("addressVillage")?.focus();return;}
- const pin=value("addressPincode");if(pin&&!/^\d{6}$/.test(pin)){say("PIN Code 6 digits ఉండాలి.",true);$("addressPincode")?.focus();return;}
+ const pin=value("addressPincode");if(!/^\d{6}$/.test(pin)){say("సరైన 6 digit PIN Code తప్పనిసరిగా నమోదు చేయండి. Map data లో PIN దొరకకపోతే India Post ద్వారా verify చేసి నమోదు చేయండి.",true);$("addressPincode")?.focus();return;}
  let coords=null;if(currentCoords&&Number.isFinite(Number(currentCoords.latitude))&&Number.isFinite(Number(currentCoords.longitude)))coords={latitude:Number(currentCoords.latitude),longitude:Number(currentCoords.longitude)};
- const parts={house:value("addressHouse"),street:value("addressStreet"),landmark:value("addressLandmark"),village,mandal:value("addressMandal"),district:value("addressDistrict"),state:value("addressState"),pincode:pin};
- const address=[parts.house,parts.street,parts.landmark,parts.village,parts.mandal,parts.district,parts.state,parts.pincode].filter(Boolean).join(", ");
+ const parts={receiverName,receiverMobile,instructions,house:value("addressHouse"),street:value("addressStreet"),landmark:value("addressLandmark"),village,mandal:value("addressMandal"),district:value("addressDistrict"),state:value("addressState"),pincode:pin};
+ const address=[parts.house,parts.street,parts.landmark,parts.village,parts.mandal,parts.district,parts.state,"PIN "+parts.pincode].filter(Boolean).join(", ");
  const saved={address,parts,coordinates:coords,savedAt:new Date().toISOString()};
  try{localStorage.setItem("farmfreshDeliveryAddress",JSON.stringify(saved));if(coords)localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(coords));currentUser=currentUser||{name:"",mobile:"",address:""};currentUser.address=address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
   ["homeLocationLabel","farmMenuAddressLabel","profileAddress","profileAddressEdit","checkoutAddress","deliveryAddress"].forEach(id=>{const el=$(id);if(!el)return;if("value" in el)el.value=address;else el.textContent=id==="farmMenuAddressLabel"?"📍 "+address:address;});
-  say("✅ Delivery address saved successfully. Home, Menu మరియు Checkout లో కనిపిస్తుంది.");showAddressSavedPopup(address);if(farmReturnToCheckoutAfterAddressSave){farmReturnToCheckoutAfterAddressSave=false;showPage("cart");$("checkoutAddressMessage").textContent="✅ Map నుండి address save అయింది. Checkout లో ఉపయోగించడానికి సిద్ధంగా ఉంది.";}
+  if($("checkoutAddressMessage"))$("checkoutAddressMessage").textContent="Saved for "+receiverName+" • "+receiverMobile;
+  say("✅ Delivery details & address saved successfully. Home, Menu మరియు Checkout లో కనిపిస్తాయి.");showAddressSavedPopup(address);if(farmReturnToCheckoutAfterAddressSave){farmReturnToCheckoutAfterAddressSave=false;showPage("cart");$("checkoutAddressMessage").textContent="✅ Map నుండి address save అయింది. Checkout లో ఉపయోగించడానికి సిద్ధంగా ఉంది.";}
  }catch(e){console.error("FarmFresh address save failed:",e);say("Address save కాలేదు: "+e.message,true);}
 }
 function startDeliverySharing(){const id=$("deliveryOrderId").value.trim();if(!id)return $("deliveryMessage").textContent="Enter the Order ID first.";if(!navigator.geolocation)return $("deliveryMessage").textContent="GPS is not supported.";if(deliveryWatch!==null)return $("deliveryMessage").textContent="Location sharing is already active.";const {doc,updateDoc,serverTimestamp}=window.farmFreshFirestore;deliveryWatch=navigator.geolocation.watchPosition(async pos=>{try{await updateDoc(doc(window.farmFreshDB,"orders",id),{deliveryLocation:{latitude:pos.coords.latitude,longitude:pos.coords.longitude},deliveryUpdatedAt:serverTimestamp(),status:"Out for delivery"})}catch(e){console.error(e);$("deliveryMessage").textContent="Could not update location. Check order ID and Firestore rules."}},e=>{$("deliveryMessage").textContent="GPS error: "+e.message},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});$("deliveryMessage").textContent="Sharing delivery location. Keep this page open."}
@@ -1090,7 +1107,7 @@ loadOrders();
 }
 function restoreDeliveryAddress(){
  try{const saved=JSON.parse(localStorage.getItem("farmfreshDeliveryAddress")||"null");if(!saved||!saved.parts)return;
-  const fields={addressHouse:"house",addressStreet:"street",addressLandmark:"landmark",addressVillage:"village",addressMandal:"mandal",addressDistrict:"district",addressState:"state",addressPincode:"pincode"};
+  const fields={addressReceiverName:"receiverName",addressReceiverMobile:"receiverMobile",addressInstructions:"instructions",addressHouse:"house",addressStreet:"street",addressLandmark:"landmark",addressVillage:"village",addressMandal:"mandal",addressDistrict:"district",addressState:"state",addressPincode:"pincode"};
   Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el)el.value=saved.parts[key]||"";});
   if(saved.coordinates&&Number.isFinite(Number(saved.coordinates.latitude))&&Number.isFinite(Number(saved.coordinates.longitude))){currentCoords={latitude:Number(saved.coordinates.latitude),longitude:Number(saved.coordinates.longitude)};localStorage.setItem("farmfreshDeliveryLocation",JSON.stringify(currentCoords));}
   if(saved.address){currentUser=currentUser||{name:"",mobile:"",address:""};currentUser.address=saved.address;localStorage.setItem("farmfreshUser",JSON.stringify(currentUser));
