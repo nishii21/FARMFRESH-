@@ -471,7 +471,9 @@ function renderFarmFreshDeliveryOrderMaps(list){
   const points=[];
   const pin=(p,emoji,label)=>{if(!valid(p))return;const ll=[Number(p.latitude),Number(p.longitude)];points.push(ll);L.marker(ll,{icon:L.divIcon({className:'',html:'<span class="ff-map-pin">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,28]})}).addTo(map).bindPopup(label);};
   pin(store,'🏪','Store / Pickup');pin(home,'🏠','Customer Home');pin(driver,'🚴','Your live delivery location');
+  const here=window.ffDeliveryCurrentCoords;if(valid(here)){const ll=[Number(here.latitude),Number(here.longitude)];points.push(ll);L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1685ff',fillOpacity:1}).addTo(map).bindPopup('Your current GPS location');}
   if(valid(store)&&valid(home)){const a=[Number(store.latitude),Number(store.longitude)],b=[Number(home.latitude),Number(home.longitude)];L.polyline([a,b],{color:'#198447',weight:4,opacity:.8,dashArray:'8 7'}).addTo(map);const url='https://router.project-osrm.org/route/v1/driving/'+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson';fetch(url).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffDeliveryOrderMaps[id]===map)L.polyline(data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1685ff',weight:5,opacity:.85}).addTo(map);}).catch(()=>{});}
+  if(valid(driver)&&valid(home)){const a=[Number(driver.longitude),Number(driver.latitude)],b=[Number(home.longitude),Number(home.latitude)];const liveUrl='https://router.project-osrm.org/route/v1/driving/'+a[0]+','+a[1]+';'+b[0]+','+b[1]+'?overview=full&geometries=geojson';fetch(liveUrl).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffDeliveryOrderMaps[id]===map)L.polyline(data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1685ff',weight:5,opacity:.9}).addTo(map);}).catch(()=>{});}
   if(points.length>1)map.fitBounds(points,{padding:[28,28],maxZoom:16});else if(points.length)map.setView(points[0],16);
   setTimeout(()=>map.invalidateSize(),100);
  });
@@ -481,6 +483,8 @@ function startDeliveryLocationSharing(){
  if(deliveryLocationWatch!==null||!navigator.geolocation||!activeDeliveryOrderIds.length)return;
  deliveryLocationWatch=navigator.geolocation.watchPosition(async pos=>{
   const coords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+  window.ffDeliveryCurrentCoords=coords;
+  if(window.farmFreshDeliveryOrdersCache)renderFarmFreshDeliveryOrderMaps(window.farmFreshDeliveryOrdersCache);
   for(const orderId of [...activeDeliveryOrderIds]){
    try{const r=await fetch(API+"/delivery/location",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,latitude:coords.latitude,longitude:coords.longitude})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Location update failed");}
    catch(e){console.warn("FarmFresh live location update failed:",e.message);}
