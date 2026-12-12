@@ -697,6 +697,7 @@ function renderFarmFreshCustomerOrderMaps(orders){
    const url='https://router.project-osrm.org/route/v1/driving/'+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson';
    fetch(url).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffCustomerOrderMaps[id]===map){const coords=data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]);L.polyline(coords,{color:'#1685ff',weight:5,opacity:.85}).addTo(map);}}).catch(()=>{});
   }
+  if(valid(driver)&&valid(home)){const a=[Number(driver.longitude),Number(driver.latitude)],b=[Number(home.longitude),Number(home.latitude)];const liveUrl='https://router.project-osrm.org/route/v1/driving/'+a[0]+','+a[1]+';'+b[0]+','+b[1]+'?overview=full&geometries=geojson';fetch(liveUrl).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffCustomerOrderMaps[id]===map)L.polyline(data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1685ff',weight:5,opacity:.9}).addTo(map);}).catch(()=>{});}
   if(points.length>1)map.fitBounds(points,{padding:[28,28],maxZoom:16});else if(points.length)map.setView(points[0],16);
   setTimeout(()=>map.invalidateSize(),100);
  });
