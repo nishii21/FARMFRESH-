@@ -463,7 +463,7 @@ function renderFarmFreshDeliveryOrderMaps(list){
   const id='ff-delivery-map-'+String(o.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
   const el=document.getElementById(id);if(!el)return;
   const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
-  const valid=p=>Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&p.latitude!==null&&p.longitude!==null&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
+  const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
   if(!valid(store)&&!valid(home)&&!valid(driver)){el.innerHTML='<div style="padding:18px;color:#52665a">Store / customer coordinates are not available yet.</div>';return;}
   let map=window.ffDeliveryOrderMaps[id];
   if(!map){const first=valid(store)?store:valid(home)?home:driver;map=L.map(el,{zoomControl:true,scrollWheelZoom:false}).setView([Number(first.latitude),Number(first.longitude)],14);const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});tiles.addTo(map);tiles.on('tileerror',()=>{if(!map._ffFallback){map._ffFallback=true;L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}).addTo(map);}});window.ffDeliveryOrderMaps[id]=map;}
