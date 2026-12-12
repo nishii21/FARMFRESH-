@@ -207,11 +207,19 @@ async function dispatchNextDeliveryPartner(env, orderId) {
 }
 
 async function readCollection(env, collection) {
-  const result = await firestoreRequest(env, collection + "?pageSize=100");
-  return (result.documents || []).map(doc => ({
-    id: doc.name.split("/").pop(),
-    ...Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFirestore(v)]))
-  }));
+  const all = [];
+  let pageToken = "";
+  for (let page = 0; page < 20; page++) {
+    const query = "?pageSize=100" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+    const result = await firestoreRequest(env, collection + query);
+    all.push(...(result.documents || []).map(doc => ({
+      id: doc.name.split("/").pop(),
+      ...Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFirestore(v)]))
+    })));
+    pageToken = result.nextPageToken || "";
+    if (!pageToken) break;
+  }
+  return all;
 }
 
 export default {
@@ -910,7 +918,7 @@ export default {
       }
       if (path === "/orders" && request.method === "GET") {
         const orders=await readCollection(env,"orders");
-        const mine=orders.filter(o=>o.customerMobile===mobile||o.farmerMobile===mobile);
+        const normalizeMobile=value=>String(value||"").replace(/\\D/g,"").slice(-10);\n        const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
         for(const order of mine){
           if(order.storeLocation||!Array.isArray(order.items))continue;
           const product=order.items.find(item=>item.productId);if(!product)continue;
