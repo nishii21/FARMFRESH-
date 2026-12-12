@@ -487,6 +487,9 @@ export default {
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const allOrders = await readCollection(env, "orders");
         const sellerOrders = [];
+        const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null);
+        const savedStoreLocation = farmerDoc?.fields?.storeLocation
+          ? fromFirestore(farmerDoc.fields.storeLocation) : null;
         for (const order of allOrders) {
           const items = Array.isArray(order.items) ? order.items : [];
           let ownsItem = false;
@@ -497,8 +500,16 @@ export default {
               if (productDoc.fields?.farmerMobile?.stringValue === farmerMobile) { ownsItem = true; break; }
             } catch {}
           }
-          if (ownsItem) sellerOrders.push(order);
+          if (ownsItem) {
+            const enrichedOrder = { ...order, farmerMobile };
+            if (!enrichedOrder.storeLocation && savedStoreLocation) {
+              enrichedOrder.storeLocation = savedStoreLocation;
+            }
+            // deliveryLocation and deliveryUpdatedAt are saved on the order by /delivery/location.
+            sellerOrders.push(enrichedOrder);
+          }
         }
+        sellerOrders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
         return json({ success: true, orders: sellerOrders }, 200, origin);
       }
 
