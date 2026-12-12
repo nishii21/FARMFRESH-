@@ -780,7 +780,7 @@ export default {
         const farmerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const orderId = String(body.orderId || "");
-        const allowedStatuses = new Set(["accepted", "packed", "out_for_delivery", "delivered", "cancelled"]);
+        const allowedStatuses = new Set(["accepted", "packed", "cancelled"]);
         if (!orderId || !allowedStatuses.has(body.status)) {
           return json({ success: false, error: "Valid order ID and status are required" }, 400, origin);
         }
@@ -798,7 +798,7 @@ export default {
         const { id: ignoredOrderId, ...existingOrderFields } = order;
         await saveDocument(env, "orders", orderId, {
           ...existingOrderFields,
-          status: body.status,
+          status: body.status === "cancelled" ? "cancelled" : (existingOrderFields.pickupConfirmedAt ? "out_for_delivery" : (existingOrderFields.status === "delivered" ? "delivered" : body.status)),
           sellerStatus: body.status,
           updatedAt: new Date().toISOString()
         });
