@@ -689,7 +689,8 @@ function closeFarmMapPicker(){const overlay=$("mapPickerOverlay"),placeholder=$(
 function initFarmFreshMappls(){window.farmMapplsReady=true;}
 let farmMapplsMap=null,farmMapplsMarker=null;
 function farmMapplsZoom(delta){
- if(!selectingFarmerStoreLocation&&farmGoogleMap){farmGoogleMap.setZoom(Math.max(5,Math.min(20,(farmGoogleMap.getZoom()||18)+delta)));return;}\n if(farmMap&&typeof farmMap.setZoom==="function"){delta>0?farmMap.zoomIn():farmMap.zoomOut();return;}
+ if(!selectingFarmerStoreLocation&&farmGoogleMap){farmGoogleMap.setZoom(Math.max(5,Math.min(20,(farmGoogleMap.getZoom()||18)+delta)));return;}
+ if(farmMap&&typeof farmMap.setZoom==="function"){delta>0?farmMap.zoomIn():farmMap.zoomOut();return;}
  if(farmMapplsMap&&typeof farmMapplsMap.getZoom==="function"&&typeof farmMapplsMap.setZoom==="function"){
   const z=Number(farmMapplsMap.getZoom())||18;
   farmMapplsMap.setZoom(Math.max(5,Math.min(18,z+delta)));
