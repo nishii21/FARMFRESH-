@@ -447,7 +447,7 @@ async function respondDeliveryOffer(orderId,decision){
 
 async function loadOrders(){
  $("orders").innerHTML='<p class="muted">Loading assigned orders…</p>';
- try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=d.orders||[];
+ try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const list=(d.orders||[]).slice().sort((a,b)=>{const time=o=>{const v=o.createdAt||o.orderCreatedAt||o.updatedAt||o.timestamp||0;const n=typeof v==="number"?v:Date.parse(v);return Number.isFinite(n)?n:0;};return time(b)-time(a);});
  window.farmFreshDeliveryOrdersCache=list;
  activeDeliveryOrderIds=list.filter(o=>o.pickupConfirmedAt&&String(o.status||"").toLowerCase()!=="delivered").map(o=>o.id);if(activeDeliveryOrderIds.length)startDeliveryLocationSharing();else if(deliveryLocationWatch!==null){navigator.geolocation.clearWatch(deliveryLocationWatch);deliveryLocationWatch=null;}
  $("orders").innerHTML=list.length?list.map(o=>'<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">'+esc(o.deliveredAt||String(o.status||"").toLowerCase()==="delivered"?"Delivered":o.pickupConfirmedAt?"Picked Up":o.sellerStatus||"Assigned")+'</span></div><p class="muted">'+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p>'+(o.customerLocation&&Number.isFinite(Number(o.customerLocation.latitude))&&Number.isFinite(Number(o.customerLocation.longitude))?'<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+Number(o.customerLocation.latitude)+','+Number(o.customerLocation.longitude)+'&travelmode=driving">📍 Navigate to Customer in Google Maps</a><br>':'<p class="muted">Customer map pin unavailable; use saved address.</p>')+'<b>₹'+Number(o.total||0)+'</b>'+((o.deliveredAt||String(o.status||"").toLowerCase()==="delivered")?'<div class="notice">✓ Delivered successfully</div>':o.pickupConfirmedAt?'<div class="notice">Pickup confirmed · Safety alert played</div><button class="primary" onclick="completeDelivery(\''+esc(o.id)+'\')">✅ Mark as Delivered</button>':'<button onclick="confirmPickup(\''+esc(o.id)+'\')">📦 Order Picked Up</button>')+'</article>').join(""):'<p class="muted">No orders assigned yet. Admin assignment వచ్చిన వెంటనే ఇక్కడ కనిపిస్తాయి.</p>';
@@ -473,20 +473,14 @@ async function completeDelivery(orderId){
  catch(e){showView("orders");message("orders",e.message)}
 }
 async function confirmPickup(orderId){
- const order=(window.farmFreshDeliveryOrdersCache||[]).find(o=>String(o.id)===String(orderId));
- const mapsTab=window.open("about:blank","_blank");
- if(!await askActionConfirm("Confirm Order Pickup","మీరు ఈ order‌ను నిజంగా pickup చేశారా?","Confirm Pickup")){if(mapsTab)mapsTab.close();return;}
+ if(!await askActionConfirm("Confirm Order Pickup","మీరు ఈ order‌ను నిజంగా pickup చేశారా?","Confirm Pickup"))return;
  try{
   const r=await fetch(API+"/delivery/pickup",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Pickup confirmation failed");
-  await loadOrders();showView("orders");
-  const loc=order&&(order.customerLocation||order.location)||{};
-  const lat=Number(loc.latitude),lng=Number(loc.longitude);
-  const destination=Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180?lat+","+lng:(order&&order.address?order.address:"");
-  if(destination&&mapsTab){mapsTab.location.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(destination)+"&travelmode=driving";}
-  else if(mapsTab){mapsTab.close();message("orders","Customer map location/address unavailable. Order details‌లో address check చేయండి.");}
-  setTimeout(speakRoadSafetyAlert,3000);
- }catch(e){if(mapsTab)mapsTab.close();showView("orders");message("orders",e.message)}
+  showView("orders");await loadOrders();window.scrollTo({top:0,behavior:"smooth"});
+  message("orders","✓ Pickup confirmed. Customer address మరియు Navigate link కింద ఉన్న Order card‌లో ఉన్నాయి. Delivered చేసిన తర్వాత మాత్రమే Mark as Delivered నొక్కండి.");
+  setTimeout(speakRoadSafetyAlert,800);
+ }catch(e){showView("orders");message("orders",e.message)}
 }
 function speakRoadSafetyAlert(){
  if(!("speechSynthesis" in window))return;
