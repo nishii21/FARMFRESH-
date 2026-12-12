@@ -655,8 +655,20 @@ export default {
       if (path === "/delivery/orders" && request.method === "GET") {
         const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
-        const orders = await readCollection(env, "orders");
-        return json({ success: true, orders: orders.filter(order => order.deliveryMobile === deliveryMobile) }, 200, origin);
+        const orders = (await readCollection(env, "orders")).filter(order => order.deliveryMobile === deliveryMobile);
+        for (const order of orders) {
+          if (order.storeLocation || !Array.isArray(order.items)) continue;
+          const product = order.items.find(item => item.productId);
+          if (!product) continue;
+          try {
+            const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(product.productId));
+            const farmerMobile = productDoc.fields?.farmerMobile?.stringValue || "";
+            if (!farmerMobile) continue;
+            const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null);
+            if (farmerDoc?.fields?.storeLocation) order.storeLocation = fromFirestore(farmerDoc.fields.storeLocation);
+          } catch (e) { console.warn("Delivery order store location lookup skipped:", e.message); }
+        }
+        return json({ success: true, orders }, 200, origin);
       }
 
       if (path === "/delivery/pickup" && request.method === "POST") {
