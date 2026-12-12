@@ -656,11 +656,16 @@ async function placeOrder(){
   const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshCustomerSessionToken,order})});
   const result=await res.json();
   if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
+  const placedOrder={...order,id:result.id,customerMobile:currentUser.mobile,createdAt:new Date().toISOString(),status:"placed"};
+  const cacheKey="farmfreshOrdersCache_"+String(currentUser.mobile);
+  let savedOrders=[];try{savedOrders=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(savedOrders))savedOrders=[];}catch{savedOrders=[];}
+  localStorage.setItem(cacheKey,JSON.stringify([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]));
   cart=[];
   showCart();
   renderProducts();
   showOrderMessage("Order placed successfully!");
   showPage("orders");
+  renderFarmFreshOrders([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]);
   await loadOrders();
   notify("🎉 Order placed successfully! Your order details are now in My Orders.");
  }catch(e){
