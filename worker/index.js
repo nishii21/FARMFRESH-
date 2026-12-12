@@ -918,7 +918,8 @@ export default {
       }
       if (path === "/orders" && request.method === "GET") {
         const orders=await readCollection(env,"orders");
-        const normalizeMobile=value=>String(value||"").replace(/\\D/g,"").slice(-10);\n        const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
+        const normalizeMobile=value=>String(value||"").replace(/\\D/g,"").slice(-10);
+        const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
         for(const order of mine){
           if(order.storeLocation||!Array.isArray(order.items))continue;
           const product=order.items.find(item=>item.productId);if(!product)continue;
