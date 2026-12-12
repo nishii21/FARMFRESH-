@@ -76,7 +76,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="card"><h3>My Delivery Area</h3><p class="muted">మీకు సౌకర్యంగా ఉన్న delivery centre‌ను FarmFresh map‌లో ఎంచుకోండి. Admin మీ ప్రాంతం మరియు range చూడగలరు.</p>
  <label for="radiusKm">Delivery range</label><select id="radiusKm"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option></select>
  <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div><div class="notice" id="selectedAddress" aria-live="polite">Map‌లో location ఎంచుకుంటే పూర్తి address ఇక్కడ కనిపిస్తుంది.</div>
- <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div>
+ <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div><button class="secondary" type="button" onclick="openDeliveryAreaInGoogleMaps()">📍 Open location in Google Maps</button>
  <p class="map-help">ప్రస్తుత Road Map‌లో Area / Street / Landmark Search చేయండి లేదా Use current location నొక్కండి. Map‌పై tap చేసి కూడా delivery centre ఎంచుకోవచ్చు.</p>
  <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div>
  
@@ -228,6 +228,7 @@ function selectDeliverySearchResult(i){
  setAreaPoint(lat,lng,x.display_name);areaMap.setView([lat,lng],17);$("areaSearchResults").textContent="Selected: "+x.display_name;
 }
 $("areaSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchDeliveryArea();}});
+function openDeliveryAreaInGoogleMaps(){const p=areaPoint||window.areaPoint||null;if(p&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))){window.open("https://www.google.com/maps/search/?api=1&query="+Number(p.latitude)+","+Number(p.longitude),"_blank","noopener");return;}if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>window.open("https://www.google.com/maps/search/?api=1&query="+pos.coords.latitude+","+pos.coords.longitude,"_blank","noopener"),()=>message("areaMsg","Location permission ఇవ్వండి లేదా map‌లో pin select చేయండి."));}else message("areaMsg","Map‌లో pin select చేయండి.");}
 function toggleMapLayers(){
  const control=window.farmFreshDeliveryLayerControl?._container;
  if(!control)return;
