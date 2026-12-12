@@ -11,6 +11,7 @@ main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.order{background:#f
 button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#e8f2ea;color:#176b3a}
 .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
 .order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:520px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.quick-card{font-size:10px;min-height:70px}.quick-card .qicon{font-size:21px}}
 @media(max-width:520px){.row{flex-direction:column;align-items:stretch;gap:0}}
 </style></head>
 <body>
@@ -22,9 +23,11 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <div class="row"><button id="loginBtn" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p>
 </section>
-<section id="dashboard" class="hidden"><div class="row"><h2 style="flex:2">Customer Orders</h2><button class="secondary" onclick="refresh()" style="max-width:150px">↻ Refresh</button></div>
+<section id="dashboard" class="hidden"><button class="secondary back-btn" onclick="logout()">← Back to Admin Login</button><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button></div></div>
+<nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="#supportPanel"><span class="qicon">🎧</span><span>Support</span></a></nav>
+<div class="row" id="ordersPanel"><h2 style="flex:2">Customer Orders</h2></div>
 <div id="orders"><p class="muted">Login to load orders.</p></div>
-<div class="panel"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p><hr><h3>FarmFresh Support</h3><p class="muted">Official support email used by all FarmFresh apps:</p><p><a href="mailto:farmfreshcontactsupport@gmail.com">farmfreshcontactsupport@gmail.com</a></p></div>
+<div class="panel" id="supportPanel"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p><hr><h3>FarmFresh Support</h3><p class="muted">Official support email used by all FarmFresh apps:</p><p><a href="mailto:farmfreshcontactsupport@gmail.com">farmfreshcontactsupport@gmail.com</a></p></div>
 </section>
 </main>
 <script>
