@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farmer Home - FarmFresh</title><link rel="stylesheet" href="style.css"></head>
-<body><header><h1>🌿 Farmer Home</h1><p>FarmFresh Seller Portal</p></header>
+<body><header><h1 id="pageTitle">🌿 Farmer Home</h1><p>FarmFresh Seller Portal</p></header>
 <main class="wrap">
 <section class="profile-card" id="profile">
-  <div class="profile-top"><div class="profile-avatar" aria-hidden="true">👨‍🌾</div><div><span class="profile-kicker">MY PROFILE</span><h2 id="farmerName">Farmer</h2><p id="farmerShop">Farm / Shop details</p></div></div>
-  <div class="profile-details"><p><b>Mobile:</b> <span id="farmerMobile">—</span></p><p><b>Address:</b> <span id="farmerAddress">—</span></p><p><b>Category:</b> <span id="farmerCategory">—</span></p></div>
-  <div class="profile-actions"><a href="#profile" class="profile-action">My Profile</a><button class="logout-btn" onclick="logout()">Logout</button></div>
+  <div class="profile-top"><div class="profile-avatar" aria-hidden="true">👨‍🌾</div><div><span class="profile-kicker" id="profileKicker">MY PROFILE</span><h2 id="farmerName">Farmer</h2><p id="farmerShop">Farm / Shop details</p></div></div>
+  <div class="language-setting"><label for="farmerLanguage">Language / భాష</label><select id="farmerLanguage" onchange="changeFarmerLanguage(this.value)"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select><p class="muted" id="languageHint">Choose your preferred app language.</p></div>
+  <div class="profile-details"><p><b id="mobileLabel">Mobile:</b> <span id="farmerMobile">—</span></p><p><b id="addressLabel">Address:</b> <span id="farmerAddress">—</span></p><p><b id="categoryLabel">Category:</b> <span id="farmerCategory">—</span></p></div>
+  <div class="profile-actions"><a href="#profile" class="profile-action" id="myProfileLink">My Profile</a><button class="logout-btn" id="logoutButton" onclick="logout()">Logout</button></div>
 </section>
-<section class="card add-product-card"><div class="add-product-art" aria-hidden="true">🥬</div><div class="add-product-copy"><span class="profile-kicker">SELL ON FARMFRESH</span><h2>Add Product</h2><p>Add your fresh products with price, quantity and photo.</p><a class="primary-link" href="products.html">＋ Add Product</a></div></section>
-<section class="card"><h3>My Shop Location</h3><p id="storeMsg" class="status">Loading…</p><a href="location.html">Set / Update Shop Location →</a></section>
-<section class="card"><h3>Customer Orders</h3><p class="muted">View and update orders received for your shop.</p><a class="primary-link secondary-link" href="orders.html">View Orders</a></section>
-<section class="card"><h3>Help &amp; Support</h3><p class="muted">Need help? Check your mobile number, shop details, product photo and internet connection. If an action fails, take a screenshot of the error and keep it for support.</p><p class="muted">Support: If you need help, share the issue screenshot with FarmFresh support.</p></section>
-<div class="bottom-back"><a class="back-link" href="index.html">← Back to Farmer Login</a></div>
+<section class="card add-product-card"><div class="add-product-art" aria-hidden="true">🥬</div><div class="add-product-copy"><span class="profile-kicker" id="sellKicker">SELL ON FARMFRESH</span><h2 id="addProductTitle">Add Product</h2><p id="addProductDesc">Add your fresh products with price, quantity and photo.</p><a class="primary-link" href="products.html">＋ Add Product</a></div></section>
+<section class="card"><h3 id="shopTitle">My Shop Location</h3><p id="storeMsg" class="status">Loading…</p><a href="location.html" id="setShopLink">Set / Update Shop Location →</a></section>
+<section class="card"><h3 id="ordersTitle">Customer Orders</h3><p class="muted" id="ordersDesc">View and update orders received for your shop.</p><a class="primary-link secondary-link" id="viewOrdersLink" href="orders.html">View Orders</a></section>
+<section class="card"><h3 id="helpTitle">Help &amp; Support</h3><p class="muted" id="helpDesc">Need help? Check your mobile number, shop details, product photo and internet connection. If an action fails, take a screenshot of the error and keep it for support.</p><p class="muted" id="supportText">Support: If you need help, share the issue screenshot with FarmFresh support.</p></section>
+<div class="bottom-back"><a class="back-link" id="backLogin" href="index.html">← Back to Farmer Login</a></div>
 </main><script src="app.js"></script></body></html>
