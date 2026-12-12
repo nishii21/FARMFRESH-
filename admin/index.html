@@ -21,9 +21,9 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
 <div class="row"><button id="loginBtn" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
-<p id="message" class="muted" role="status"></p>
+<p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0A I%20forgot%20my%20Admin%20API%20key.%20Please%20guide%20me%20through%20the%20secure%20reset%20process.%0A%0AI%20will%20not%20send%20my%20password%20or%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700;display:inline-block;margin-top:10px">Forgot Secret Key?</a></p><p class="muted">For security, your secret key cannot be shown or recovered by email. Contact support to verify your admin identity and reset it securely.</p><p id="message" class="muted" role="status"></p>
 </section>
-<section id="dashboard" class="hidden"><button class="secondary back-btn" onclick="logout()">← Back to Admin Login</button><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button></div></div>
+<section id="dashboard" class="hidden"><a class="secondary back-btn" href="../index.html" style="display:inline-block;text-decoration:none;border-radius:9px">← Back to Home</a><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="#supportPanel"><span class="qicon">🎧</span><span>Support</span></a></nav>
 <div class="row" id="ordersPanel"><h2 style="flex:2">Customer Orders</h2></div>
 <div id="orders"><p class="muted">Login to load orders.</p></div>
