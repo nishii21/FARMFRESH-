@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#176b3a"><title>FarmFresh Delivery Partner</title>
+<script src="../maps-config.js"></script>
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#183126;background:#f3f8f2}*{box-sizing:border-box}body{margin:0;min-height:100vh}.top{background:#176b3a;color:#fff;padding:22px 18px 28px;border-radius:0 0 24px 24px}.top small{opacity:.85}.top h1{margin:8px 0 4px;font-size:25px}.wrap{width:min(680px,100%);margin:0 auto;padding:18px}.card{background:white;border:1px solid #e3ece3;border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 5px 20px #173b1b0a}.hidden{display:none!important}html.session-restoring #login,html.session-restoring #register{display:none!important}#sessionRestoreNotice{display:none}html.session-restoring #sessionRestoreNotice{display:block}label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}input,select{width:100%;padding:14px;border:1px solid #ccd9ce;border-radius:11px;font:inherit;background:#fff}button{border:0;border-radius:12px;padding:14px 16px;background:#198447;color:#fff;font:inherit;font-weight:700;width:100%;margin-top:12px}button.secondary{background:#eaf4ec;color:#176b3a}button:disabled{opacity:.55}.muted{color:#65756a;font-size:14px}.notice{padding:11px;border-radius:10px;background:#f0f7ef;margin-top:12px;font-size:14px}.order{border:1px solid #e1ebe1;padding:14px;border-radius:13px;margin:12px 0}.pill{display:inline-block;padding:5px 9px;background:#e9f5eb;color:#176b3a;border-radius:99px;font-size:12px;font-weight:700}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}#areaMap{height:340px;min-height:300px;width:100%;display:block;border-radius:14px;overflow:hidden;border:1px solid #cbdccb;margin-top:12px;background:#e8f0e8;z-index:1}.map-help{font-size:12px;color:#65756a;margin-top:8px}.card h3{margin:0 0 8px;color:#176b3a}.top{position:relative}.top:after{content:"";display:block;width:54px;height:4px;border-radius:9px;background:#a9d6b4;margin-top:16px}.wrap{padding:18px 14px 26px}.card{padding:18px}.row{align-items:center}.order button{margin-top:14px}.ff-order-map{width:100%;height:270px;border-radius:14px;overflow:hidden;background:#e8f0e8;margin:10px 0}.ff-map-pin{font-size:25px;line-height:1;text-shadow:0 1px 4px #fff,0 2px 5px #0008}.ff-map-blue{width:16px;height:16px;border-radius:50%;background:#1685ff;border:3px solid #fff;box-shadow:0 1px 7px #1358a8}.foot{text-align:center;color:#758277;font-size:12px;padding:12px}
@@ -456,27 +457,49 @@ async function loadOrders(){
  }catch(e){$("orders").textContent=e.message}
 }
 
-function renderFarmFreshDeliveryOrderMaps(list){
- if(!window.L)return;
- window.ffDeliveryOrderMaps=window.ffDeliveryOrderMaps||{};
- (list||[]).forEach(o=>{
-  const id='ff-delivery-map-'+String(o.id||'').replace(/[^a-zA-Z0-9_-]/g,'');
-  const el=document.getElementById(id);if(!el)return;
-  const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
-  const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
-  if(!valid(store)&&!valid(home)&&!valid(driver)){el.innerHTML='<div style="padding:18px;color:#52665a">Store / customer coordinates are not available yet.</div>';return;}
-  let map=window.ffDeliveryOrderMaps[id];
-  if(!map){const first=valid(store)?store:valid(home)?home:driver;map=L.map(el,{zoomControl:true,scrollWheelZoom:false}).setView([Number(first.latitude),Number(first.longitude)],14);const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});tiles.addTo(map);tiles.on('tileerror',()=>{if(!map._ffFallback){map._ffFallback=true;L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'}).addTo(map);}});window.ffDeliveryOrderMaps[id]=map;}
-  map.eachLayer(layer=>{if(layer instanceof L.Marker||layer instanceof L.Polyline||layer instanceof L.CircleMarker)map.removeLayer(layer);});
-  const points=[];
-  const pin=(p,emoji,label)=>{if(!valid(p))return;const ll=[Number(p.latitude),Number(p.longitude)];points.push(ll);L.marker(ll,{icon:L.divIcon({className:'',html:'<span class="ff-map-pin">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,28]})}).addTo(map).bindPopup(label);};
-  pin(store,'🏪','Store / Pickup');pin(home,'🏠','Customer Home');pin(driver,'🚴','Your live delivery location');
-  const here=window.ffDeliveryCurrentCoords;if(valid(here)){const ll=[Number(here.latitude),Number(here.longitude)];points.push(ll);L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1685ff',fillOpacity:1}).addTo(map).bindPopup('Your current GPS location');}
-  if(valid(store)&&valid(home)){const a=[Number(store.latitude),Number(store.longitude)],b=[Number(home.latitude),Number(home.longitude)];L.polyline([a,b],{color:'#198447',weight:4,opacity:.8,dashArray:'8 7'}).addTo(map);const url='https://router.project-osrm.org/route/v1/driving/'+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson';fetch(url).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffDeliveryOrderMaps[id]===map)L.polyline(data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1685ff',weight:5,opacity:.85}).addTo(map);}).catch(()=>{});}
-  if(valid(driver)&&valid(home)){const a=[Number(driver.longitude),Number(driver.latitude)],b=[Number(home.longitude),Number(home.latitude)];const liveUrl='https://router.project-osrm.org/route/v1/driving/'+a[0]+','+a[1]+';'+b[0]+','+b[1]+'?overview=full&geometries=geojson';fetch(liveUrl).then(r=>r.json()).then(data=>{if(data.routes&&data.routes[0]&&window.ffDeliveryOrderMaps[id]===map)L.polyline(data.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]),{color:'#1685ff',weight:5,opacity:.9}).addTo(map);}).catch(()=>{});}
-  if(points.length>1)map.fitBounds(points,{padding:[28,28],maxZoom:16});else if(points.length)map.setView(points[0],16);
-  setTimeout(()=>map.invalidateSize(),100);
+function loadFarmFreshDeliveryGoogleMaps(){
+ if(window.google&&window.google.maps)return Promise.resolve();
+ if(window.farmFreshDeliveryMapsPromise)return window.farmFreshDeliveryMapsPromise;
+ window.farmFreshDeliveryMapsPromise=new Promise((resolve,reject)=>{
+  const key=String(window.FARMFRESH_GOOGLE_MAPS_KEY||"").trim();
+  if(!key){reject(Error("Google Maps key is missing in maps-config.js"));return;}
+  const script=document.createElement("script");
+  script.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(key)+"&v=weekly";
+  script.async=true;script.defer=true;
+  script.onload=()=>window.google&&window.google.maps?resolve():reject(Error("Google Maps did not initialize"));
+  script.onerror=()=>reject(Error("Google Maps failed to load. Check key, API restriction and billing."));
+  document.head.appendChild(script);
  });
+ return window.farmFreshDeliveryMapsPromise;
+}
+function renderFarmFreshDeliveryOrderMaps(list){
+ window.ffDeliveryOrderMaps=window.ffDeliveryOrderMaps||{};
+ loadFarmFreshDeliveryGoogleMaps().then(()=>{
+  (list||[]).forEach(o=>{
+   const id="ff-delivery-map-"+String(o.id||"").replace(/[^a-zA-Z0-9_-]/g,"");
+   const el=document.getElementById(id);if(!el)return;
+   const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
+   const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
+   if(!valid(store)&&!valid(home)&&!valid(driver)){el.textContent="Store / customer coordinates are not available yet.";return;}
+   let entry=window.ffDeliveryOrderMaps[id];
+   if(!entry||entry.element!==el){
+    const first=valid(store)?store:valid(home)?home:driver;
+    const map=new google.maps.Map(el,{center:{lat:Number(first.latitude),lng:Number(first.longitude)},zoom:14,mapTypeControl:true,streetViewControl:false,fullscreenControl:true,gestureHandling:"greedy"});
+    entry=window.ffDeliveryOrderMaps[id]={map,element:el,overlays:[],routes:[]};
+   }
+   entry.overlays.forEach(x=>{if(x&&x.setMap)x.setMap(null);});entry.overlays=[];
+   entry.routes.forEach(x=>{if(x&&x.setMap)x.setMap(null);});entry.routes=[];
+   const points=[];
+   const pin=(p,emoji,label)=>{if(!valid(p))return;const pos={lat:Number(p.latitude),lng:Number(p.longitude)};points.push(pos);entry.overlays.push(new google.maps.Marker({map:entry.map,position:pos,title:label,label:{text:emoji,fontSize:"22px"}}));};
+   pin(store,"🏪","Store / Pickup");pin(home,"🏠","Customer Home");pin(driver,"🚴","Your live delivery location");
+   const here=window.ffDeliveryCurrentCoords;
+   if(valid(here)){const pos={lat:Number(here.latitude),lng:Number(here.longitude)};points.push(pos);entry.overlays.push(new google.maps.Marker({map:entry.map,position:pos,title:"Your current GPS location",clickable:false,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:"#1685ff",fillOpacity:1,strokeColor:"#fff",strokeWeight:3}}));}
+   const addRoute=(from,to,color)=>{if(!valid(from)||!valid(to))return;const origin={lat:Number(from.latitude),lng:Number(from.longitude)},destination={lat:Number(to.latitude),lng:Number(to.longitude)};const renderer=new google.maps.DirectionsRenderer({map:entry.map,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:color,strokeWeight:5,strokeOpacity:.85}});entry.routes.push(renderer);new google.maps.DirectionsService().route({origin,destination,travelMode:google.maps.TravelMode.DRIVING},(result,status)=>{if(status==="OK"&&window.ffDeliveryOrderMaps[id]===entry)renderer.setDirections(result);else{renderer.setMap(null);entry.routes=entry.routes.filter(x=>x!==renderer);entry.overlays.push(new google.maps.Polyline({map:entry.map,path:[origin,destination],geodesic:true,strokeColor:color,strokeOpacity:.8,strokeWeight:4}));}});};
+   addRoute(store,home,"#198447");if(valid(driver)&&valid(home))addRoute(driver,home,"#1685ff");
+   if(points.length>1){const bounds=new google.maps.LatLngBounds();points.forEach(p=>bounds.extend(p));entry.map.fitBounds(bounds,28);}else if(points.length)entry.map.setCenter(points[0]);
+   setTimeout(()=>google.maps.event.trigger(entry.map,"resize"),100);
+  });
+ }).catch(e=>{(list||[]).forEach(o=>{const id="ff-delivery-map-"+String(o.id||"").replace(/[^a-zA-Z0-9_-]/g,"");const el=document.getElementById(id);if(el)el.innerHTML='<div style="padding:16px;color:#8a3b20">Google Maps could not load. Check Maps API key and billing settings.</div>';});console.warn("FarmFresh delivery Google Maps:",e);});
 }
 
 function startDeliveryLocationSharing(){
