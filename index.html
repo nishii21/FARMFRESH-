@@ -838,6 +838,7 @@ function applyFarmAddressResult(displayName,components){
  $("mapPickerMessage").textContent="చిరునామా వివరాలు ఆటోమేటిక్‌గా నింపాం. దొరకని House No / Landmark మాత్రమే అవసరమైతే నమోదు చేయండి.";
 }
 async function lookupFarmAddress(lat,lng){
+ window.farmFreshGooglePartialAddress=null;
  const request=++farmAddressLookupRequest;
  const applyIfCurrent=(name,a)=>{if(request===farmAddressLookupRequest)applyFarmAddressResult(name,a);};
  const normalize=(a)=>({
