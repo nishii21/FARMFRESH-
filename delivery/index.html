@@ -388,6 +388,17 @@ function updateIncomingOfferTimer(){
  $("incomingOfferAccept").disabled=left<=0;$("incomingOfferReject").disabled=left<=0;
  if(left<=0){$("incomingOfferTimer").textContent="Offer expired";$("incomingOfferModal").classList.add("hidden");activeIncomingOfferId="";if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}}
 }
+let lastVoiceOfferId="";
+function speakNewOrderAlert(orderId){
+ if(!("speechSynthesis" in window)||!orderId||lastVoiceOfferId===orderId)return;
+ lastVoiceOfferId=orderId;
+ try{
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance("New Order Received. Please Check Your Order.");
+  u.lang="en-IN";u.rate=1;u.pitch=1;u.volume=1;
+  window.speechSynthesis.speak(u);
+ }catch(e){console.warn("FarmFresh voice alert unavailable:",e);}
+}
 function showIncomingOffer(order){
  if(!order){$("incomingOfferModal").classList.add("hidden");activeIncomingOfferId="";if(incomingOfferTimer){clearInterval(incomingOfferTimer);incomingOfferTimer=null;}return;}
  if(activeIncomingOfferId===order.id){const km=estimateOfferDistanceKm(order);$("incomingOfferDistance").textContent=km===null?"Not available":km.toFixed(1)+" km";return;}
@@ -400,6 +411,7 @@ function showIncomingOffer(order){
  $("incomingOfferAddress").textContent=order.address||"Address not available";
  $("incomingOfferAccept").disabled=false;$("incomingOfferReject").disabled=false;
  $("incomingOfferModal").classList.remove("hidden");
+ speakNewOrderAlert(order.id);
  if(incomingOfferTimer)clearInterval(incomingOfferTimer);
  updateIncomingOfferTimer();incomingOfferTimer=setInterval(updateIncomingOfferTimer,1000);
 }
