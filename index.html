@@ -817,6 +817,22 @@ function applyFarmAddressResult(displayName,components){
 async function lookupFarmAddress(lat,lng){
  const request=++farmAddressLookupRequest;
  const applyIfCurrent=(name,a)=>{if(request===farmAddressLookupRequest)applyFarmAddressResult(name,a);};
+ const normalize=(a)=>({
+  house_number:a.house_number||a.houseNumber||"",
+  road:a.road||a.street||a.principalSubdivision||"",
+  premise:a.premise||a.building||"",
+  village:a.village||a.hamlet||a.town||a.city||a.locality||a.localityInfo?.administrative?.[0]?.name||"",
+  town:a.town||a.city||a.locality||"",
+  mandal:a.mandal||a.county||a.municipality||a.city_district||a.subdistrict||a.localityInfo?.administrative?.[1]?.name||"",
+  county:a.county||a.municipality||"",
+  district:a.district||a.state_district||a.localityInfo?.administrative?.[2]?.name||"",
+  state_district:a.state_district||"",
+  admin2:a.admin2||"",
+  state:a.state||a.principalSubdivision||"",
+  postcode:a.postcode||a.postalCode||"",
+  neighbourhood:a.neighbourhood||a.suburb||a.locality||"",
+  sublocality:a.sublocality||a.locality||""
+ });
  try{
   if(window.google&&google.maps&&google.maps.Geocoder){
    const geocoder=new google.maps.Geocoder();
@@ -835,17 +851,27 @@ async function lookupFarmAddress(lat,lng){
     if(t.includes("administrative_area_level_2")){parts.admin2=v;parts.district=v;}
     if(t.includes("administrative_area_level_1"))parts.state=v;
     if(t.includes("postal_code"))parts.postcode=v;
-  });
-  applyIfCurrent(result.formatted_address,parts);return;
+   });
+   applyIfCurrent(result.formatted_address,parts);return;
   }
- }catch(e){console.warn("Google reverse geocoding unavailable; trying fallback:",e);}
+ }catch(e){console.warn("Google reverse geocoding unavailable; trying free fallback:",e);}
  try{
-  const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`);
-  if(!res.ok)throw new Error("Address lookup unavailable");
+  const url="https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+encodeURIComponent(lat)+"&longitude="+encodeURIComponent(lng)+"&localityLanguage=en";
+  const res=await fetch(url,{headers:{Accept:"application/json"}});
+  if(!res.ok)throw new Error("Free address lookup unavailable");
+  const d=await res.json();if(request!==farmAddressLookupRequest)return;
+  const a=normalize(d);
+  const name=[d.locality,d.city,d.principalSubdivision,d.countryName,d.postcode].filter(Boolean).join(", ");
+  if(name){applyIfCurrent(name,a);return;}
+  throw new Error("No address returned");
+ }catch(e){console.warn("BigDataCloud reverse geocoding unavailable; trying secondary fallback:",e);}
+ try{
+  const res=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&zoom=18&addressdetails=1",{headers:{Accept:"application/json"}});
+  if(!res.ok)throw new Error("Secondary address lookup unavailable");
   const d=await res.json();if(request!==farmAddressLookupRequest)return;
   const a=d.address||{};
-  applyIfCurrent(d.display_name,{...a,mandal:a.county||a.municipality||a.city_district,admin3:a.county||a.municipality,district:a.state_district||a.district});
- }catch(e){if(request===farmAddressLookupRequest){const preview=$("googleSelectedAddress");if(preview)preview.textContent="📍 Location selected. పూర్తి address వివరాలు అందుబాటులో లేవు."; $("mapPickerMessage").textContent="Location select అయింది. Address auto-fetch కాలేదు. Internet / Maps API availability check చేసి మళ్లీ ప్రయత్నించండి.";}}
+  applyIfCurrent(d.display_name,normalize({...a,mandal:a.county||a.municipality||a.city_district,admin3:a.county||a.municipality,district:a.state_district||a.district}));
+ }catch(e){if(request===farmAddressLookupRequest){const preview=$("googleSelectedAddress");if(preview)preview.textContent="📍 GPS location selected, కానీ address service స్పందించలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.";$("mapPickerMessage").textContent="GPS pin వచ్చింది. Address service ప్రస్తుతం అందుబాటులో లేదు. Internet on చేసి మళ్లీ ప్రయత్నించండి.";}}
 }
 function getMyLocation(){if(!navigator.geolocation){$("locationMessage").textContent="ఈ phone/browser లో GPS support లేదు.";$("homeLocationMessage").textContent="GPS support లేదు.";return;}openFarmMapPicker();$("mapPickerMessage").textContent="మీ current location తీసుకుంటున్నాం...";navigator.geolocation.getCurrentPosition(pos=>{farmGpsCoords={latitude:pos.coords.latitude,longitude:pos.coords.longitude};setCustomerCoordinateField(pos.coords.latitude,pos.coords.longitude);updateFarmMapPin(pos.coords.latitude,pos.coords.longitude,19);updateFarmGoogleMapPreview(pos.coords.latitude,pos.coords.longitude,19);$("mapPickerMessage").textContent="మీ current location Google Maps లో కనిపిస్తోంది. Pin ని ఇంటి దగ్గరకు move చేసి Confirm Location నొక్కండి. Pin ని ఇంటి దగ్గరకు move చేసి Confirm Location నొక్కండి.";if($("homeLocationLabel"))$("homeLocationLabel").textContent="Current location selected";if($("homeLocationMessage"))$("homeLocationMessage").textContent="Map లో pin ని మీ ఇంటి దగ్గరకు పెట్టి Confirm Location నొక్కండి.";$("deliveryAddress").value="Current location selected";lookupFarmAddress(pos.coords.latitude,pos.coords.longitude);},err=>{const message="Location రాలేదు: "+err.message+". Location permission on చేసి మళ్లీ ప్రయత్నించండి.";$("mapPickerMessage").textContent=message;$("locationMessage").textContent=message;if($("homeLocationMessage"))$("homeLocationMessage").textContent=message;},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}
 let selectingFarmerStoreLocation=false;
