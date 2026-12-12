@@ -657,15 +657,23 @@ export default {
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orders = (await readCollection(env, "orders")).filter(order => order.deliveryMobile === deliveryMobile);
         for (const order of orders) {
-          if (order.storeLocation || !Array.isArray(order.items)) continue;
-          const product = order.items.find(item => item.productId);
-          if (!product) continue;
+          const validStore = loc => !!loc &&
+            Number.isFinite(Number(loc.latitude)) && Number(loc.latitude) >= -90 && Number(loc.latitude) <= 90 &&
+            Number.isFinite(Number(loc.longitude)) && Number(loc.longitude) >= -180 && Number(loc.longitude) <= 180;
+          if (validStore(order.storeLocation)) continue;
           try {
-            const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(product.productId));
-            const farmerMobile = productDoc.fields?.farmerMobile?.stringValue || "";
+            let farmerMobile = String(order.farmerMobile || order.sellerMobile || order.seller?.mobile || "");
+            const product = Array.isArray(order.items) ? order.items.find(item => item && item.productId) : null;
+            if (!farmerMobile && product) {
+              const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(product.productId));
+              farmerMobile = productDoc.fields?.farmerMobile?.stringValue || "";
+            }
             if (!farmerMobile) continue;
             const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null);
-            if (farmerDoc?.fields?.storeLocation) order.storeLocation = fromFirestore(farmerDoc.fields.storeLocation);
+            if (farmerDoc?.fields?.storeLocation) {
+              const candidate = fromFirestore(farmerDoc.fields.storeLocation);
+              if (validStore(candidate)) order.storeLocation = candidate;
+            }
           } catch (e) { console.warn("Delivery order store location lookup skipped:", e.message); }
         }
         return json({ success: true, orders }, 200, origin);
