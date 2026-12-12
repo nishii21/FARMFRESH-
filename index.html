@@ -717,7 +717,7 @@ function farmMapplsSetPin(lat,lng){
 }
 function updateFarmGoogleMapPreview(lat,lng,zoom=17){const frame=$("farmGoogleMapPreview");if(!frame||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return;const query=Number(lat)+","+Number(lng);const next="https://www.google.com/maps?q="+encodeURIComponent(query)+"&z="+Math.max(5,Math.min(20,Number(zoom)||17))+"&output=embed";if(frame.src!==next)frame.src=next;}
 function setCustomerCoordinateField(lat,lng){const input=$("customerGoogleCoords");if(input)input.value=Number(lat).toFixed(6)+", "+Number(lng).toFixed(6);}
-let farmGoogleMap=null,farmGoogleMapReady=false,farmGoogleMapLoading=false;
+let farmGoogleMap=null,farmGoogleGpsMarker=null,farmGoogleMapReady=false,farmGoogleMapLoading=false;
 function loadFarmFreshGoogleMaps(){
  return new Promise((resolve,reject)=>{
   if(window.google&&window.google.maps){resolve();return;}
@@ -749,6 +749,23 @@ function initFarmFreshGoogleMap(lat,lng,zoom){
     farmReverseLookupTimer=setTimeout(()=>lookupFarmAddress(a,b),650);
    });
   }else{farmGoogleMap.setCenter(center);farmGoogleMap.setZoom(Math.min(20,Math.max(5,Number(zoom)||18)));}
+  // Keep a separate blue GPS dot fixed at the device's real location.
+  if(farmGpsCoords&&Number.isFinite(Number(farmGpsCoords.latitude))&&Number.isFinite(Number(farmGpsCoords.longitude))){
+   const gpsPosition={lat:Number(farmGpsCoords.latitude),lng:Number(farmGpsCoords.longitude)};
+   if(!farmGoogleGpsMarker){
+    farmGoogleGpsMarker=new google.maps.Marker({
+     map:farmGoogleMap,
+     position:gpsPosition,
+     title:"మీ ప్రస్తుత GPS స్థానం",
+     clickable:false,
+     zIndex:1000,
+     icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:"#1687ff",fillOpacity:1,strokeColor:"#ffffff",strokeWeight:3}
+    });
+   }else{
+    farmGoogleGpsMarker.setPosition(gpsPosition);
+    farmGoogleGpsMarker.setMap(farmGoogleMap);
+   }
+  }
   farmGoogleMapReady=true;
   $("mapPickerMessage").textContent="Google Maps ready. మధ్యలోని pin ని మీ ఇంటి దగ్గరకు పెట్టి Confirm Location నొక్కండి.";
   setTimeout(()=>google.maps.event.trigger(farmGoogleMap,"resize"),220);
