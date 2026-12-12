@@ -24,7 +24,7 @@
 .profile-line{padding:13px 0;border-bottom:1px solid #edf1ed}
 .profile-line:last-child{border:0}
 .contact-tile{background:#f3f8f2;padding:14px;border-radius:12px;margin:10px 0}
-.incoming-offer-overlay{position:fixed;inset:0;z-index:7000;background:rgba(8,24,14,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.action-confirm-overlay{position:fixed;inset:0;z-index:8000;background:rgba(8,24,14,.72);display:flex;align-items:center;justify-content:center;padding:18px}.action-confirm-overlay.hidden{display:none!important}.action-confirm-box{width:min(420px,100%);background:#fff;border-radius:20px;padding:22px;box-shadow:0 18px 60px #0005}.action-confirm-title{font-size:20px;font-weight:900;color:#176b3a;margin-bottom:10px}.action-confirm-text{line-height:1.6;color:#344238;margin-bottom:20px}.action-confirm-actions{display:flex;gap:10px}.action-confirm-actions button{flex:1;min-height:48px}\n.incoming-offer-overlay{position:fixed;inset:0;z-index:7000;background:rgba(8,24,14,.72);display:flex;align-items:center;justify-content:center;padding:18px}
 .incoming-offer-overlay.hidden{display:none!important}
 .incoming-offer-box{width:min(440px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:20px;box-shadow:0 18px 60px #0005;border:2px solid #b8dfc0}
 .incoming-offer-title{font-size:22px;font-weight:900;color:#176b3a;margin:0 0 6px}
@@ -138,7 +138,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <button class="menu-link" onclick="logout()">↪ Logout</button>
  </aside>
 </div>
-<div id="incomingOfferModal" class="incoming-offer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomingOfferTitle">
+<div id="actionConfirmModal" class="action-confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="actionConfirmTitle"><section class="action-confirm-box"><div id="actionConfirmTitle" class="action-confirm-title">Confirm action</div><div id="actionConfirmText" class="action-confirm-text"></div><div class="action-confirm-actions"><button type="button" class="secondary" onclick="finishActionConfirm(false)">Cancel</button><button type="button" onclick="finishActionConfirm(true)">Yes, Confirm</button></div></section></div>\n<div id="incomingOfferModal" class="incoming-offer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomingOfferTitle">
  <section class="incoming-offer-box">
   <div class="incoming-offer-title" id="incomingOfferTitle">🛵 New Order Request!</div>
   <div class="incoming-offer-timer" id="incomingOfferTimer">30 seconds left</div>
@@ -461,19 +461,22 @@ function startDeliveryLocationSharing(){
  },e=>{message("orders","Active delivery location permission ఇవ్వండి. Location sharing కోసం Allow చేయండి.");deliveryLocationWatch=null;},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let actionConfirmResolver=null;
+function askActionConfirm(title,body,yesText){return new Promise(resolve=>{actionConfirmResolver=resolve;$("actionConfirmTitle").textContent=title;$("actionConfirmText").textContent=body;const yes=$("actionConfirmModal").querySelector(".action-confirm-actions button:last-child");yes.textContent=yesText||"Yes, Confirm";$("actionConfirmModal").classList.remove("hidden");});}
+function finishActionConfirm(yes){$("actionConfirmModal").classList.add("hidden");if(actionConfirmResolver){const resolve=actionConfirmResolver;actionConfirmResolver=null;resolve(!!yes);}}
 async function completeDelivery(orderId){
- if(!confirm("ఈ order customer‌కు deliver చేశారా?"))return;
- try{const r=await fetch(API+"/delivery/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||"Delivery completion failed");await loadOrders();message("areaMsg","Order delivered successfully.");}
- catch(e){message("orders",e.message)}
+ if(!await askActionConfirm("Confirm Delivery","ఈ order‌ను customer‌కు నిజంగా deliver చేశారా?","Mark as Delivered"))return;
+ try{const r=await fetch(API+"/delivery/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||"Delivery completion failed");await loadOrders();showView("orders");message("areaMsg","✓ Order delivered successfully.");}
+ catch(e){showView("orders");message("orders",e.message)}
 }
 async function confirmPickup(orderId){
- if(!confirm("మీరు ఈ order‌ను నిజంగా pickup చేశారా?"))return;
+ if(!await askActionConfirm("Confirm Order Pickup","మీరు ఈ order‌ను నిజంగా pickup చేశారా?","Confirm Pickup"))return;
  try{
   const r=await fetch(API+"/delivery/pickup",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Pickup confirmation failed");
-  loadOrders();
+  await loadOrders();showView("orders");
   setTimeout(speakRoadSafetyAlert,3000);
- }catch(e){message("orders",e.message)}
+ }catch(e){showView("orders");message("orders",e.message)}
 }
 function speakRoadSafetyAlert(){
  if(!("speechSynthesis" in window))return;
