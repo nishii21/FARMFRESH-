@@ -790,7 +790,8 @@ export default {
           const next=await dispatchNextDeliveryPartner(env,orderId);
           return json({success:true,decision:"rejected",nextPartnerOffered:!!next.success,waiting:next.reason==="no_online_partner"},200,origin);
         }
-        const accepted={...o,deliveryMobile:mobile,deliveryName:driver.fields.name?.stringValue||"",deliveryVehicleType:driver.fields.vehicleType?.stringValue||"",deliveryAssignedAt:new Date().toISOString(),deliveryOfferStatus:"accepted",deliveryOfferMobile:"",deliveryAssignmentMethod:"automatic"};
+        const acceptedAt=new Date().toISOString();
+        const accepted={...o,deliveryMobile:mobile,deliveryName:driver.fields.name?.stringValue||"",deliveryVehicleType:driver.fields.vehicleType?.stringValue||"",acceptedAt,deliveryAssignedAt:acceptedAt,deliveryOfferStatus:"accepted",deliveryOfferMobile:"",deliveryAssignmentMethod:"automatic"};
         try { await saveDocumentIfUnchanged(env,"orders",orderId,accepted,current.updateTime); return json({success:true,decision:"accepted",orderId},200,origin); }
         catch(e) { if(/FAILED_PRECONDITION|precondition/i.test(e.message)) return json({success:false,error:"Another partner or Admin updated this order first."},409,origin); throw e; }
       }
@@ -1054,8 +1055,9 @@ export default {
           const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
           if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
           if (driver.fields.isOnline?.booleanValue !== true) return json({ success: false, error: "This delivery partner is Offline. Select an Online partner." }, 409, origin);
+          const acceptedAt = new Date().toISOString();
           const assigned = { ...order, deliveryMobile, deliveryName: driver.fields.name.stringValue,
-            deliveryVehicleType: driver.fields.vehicleType?.stringValue || "", deliveryAssignedAt: new Date().toISOString(),
+            deliveryVehicleType: driver.fields.vehicleType?.stringValue || "", acceptedAt, deliveryAssignedAt: acceptedAt,
             deliveryOfferStatus: "admin_assigned", deliveryOfferMobile: "" };
           try { await saveDocumentIfUnchanged(env, "orders", orderId, assigned, current.updateTime); }
           catch (e) { if (/FAILED_PRECONDITION|precondition/i.test(e.message)) return json({ success: false, error: "Order changed just now. Refresh and try again." }, 409, origin); throw e; }
