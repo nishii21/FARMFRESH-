@@ -909,11 +909,16 @@ export default {
         }
         if (!ownsItem) return json({ success: false, error: "You can update only orders containing your products" }, 403, origin);
         const { id: ignoredOrderId, ...existingOrderFields } = order;
+        const statusTime = new Date().toISOString();
+        const statusTimestamps = body.status === "accepted" ? { acceptedAt: existingOrderFields.acceptedAt || statusTime }
+          : body.status === "packed" ? { packedAt: existingOrderFields.packedAt || statusTime }
+          : { cancelledAt: existingOrderFields.cancelledAt || statusTime };
         await saveDocument(env, "orders", orderId, {
           ...existingOrderFields,
+          ...statusTimestamps,
           status: body.status === "cancelled" ? "cancelled" : (existingOrderFields.pickupConfirmedAt ? "out_for_delivery" : (existingOrderFields.status === "delivered" ? "delivered" : body.status)),
           sellerStatus: body.status,
-          updatedAt: new Date().toISOString()
+          updatedAt: statusTime
         });
         return json({ success: true, orderId, status: body.status }, 200, origin);
       }
