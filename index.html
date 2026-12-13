@@ -289,7 +289,7 @@ body.login-active #farmVoiceFloat{display:none!important}
    <div class="grid2">
     <div><label>Product Name</label><input id="newProductName" placeholder="ఉదా: Fresh Tomatoes"></div>
     <div><label>Price (₹)</label><input id="newProductPrice" type="number" min="1" placeholder="Price"></div>
-    <div><label>Quantity / Unit</label><input id="newProductQty" placeholder="ఉదా: 20 kg"></div>
+    <div><label>Price Unit (ఉదా: 1 kg కి ధర)</label><input id="newProductQty" placeholder="ఉదా: 1 kg"></div><div><label>Available Stock (మీ దగ్గర ఉన్న మొత్తం)</label><input id="newProductStock" type="number" min="0" step="0.01" placeholder="ఉదా: 50"></div><div><label>Stock Unit</label><select id="newProductStockUnit"><option value="kg">Kilogram (kg)</option><option value="g">Gram (g)</option><option value="litre">Litre</option><option value="ml">Millilitre</option><option value="piece">Piece</option><option value="dozen">Dozen</option><option value="pack">Pack</option></select></div>
     <div><label>Category</label><select id="newProductCategory"><option>Vegetables</option><option>Fruits</option><option>Grains & Pulses</option><option>Milk & Dairy</option><option>Eggs & Poultry</option><option>Fish & Seafood</option><option>Seeds & Farm Supplies</option><option>Village Products</option><option>Other</option></select></div>
     <div><label>Village / Town</label><input id="newProductVillage" placeholder="Village, Mandal, District"></div>
     <div><label>Product Photo (required)</label><input id="newProductImage" type="file" accept="image/*" required onchange="previewProductPhoto(this)"><p class="muted small">📷 Tap here → Camera lo photo teeyandi leda Gallery nundi select cheyyandi.</p><img id="productPhotoPreview" alt="Product photo preview" class="hidden" style="width:100%;max-width:220px;height:140px;object-fit:cover;border-radius:10px;margin-top:8px"></div>
@@ -494,23 +494,23 @@ function renderProducts(){
  const queryWords=q.split(/\s+/).filter(Boolean);
  const matchesQuery=value=>{const hay=String(value||"").toLowerCase();return !queryWords.length||queryWords.every(word=>{const stem=word.length>4?word.replace(/s$/,""):word;return hay.includes(word)||hay.includes(stem)||(stem.length>3&&(hay.includes(stem+"s")||hay.includes(stem+"es")));});};
  const filtered=products.filter(p=>productCategoryMatches(p,homeCategoryFilter)&&matchesQuery(p.name+" "+p.category+" "+(p.village||"")));
- const html=filtered.map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">${escapeHTML(p.qty||"")}</p><p class="price">₹${Number(p.price)||0}</p>${productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";
+ const html=filtered.map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">₹\${Number(p.price)||0} / \${escapeHTML(p.qty||"unit")}</p><p class="muted">Available: \${Number.isFinite(Number(p.stockQuantity??p.availableStock))?Number(p.stockQuantity??p.availableStock)+" "+escapeHTML(p.stockUnit||"units"):"Stock not updated"}</p>\${Number.isFinite(Number(p.stockQuantity??p.availableStock))&&Number(p.stockQuantity??p.availableStock)<=0?'<strong style="display:inline-block;background:#b42318;color:white;padding:6px 12px;border-radius:8px">NO STOCK</strong>':productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";
  if($("productList"))$("productList").innerHTML=html;
  if($("homeProductList"))$("homeProductList").innerHTML=html;
  if($("searchProductList"))$("searchProductList").innerHTML=html;
  const endMessage=$("productEndMessage");
  if(endMessage){endMessage.textContent=filtered.length&&!q?"ఇంకా products లేవు. మీరు అన్ని products చూశారు.":"";endMessage.style.display=filtered.length&&!q?"block":"none";}
 }
-function productCartControls(p){const item=cart.find(x=>x.id===p.id);const id=String(p.id).replace(/[^a-zA-Z0-9_-]/g,"");if(!item)return "<button onclick=\"addCart('"+id+"')\">Add to Cart</button>";return "<div class=\"row\" style=\"justify-content:center;gap:8px\"><button class=\"secondary\" style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',-1)\">−</button><b style=\"min-width:24px;text-align:center\">"+item.count+"</b><button style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',1)\">+</button></div>"}
+function productCartControls(p){const item=cart.find(x=>x.id===p.id);const id=String(p.id).replace(/[^a-zA-Z0-9_-]/g,"");const stock=Number(p.stockQuantity??p.availableStock);if(Number.isFinite(stock)&&stock<=0)return '<strong style="color:#b42318">NO STOCK</strong>';if(!item)return "<button onclick=\"addCart('"+id+"')\">Add to Cart</button>";const canAdd=!Number.isFinite(stock)||item.count<stock;return "<div class=\"row\" style=\"justify-content:center;gap:8px\"><button class=\"secondary\" style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',-1)\">−</button><b style=\"min-width:24px;text-align:center\">"+item.count+"</b><button "+(canAdd?"":"disabled")+" style=\"flex:0 0 42px\" onclick=\"changeCartQty('"+id+"',1)\">+</button></div>"}
 function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function escapeAttr(s){return escapeHTML(s)}
-function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const item=cart.find(x=>x.id===id);if(item)item.count++;else cart.push({...p,count:1});showCart();renderProducts()}
+function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const stock=Number(p.stockQuantity??p.availableStock);if(Number.isFinite(stock)&&stock<=0){notify('ఈ Product ప్రస్తుతం NO STOCK.');return}const item=cart.find(x=>x.id===id);if(item){if(Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count++}else cart.push({...p,count:1});showCart();renderProducts()}
 function showCart(){
 const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)badge.textContent=count;
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 $("total").textContent="Total: ₹"+cart.reduce((s,p)=>s+p.price*p.count,0);
 }
-function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
+function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];const remoteNames=new Set(remote.map(p=>String(p.name||"").trim().toLowerCase()));const demoProducts=products.filter(p=>String(p.id).startsWith("demo")&&!remoteNames.has(String(p.name||"").trim().toLowerCase()));products=[...demoProducts,...remote];renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
@@ -549,21 +549,18 @@ async function previewProductPhoto(input){
  }catch(e){console.error(e);$("farmerMessage").textContent=e.message||"Could not read this photo. Please try another.";input.value="";selectedProductPhoto=""}
 }
 async function addFarmerProduct(){
- const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=selectedProductPhoto,details=$("newProductDetails").value.trim();
+ const name=$("newProductName").value.trim(),price=Number($("newProductPrice").value),qty=$("newProductQty").value.trim(),stockQuantity=Number($("newProductStock").value),stockUnit=$("newProductStockUnit").value,category=$("newProductCategory").value,village=$("newProductVillage").value.trim(),image=selectedProductPhoto,details=$("newProductDetails").value.trim();
  if(currentUser.role!=="farmer"||!window.farmFreshFarmerAccessToken)return $("farmerMessage").textContent="Please register and verify as a Farmer / Seller first.";
- if(!name||!price||price<1||!qty||!village)return $("farmerMessage").textContent="Name, valid price, quantity and village are required.";
- if(!image)return $("farmerMessage").textContent="Please take a product photo or choose one from your Gallery.";
+ if(!name||!price||price<1||!qty||!village||!Number.isFinite(stockQuantity)||stockQuantity<0)return $("farmerMessage").textContent="Name, price unit, village and valid available stock are required.";
  try{
-  $("farmerMessage").textContent="Uploading product photo and saving product...";
-  const product={name,price,qty,category,village,image,details};
+  $("farmerMessage").textContent="Saving product and available stock...";
+  const product={name,price,qty,stockQuantity,availableStock:stockQuantity,stockUnit,category,village,image,details};
   const res=await fetch(WORKER_URL+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshFarmerSessionToken,farmerName:currentUser.name,product})});
-  const result=await res.json();
-  if(!res.ok||!result.success)throw Error(result.error||"Product save failed");
-  products.push({id:result.id,...product,farmerName:currentUser.name});renderProducts();
-  $("farmerMessage").textContent="Product added successfully.";loadFarmerProducts();
-  ["newProductName","newProductPrice","newProductQty","newProductVillage","newProductDetails"].forEach(id=>$(id).value="");
-  $("newProductImage").value="";selectedProductPhoto="";
-  $("productPhotoPreview").classList.add("hidden");$("productPhotoPreview").removeAttribute("src");
+  const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||"Product save failed");
+  const saved=result.product||{id:result.id,...product,farmerName:currentUser.name};const at=products.findIndex(p=>p.id===saved.id);if(at>=0)products[at]=saved;else products.push(saved);
+  renderProducts();$("farmerMessage").textContent=result.updated?"Existing product updated. Stock increased; existing photo kept.":"Product added successfully.";loadFarmerProducts();
+  ["newProductName","newProductPrice","newProductQty","newProductStock","newProductVillage","newProductDetails"].forEach(id=>$(id).value="");
+  $("newProductImage").value="";selectedProductPhoto="";$("productPhotoPreview").classList.add("hidden");$("productPhotoPreview").removeAttribute("src");
  }catch(e){console.error(e);$("farmerMessage").textContent="Could not save product: "+e.message}
 }
 async function loadFarmerProducts(){
