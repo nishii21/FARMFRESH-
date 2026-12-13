@@ -1020,7 +1020,7 @@ export default {
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
       console.error("FarmFresh Worker request failed", {
-        path,
+        path: requestUrl.pathname,
         method: request.method,
         message: error?.message || String(error),
         stack: error?.stack || ""
