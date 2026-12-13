@@ -956,7 +956,7 @@ export default {
           try{
             // Prefer the seller mobile already saved on the order. Older orders may
             // not have productId in every item, so use product lookup only as fallback.
-            let farmerMobile=String(order.farmerMobile||"").replace(/\\D/g,"").slice(-10);
+            let farmerMobile=String(order.farmerMobile||order.sellerMobile||order.seller?.mobile||"").replace(/\D/g,"").slice(-10);
             if(!farmerMobile&&Array.isArray(order.items)){
               const product=order.items.find(item=>item?.productId);
               if(product?.productId){
