@@ -567,7 +567,7 @@ export default {
       }
 
       if (path === "/seller/products/update" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"") || body.sessionToken;
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"") || body.sessionToken;
         const farmerMobile=await verifyFarmerSession(token,env);
         const productId=String(body.productId||"").trim();
         if(!productId) return json({success:false,error:"Product ID is required."},400,origin);
@@ -578,7 +578,7 @@ export default {
         const incoming=body.product||{};
         const updated={...current};
         if(incoming.image!==undefined){
-          if(typeof incoming.image!=="string"||incoming.image.length>600000||!/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(incoming.image))
+          if(typeof incoming.image!=="string"||incoming.image.length>600000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(incoming.image))
             return json({success:false,error:"Please select a supported product photo."},400,origin);
           updated.image=incoming.image;
         }
@@ -593,7 +593,7 @@ export default {
         return json({success:true,product:{id:productId,...updated}},200,origin);
       }
       if (path === "/seller/products/delete" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"") || body.sessionToken;
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"") || body.sessionToken;
         const farmerMobile=await verifyFarmerSession(token,env);
         const productId=String(body.productId||"").trim();
         if(!productId) return json({success:false,error:"Product ID is required."},400,origin);
