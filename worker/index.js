@@ -1027,7 +1027,10 @@ export default {
         const deductions=[];
         for (const item of requestedItems) {
           if (!item.productId) continue;
-          const doc=await firestoreRequest(env,"products/"+encodeURIComponent(item.productId));
+          let doc;
+          try { doc=await firestoreRequest(env,"products/"+encodeURIComponent(item.productId)); }
+          catch { return json({success:false,error:"This product is not available in the farmer's live product list. Please refresh the Shop and add an available product."},409,origin); }
+          if(!doc?.fields) return json({success:false,error:"This product is no longer available. Please refresh the Shop and choose another product."},409,origin);
           const product=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
           const available=Number(product.stockQuantity ?? product.availableStock);
           if (!Number.isFinite(available)) continue;
