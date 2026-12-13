@@ -555,33 +555,35 @@ export default {
       }
 
       if (path === "/seller/orders" && request.method === "GET") {
-        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
-        const allOrders = await readCollection(env, "orders");
-        const sellerOrders = [];
-        const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null);
+
+        // Load collections once, then filter in memory. Avoid one Firestore request
+        // per order item, which made the Orders page wait many seconds.
+        const [allOrders, allProducts, farmerDoc] = await Promise.all([
+          readCollection(env, "orders"),
+          readCollection(env, "products"),
+          firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null)
+        ]);
+        const farmerProductIds = new Set(
+          allProducts.filter(product => product.farmerMobile === farmerMobile).map(product => product.id)
+        );
         const savedStoreLocation = farmerDoc?.fields?.storeLocation
           ? fromFirestore(farmerDoc.fields.storeLocation) : null;
-        for (const order of allOrders) {
-          const items = Array.isArray(order.items) ? order.items : [];
-          let ownsItem = false;
-          for (const item of items) {
-            if (!item.productId) continue;
-            try {
-              const productDoc = await firestoreRequest(env, "products/" + encodeURIComponent(item.productId));
-              if (productDoc.fields?.farmerMobile?.stringValue === farmerMobile) { ownsItem = true; break; }
-            } catch {}
+        const farmerData = farmerDoc?.fields
+          ? Object.fromEntries(Object.entries(farmerDoc.fields).map(([k, v]) => [k, fromFirestore(v)]))
+          : {};
+        const sellerOrders = allOrders.filter(order =>
+          Array.isArray(order.items) && order.items.some(item => item.productId && farmerProductIds.has(item.productId))
+        ).map(order => {
+          const enrichedOrder = { ...order, farmerMobile };
+          enrichedOrder.shopName = farmerData.farmName || farmerData.name || "FarmFresh Shop";
+          enrichedOrder.shopAddress = farmerData.address || "";
+          if (!enrichedOrder.storeLocation && savedStoreLocation) {
+            enrichedOrder.storeLocation = { ...savedStoreLocation, storeName: enrichedOrder.shopName, address: enrichedOrder.shopAddress };
           }
-          if (ownsItem) {
-            const enrichedOrder = { ...order, farmerMobile };
-            const farmerData=farmerDoc?.fields?Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-            enrichedOrder.shopName=farmerData.farmName||farmerData.name||"FarmFresh Shop";
-            enrichedOrder.shopAddress=farmerData.address||"";
-            if (!enrichedOrder.storeLocation && savedStoreLocation) enrichedOrder.storeLocation = {...savedStoreLocation,storeName:enrichedOrder.shopName,address:enrichedOrder.shopAddress};
-            // deliveryLocation and deliveryUpdatedAt are saved on the order by /delivery/location.
-            sellerOrders.push(enrichedOrder);
-          }
-        }
+          return enrichedOrder;
+        });
         sellerOrders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
         return json({ success: true, orders: sellerOrders }, 200, origin);
       }
