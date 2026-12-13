@@ -469,18 +469,44 @@ export default {
           return json({ success: false, error: "Please select a product photo from your phone. Photo must be a supported image." }, 400, origin);
         }
         const id = crypto.randomUUID();
+        const farmerData=Object.fromEntries(Object.entries(farmer.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
         await saveDocument(env, "products", id, {
-          ...body.product, farmerMobile: mobile, farmerName: body.farmerName || "",
+          ...body.product, farmerMobile: mobile, farmerName: farmerData.name||body.farmerName||"",
+          shopName:farmerData.farmName||farmerData.name||"FarmFresh Shop",
+          shopAddress:farmerData.address||"",storeLocation:farmerData.storeLocation||null,
           createdAt: new Date().toISOString(), status: "active"
         });
         return json({ success: true, id }, 200, origin);
+      }
+
+      if (path === "/seller/profile" && request.method === "GET") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile));
+        const farmer=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+        return json({success:true,farmer:{...farmer,mobile:farmer.mobile||farmerMobile}},200,origin);
+      }
+      if (path === "/seller/profile" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const name=String(body.name||"").trim(),farmName=String(body.farmName||"").trim(),address=String(body.address||"").trim(),category=String(body.category||"").trim();
+        if(!name||!farmName||!address||!category) return json({success:false,error:"Enter farmer name, shop name, complete address and category."},400,origin);
+        if(name.length>100||farmName.length>120||address.length>600||category.length>120) return json({success:false,error:"One or more profile fields are too long."},400,origin);
+        const current=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile));
+        const farmer=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+        const updated={...farmer,name,farmName,address,category,mobile:farmer.mobile||farmerMobile,profileUpdatedAt:new Date().toISOString()};
+        if(updated.storeLocation) updated.storeLocation={...updated.storeLocation,storeName:farmName,address};
+        await saveDocument(env,"farmers",farmerMobile,updated);
+        return json({success:true,farmer:updated},200,origin);
       }
 
       if (path === "/seller/store-location" && request.method === "GET") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const farmerMobile=await verifyFarmerSession(token,env);
         const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
-        return json({success:true,storeLocation:doc?.fields?.storeLocation?fromFirestore(doc.fields.storeLocation):null},200,origin);
+        const farmer=doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+        const storeLocation=farmer.storeLocation?{...farmer.storeLocation,storeName:farmer.farmName||farmer.name||"FarmFresh Shop",address:farmer.address||farmer.storeLocation.address||""}:null;
+        return json({success:true,storeLocation,shopName:farmer.farmName||farmer.name||"",address:farmer.address||""},200,origin);
       }
       if (path === "/seller/store-location" && request.method === "POST") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
@@ -490,9 +516,11 @@ export default {
           return json({success:false,error:"Select a valid Farm / Shop map location."},400,origin);
         const current=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile));
         const farmer=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
-        const storeLocation={latitude,longitude,address:String(body.address||"").slice(0,500),updatedAt:new Date().toISOString()};
-        await saveDocument(env,"farmers",farmerMobile,{...farmer,storeLocation});
-        return json({success:true,storeLocation},200,origin);
+        const address=String(body.address||"").trim();
+        if(!address) return json({success:false,error:"Enter the complete shop address before saving the map location."},400,origin);
+        const storeLocation={latitude,longitude,address:address.slice(0,600),storeName:farmer.farmName||farmer.name||"FarmFresh Shop",updatedAt:new Date().toISOString()};
+        await saveDocument(env,"farmers",farmerMobile,{...farmer,address,storeLocation});
+        return json({success:true,storeLocation,shopName:farmer.farmName||farmer.name||"FarmFresh Shop"},200,origin);
       }
 
       if (path === "/seller/products" && request.method === "GET") {
@@ -702,9 +730,11 @@ export default {
             }
             if (!farmerMobile) continue;
             const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null);
-            if (farmerDoc?.fields?.storeLocation) {
-              const candidate = fromFirestore(farmerDoc.fields.storeLocation);
-              if (validStore(candidate)) order.storeLocation = candidate;
+            if (farmerDoc?.fields) {
+              const farmerData=Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+              order.shopName=farmerData.farmName||farmerData.name||order.shopName||"FarmFresh Shop";
+              order.shopAddress=farmerData.address||order.shopAddress||"";
+              if(farmerData.storeLocation){const candidate={...farmerData.storeLocation,storeName:order.shopName,address:order.shopAddress};if(validStore(candidate))order.storeLocation=candidate;}
             }
           } catch (e) { console.warn("Delivery order store location lookup skipped:", e.message); }
         }
@@ -960,7 +990,12 @@ export default {
             if(farmerMobile){
               orderData.farmerMobile=farmerMobile;
               const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
-              if(farmerDoc?.fields?.storeLocation)orderData.storeLocation=fromFirestore(farmerDoc.fields.storeLocation);
+              if(farmerDoc?.fields){
+                const farmerData=Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+                orderData.shopName=farmerData.farmName||farmerData.name||"FarmFresh Shop";
+                orderData.shopAddress=farmerData.address||"";
+                if(farmerData.storeLocation)orderData.storeLocation={...farmerData.storeLocation,storeName:orderData.shopName,address:orderData.shopAddress};
+              }
             }
           }catch(e){console.warn("Could not attach seller store location:",e.message);}
         }
