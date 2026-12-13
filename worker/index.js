@@ -574,7 +574,7 @@ export default {
       }
 
       if (path === "/seller/orders" && request.method === "GET") {
-        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
 
         // Query only this farmer's orders and products instead of downloading
