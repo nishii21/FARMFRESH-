@@ -778,14 +778,14 @@ async function loadOrders(){
      for(const order of orders)if(order&&order.id)merged.set(String(order.id),{...(merged.get(String(order.id))||{}),...order});
      const allOrders=[...merged.values()].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
      try{localStorage.setItem(cacheKey,JSON.stringify(allOrders));}catch(e){console.warn("Could not update local order cache:",e);}
-     renderFarmFreshOrders(allOrders);if(!$("homeOrderTrackingPopup")?.classList.contains("hidden"))openFarmFreshHomeTracking(allOrders);
+     renderFarmFreshOrders(allOrders);openFarmFreshHomeTracking(allOrders);
     }
     else if(cached.length){renderFarmFreshOrders(cached);if(!$("homeOrderTrackingPopup")?.classList.contains("hidden"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
    }catch(e){lastError=e;if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
   }
-  if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
+  if(cached.length){renderFarmFreshOrders(cached);openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
   else $("orderList").textContent="Orders unavailable: "+(lastError?.message||"Please check internet and retry.");
  })();
  window.farmFreshOrdersRequest=request;
