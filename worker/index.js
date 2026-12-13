@@ -385,14 +385,35 @@ export default {
       }
 
       if (path === "/farmer/session" && request.method === "POST") {
-        const mobile = await verifyMsg91(body.accessToken, env);
-        const farmerDoc = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile)).catch(() => null);
-        if (!farmerDoc?.fields?.name?.stringValue) {
-          return json({ success: false, registered: false, error: "Farmer account not found. Please register first." }, 404, origin);
+        const verifiedMobile = await verifyMsg91(body.accessToken, env);
+        const digits = String(verifiedMobile || "").replace(/\\D/g, "");
+        const last10 = digits.slice(-10);
+        // Older farmer profiles may have been saved with or without India's 91 prefix.
+        // Try the verified value first, then compatible document-ID formats.
+        const candidates = [...new Set([digits, last10, last10 ? "91" + last10 : ""])].filter(Boolean);
+        let farmerDoc = null;
+        let farmerMobile = "";
+        for (const candidate of candidates) {
+          try {
+            const found = await firestoreRequest(env, "farmers/" + encodeURIComponent(candidate));
+            if (found?.fields?.name?.stringValue) {
+              farmerDoc = found;
+              farmerMobile = candidate;
+              break;
+            }
+          } catch (error) {
+            // Only continue on a missing document. Surface Firebase/auth/network errors.
+            if (!/NOT_FOUND|not found/i.test(String(error?.message || error))) throw error;
+          }
+        }
+        if (!farmerDoc) {
+          return json({ success: false, registered: false, error: "Farmer account not found for this mobile number. Please check the registered number or contact support." }, 404, origin);
         }
         const farmer = Object.fromEntries(Object.entries(farmerDoc.fields || {}).map(([k,v]) => [k,fromFirestore(v)]));
-        const sessionToken = await createFarmerSession(mobile, env);
-        return json({ success: true, registered: true, mobile, farmer, sessionToken }, 200, origin);
+        // Use the actual Firestore document ID for all future farmer API requests.
+        farmer.mobile = farmer.mobile || farmerMobile;
+        const sessionToken = await createFarmerSession(farmerMobile, env);
+        return json({ success: true, registered: true, mobile: farmerMobile, farmer, sessionToken }, 200, origin);
       }
 
       if (path === "/" || path === "/register") {
