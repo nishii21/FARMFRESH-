@@ -333,6 +333,36 @@ export default {
       }
 
 
+      // Multilingual AI support chat for all FarmFresh apps.
+      if (path === "/support/chat" && request.method === "POST") {
+        const message = String(body.message || "").trim().slice(0, 1200);
+        const role = String(body.role || "Customer").slice(0, 40);
+        if (!message) return json({ success:false, error:"Please describe your issue." },400,origin);
+        if (!env.AI || typeof env.AI.run !== "function") return json({ success:false, error:"AI Support unavailable. Email farmfreshcontactsupport@gmail.com." },503,origin);
+        const prompt = [
+          "You are FarmFresh support for the "+role+" app. Reply in the same language as the user: Telugu script, Telugu typed in English letters, English, Hindi, or mixed language.",
+          "Understand the problem, be kind, concise, and give safe step-by-step troubleshooting. Ask one focused question if essential.",
+          "You cannot inspect accounts, orders, payments, maps, emails, or databases and cannot perform actions. Never claim you have changed or fixed anything.",
+          "Never ask for OTPs, passwords, admin keys, card details, or full bank details. Do not promise refunds, payment reversals, cancellations, account changes, or delivery reassignment.",
+          "For payment/refund, security, suspected fraud, personal-data, urgent, uncertain, or unresolved issues set escalate=true and say a human support agent must review it.",
+          "For ordinary issues provide troubleshooting only. If it does not work, ask the user to email farmfreshcontactsupport@gmail.com with details and screenshot.",
+          "Return only JSON with keys reply and escalate, where escalate is boolean.",
+          "Customer message: "+message
+        ].join("\n");
+        try {
+          const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages:[{role:"user",content:prompt}], max_tokens:420, temperature:0.2 });
+          const raw = String(result?.response || result?.output_text || "").trim();
+          const start = raw.indexOf("{"); const end = raw.lastIndexOf("}");
+          if (start < 0 || end <= start) throw new Error("Invalid AI response");
+          const parsed = JSON.parse(raw.slice(start,end+1));
+          const reply = String(parsed.reply || "").trim().slice(0,1800);
+          if (!reply) throw new Error("Empty AI response");
+          return json({success:true,reply,escalate:parsed.escalate===true},200,origin);
+        } catch (e) {
+          console.warn("FarmFresh support AI unavailable:",e?.message || e);
+          return json({success:false,error:"AI Support is unavailable. Please email farmfreshcontactsupport@gmail.com."},503,origin);
+        }
+      }
       // MSG91 OTP Widget proxy: keep the account authkey on the Worker, never in the browser.
       if (path === "/otp/send" && request.method === "POST") {
         const mobile = String(body.mobile || "").replace(/\D/g, "");
