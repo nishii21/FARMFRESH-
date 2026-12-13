@@ -961,7 +961,7 @@ export default {
               const product=order.items.find(item=>item?.productId);
               if(product?.productId){
                 const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
-                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\\D/g,"").slice(-10);
+                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\D/g,"").slice(-10);
               }
             }
             if(farmerMobile){
