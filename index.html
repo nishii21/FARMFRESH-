@@ -192,7 +192,7 @@ body.login-active #farmVoiceFloat{display:none!important}
   <div id="roleSelection">
    <h2>Welcome to FarmFresh!</h2>
    <p>మీరు ఎలా కొనసాగాలనుకుంటున్నారు?</p>
-   <button type="button" style="position:relative;z-index:100001;pointer-events:auto" onclick="var root=this.closest('#loginScreen');root.querySelector('#roleSelection').style.display='none';root.querySelector('#loginTitle').style.display='block';root.querySelector('#loginDescription').style.display='block';root.querySelector('#phoneSection').style.display='block';root.querySelector('#otpSection').style.display='none';root.querySelector('#detailsSection').style.display='none';root.querySelector('#loginMessage').style.display='block';root.querySelector('#loginTitle').textContent='Customer Login';root.querySelector('#loginDescription').textContent='Login with your mobile number';root.querySelector('#loginMessage').textContent='Enter your mobile number.'">Customer Login</button>
+   <button type="button" style="position:relative;z-index:100001;pointer-events:auto" onclick="showCustomerLogin()">Customer Login</button>
    <button class="secondary" onclick="location.href='farmer/index.html'">Farmer / Seller App</button>
   </div>
   <h2 id="loginTitle" class="hidden">Customer Login</h2>
