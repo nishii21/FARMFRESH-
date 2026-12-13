@@ -693,7 +693,7 @@ function renderFarmFreshCustomerOrderMaps(orders){
   }
   entry.markers.forEach(x=>entry.map.removeLayer(x));entry.markers=[];
   entry.routes.forEach(x=>entry.map.removeLayer(x));entry.routes=[];
-  const points=[];
+  const points=[];const renderRequest=++entry.routeRequest;
   const pin=(p,emoji,label)=>{if(!valid(p))return;const pos=[Number(p.latitude),Number(p.longitude)];points.push(pos);const marker=L.marker(pos,{icon:L.divIcon({className:"ff-map-emoji",html:'<span style="font-size:25px;line-height:30px">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,30]})}).addTo(entry.map).bindTooltip(label);entry.markers.push(marker);};
   pin(store,"🏪","Store / Pickup");pin(home,"🏠","Customer Home");pin(driver,"🛵","Delivery Partner");
   const here=currentCoords;
@@ -701,7 +701,6 @@ function renderFarmFreshCustomerOrderMaps(orders){
   const etaTarget=el.parentElement?.querySelector(".ff-customer-eta");
   const addRoute=async(from,to,color,showEta)=>{
    if(!valid(from)||!valid(to))return;
-   const request=++entry.routeRequest;
    const a=[Number(from.latitude),Number(from.longitude)],b=[Number(to.latitude),Number(to.longitude)];
    const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,dashArray:"7 7"}).addTo(entry.map);entry.routes.push(fallback);
    try{
@@ -709,7 +708,7 @@ function renderFarmFreshCustomerOrderMaps(orders){
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     if(!response.ok)throw Error("Routing service unavailable");
     const data=await response.json();const route=data.routes&&data.routes[0];if(!route)throw Error("No road route");
-    if(window.ffCustomerOrderMaps[id]!==entry||request!==entry.routeRequest)return;
+    if(window.ffCustomerOrderMaps[id]!==entry||renderRequest!==entry.routeRequest)return;
     entry.map.removeLayer(fallback);entry.routes=entry.routes.filter(x=>x!==fallback);
     const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.9}}).addTo(entry.map);entry.routes.push(line);
     if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(o.pickupConfirmedAt?"To your home":"Delivery Boy going to store")+" · about "+mins+" min (road estimate)";}
