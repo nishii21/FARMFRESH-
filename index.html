@@ -676,34 +676,52 @@ async function placeOrder(){
 
 function renderFarmFreshCustomerOrderMaps(orders){
  window.ffCustomerOrderMaps=window.ffCustomerOrderMaps||{};
- loadFarmFreshGoogleMaps().then(()=>{
-  (orders||[]).forEach(o=>{
-   const id="ff-customer-map-"+String(o.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");
-   const el=document.getElementById(id);if(!el)return;
-   const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
-   const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
-   if(!valid(store)&&!valid(home)&&!valid(driver)){el.textContent="Map coordinates are not available for this order yet.";return;}
-   let entry=window.ffCustomerOrderMaps[id];
-   if(!entry||entry.element!==el){
-    const first=valid(home)?home:valid(store)?store:driver;
-    const map=new google.maps.Map(el,{center:{lat:Number(first.latitude),lng:Number(first.longitude)},zoom:14,mapTypeControl:true,streetViewControl:false,fullscreenControl:true,gestureHandling:"greedy"});
-    entry=window.ffCustomerOrderMaps[id]={map,element:el,overlays:[],routes:[]};
-   }
-   entry.overlays.forEach(x=>{if(x&&x.setMap)x.setMap(null);});entry.overlays=[];
-   entry.routes.forEach(x=>{if(x&&x.setMap)x.setMap(null);});entry.routes=[];
-   const points=[];
-   const pin=(p,emoji,label)=>{if(!valid(p))return;const pos={lat:Number(p.latitude),lng:Number(p.longitude)};points.push(pos);entry.overlays.push(new google.maps.Marker({map:entry.map,position:pos,title:label,label:{text:emoji,fontSize:"22px"}}));};
-   pin(store,"🏪","Store / Pickup");pin(home,"🏠","Customer Home");pin(driver,"🚴","Delivery Partner");
-   const here=currentCoords;
-   if(valid(here)){const pos={lat:Number(here.latitude),lng:Number(here.longitude)};points.push(pos);entry.overlays.push(new google.maps.Marker({map:entry.map,position:pos,title:"Your current GPS location",clickable:false,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:"#1685ff",fillOpacity:1,strokeColor:"#fff",strokeWeight:3}}));}
-   const addRoute=(from,to,color,showEta)=>{if(!valid(from)||!valid(to))return;const origin={lat:Number(from.latitude),lng:Number(from.longitude)},destination={lat:Number(to.latitude),lng:Number(to.longitude)};const renderer=new google.maps.DirectionsRenderer({map:entry.map,suppressMarkers:true,preserveViewport:true,polylineOptions:{strokeColor:color,strokeWeight:5,strokeOpacity:.85}});entry.routes.push(renderer);new google.maps.DirectionsService().route({origin,destination,travelMode:google.maps.TravelMode.DRIVING},(result,status)=>{if(status==="OK"&&window.ffCustomerOrderMaps[id]===entry){renderer.setDirections(result);if(showEta){const etaTarget=el.parentElement.querySelector(".ff-customer-eta");const leg=result.routes?.[0]?.legs?.[0];if(etaTarget)etaTarget.textContent=leg?.duration?.text?"🛵 "+(o.pickupConfirmedAt?"To your home":"Delivery Boy going to store")+" · "+leg.duration.text+" remaining":"Road ETA unavailable";}}else{renderer.setMap(null);entry.routes=entry.routes.filter(x=>x!==renderer);const line=new google.maps.Polyline({map:entry.map,path:[origin,destination],geodesic:true,strokeColor:color,strokeOpacity:.8,strokeWeight:4});entry.overlays.push(line);if(showEta){const etaTarget=el.parentElement.querySelector(".ff-customer-eta");if(etaTarget)etaTarget.textContent="Road ETA unavailable · showing GPS only";}}});};
-   const picked=!!o.pickupConfirmedAt||String(o.status||"").toLowerCase()==="out_for_delivery";addRoute(store,home,"#198447",null);if(valid(driver)){if(picked&&valid(home))addRoute(driver,home,"#1685ff",true);else if(!picked&&valid(store))addRoute(driver,store,"#1685ff",true);}
-   if(points.length>1){const bounds=new google.maps.LatLngBounds();points.forEach(p=>bounds.extend(p));entry.map.fitBounds(bounds,28);}else if(points.length)entry.map.setCenter(points[0]);
-   setTimeout(()=>google.maps.event.trigger(entry.map,"resize"),100);
-  });
- }).catch(e=>{(orders||[]).forEach(o=>{const id="ff-customer-map-"+String(o.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");const el=document.getElementById(id);if(el)el.innerHTML='<div style="padding:16px;color:#8a3b20">Google Maps could not load. Check the Maps API key and billing settings.</div>';});console.warn("FarmFresh Google Maps:",e);});
+ (orders||[]).forEach(o=>{
+  const id="ff-customer-map-"+String(o.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");
+  const el=document.getElementById(id);if(!el)return;
+  if(!window.L){el.textContent="Free map is loading. Please refresh in a moment.";return;}
+  const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
+  const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
+  if(!valid(store)&&!valid(home)&&!valid(driver)){el.textContent="Map coordinates are not available for this order yet.";return;}
+  let entry=window.ffCustomerOrderMaps[id];
+  if(!entry||entry.element!==el){
+   const first=valid(home)?home:valid(store)?store:driver;
+   const map=L.map(el,{zoomControl:true,scrollWheelZoom:true}).setView([Number(first.latitude),Number(first.longitude)],14);
+   const roads=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+   entry=window.ffCustomerOrderMaps[id]={map,element:el,markers:[],routes:[],routeRequest:0};
+   roads.on("tileerror",()=>{const note=el.parentElement?.querySelector(".ff-customer-map-note");if(note)note.textContent="Map tiles are temporarily unavailable. Try again shortly.";});
+  }
+  entry.markers.forEach(x=>entry.map.removeLayer(x));entry.markers=[];
+  entry.routes.forEach(x=>entry.map.removeLayer(x));entry.routes=[];
+  const points=[];
+  const pin=(p,emoji,label)=>{if(!valid(p))return;const pos=[Number(p.latitude),Number(p.longitude)];points.push(pos);const marker=L.marker(pos,{icon:L.divIcon({className:"ff-map-emoji",html:'<span style="font-size:25px;line-height:30px">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,30]})}).addTo(entry.map).bindTooltip(label);entry.markers.push(marker);};
+  pin(store,"🏪","Store / Pickup");pin(home,"🏠","Customer Home");pin(driver,"🛵","Delivery Partner");
+  const here=currentCoords;
+  if(valid(here)){const pos=[Number(here.latitude),Number(here.longitude)];points.push(pos);entry.markers.push(L.circleMarker(pos,{radius:7,color:"#fff",weight:3,fillColor:"#1685ff",fillOpacity:1}).addTo(entry.map).bindTooltip("Your current GPS location"));}
+  const etaTarget=el.parentElement?.querySelector(".ff-customer-eta");
+  const addRoute=async(from,to,color,showEta)=>{
+   if(!valid(from)||!valid(to))return;
+   const request=++entry.routeRequest;
+   const a=[Number(from.latitude),Number(from.longitude)],b=[Number(to.latitude),Number(to.longitude)];
+   const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,dashArray:"7 7"}).addTo(entry.map);entry.routes.push(fallback);
+   try{
+    const url="https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson";
+    const response=await fetch(url,{headers:{Accept:"application/json"}});
+    if(!response.ok)throw Error("Routing service unavailable");
+    const data=await response.json();const route=data.routes&&data.routes[0];if(!route)throw Error("No road route");
+    if(window.ffCustomerOrderMaps[id]!==entry||request!==entry.routeRequest)return;
+    entry.map.removeLayer(fallback);entry.routes=entry.routes.filter(x=>x!==fallback);
+    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.9}}).addTo(entry.map);entry.routes.push(line);
+    if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(o.pickupConfirmedAt?"To your home":"Delivery Boy going to store")+" · about "+mins+" min (road estimate)";}
+   }catch(error){if(showEta&&etaTarget)etaTarget.textContent="Road ETA temporarily unavailable · showing approximate route line";}
+  };
+  const picked=!!o.pickupConfirmedAt||String(o.status||"").toLowerCase()==="out_for_delivery";
+  addRoute(store,home,"#198447",false);
+  if(valid(driver)){if(picked&&valid(home))addRoute(driver,home,"#1685ff",true);else if(!picked&&valid(store))addRoute(driver,store,"#1685ff",true);}
+  if(points.length>1)entry.map.fitBounds(L.latLngBounds(points),{padding:[28,28],maxZoom:16});else if(points.length)entry.map.setView(points[0],15);
+  setTimeout(()=>entry.map.invalidateSize(),100);
+ });
 }
-
 function openFarmFreshDeliveryRoute(lat,lng){const a=Number(lat),b=Number(lng);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){notify("ఈ order కి సరైన map location లేదు.",true);return;}const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a+","+b)+"&travelmode=driving";window.open(url,"_blank","noopener");}
 function renderFarmFreshOrders(orders){
  orders=(orders||[]).slice().sort((a,b)=>{const time=o=>{const v=o.createdAt||o.orderCreatedAt||o.updatedAt||0;const n=typeof v==="number"?v:Date.parse(v);return Number.isFinite(n)?n:0;};return time(b)-time(a);});
