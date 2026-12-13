@@ -476,7 +476,8 @@ export default {
       }
 
       if (path === "/products" && request.method === "GET") {
-        return json({ success: true, products: await readCollection(env, "products") }, 200, origin);
+        const products = (await readCollection(env, "products")).filter(product => product.status !== "deleted");
+        return json({ success: true, products }, 200, origin);
       }
 
       if (path === "/products" && request.method === "POST") {
@@ -565,11 +566,50 @@ export default {
         return json({success:true,storeLocation,shopName:farmer.farmName||farmer.name||"FarmFresh Shop"},200,origin);
       }
 
+      if (path === "/seller/products/update" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"") || body.sessionToken;
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const productId=String(body.productId||"").trim();
+        if(!productId) return json({success:false,error:"Product ID is required."},400,origin);
+        const doc=await firestoreRequest(env,"products/"+encodeURIComponent(productId)).catch(()=>null);
+        if(!doc?.fields) return json({success:false,error:"Product not found."},404,origin);
+        const current=Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+        if(current.farmerMobile!==farmerMobile) return json({success:false,error:"You can only edit your own products."},403,origin);
+        const incoming=body.product||{};
+        const updated={...current};
+        if(incoming.image!==undefined){
+          if(typeof incoming.image!=="string"||incoming.image.length>600000||!/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(incoming.image))
+            return json({success:false,error:"Please select a supported product photo."},400,origin);
+          updated.image=incoming.image;
+        }
+        if(Object.keys(incoming).some(k=>k!=="image")){
+          const name=String(incoming.name||"").trim(),price=Number(incoming.price),qty=String(incoming.qty||"").trim(),stock=Number(incoming.stockQuantity??incoming.availableStock),unit=String(incoming.stockUnit||"kg").trim().toLowerCase(),village=String(incoming.village||"").trim();
+          if(!name||name.length>120||!Number.isFinite(price)||price<1||!qty||!village||!Number.isFinite(stock)||stock<0||stock>100000000)
+            return json({success:false,error:"Enter valid product name, price, unit and stock."},400,origin);
+          Object.assign(updated,{name,price,qty,stockQuantity:stock,availableStock:stock,stockUnit:unit,village,category:String(incoming.category||current.category||"Other"),details:String(incoming.details||""),status:"active"});
+        }
+        updated.updatedAt=new Date().toISOString();
+        await saveDocument(env,"products",productId,updated);
+        return json({success:true,product:{id:productId,...updated}},200,origin);
+      }
+      if (path === "/seller/products/delete" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"") || body.sessionToken;
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const productId=String(body.productId||"").trim();
+        if(!productId) return json({success:false,error:"Product ID is required."},400,origin);
+        const doc=await firestoreRequest(env,"products/"+encodeURIComponent(productId)).catch(()=>null);
+        if(!doc?.fields) return json({success:false,error:"Product not found."},404,origin);
+        const current=Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+        if(current.farmerMobile!==farmerMobile) return json({success:false,error:"You can only delete your own products."},403,origin);
+        const updated={...current,status:"deleted",deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+        await saveDocument(env,"products",productId,updated);
+        return json({success:true,deleted:true,productId},200,origin);
+      }
       if (path === "/seller/products" && request.method === "GET") {
         const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
         const farmerProducts = (await readCollection(env, "products"))
-          .filter(product => product.farmerMobile === farmerMobile);
+          .filter(product => product.farmerMobile === farmerMobile && product.status !== "deleted");
         return json({ success: true, products: farmerProducts }, 200, origin);
       }
 
