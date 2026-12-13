@@ -956,17 +956,22 @@ export default {
           try{
             // Prefer the seller mobile already saved on the order. Older orders may
             // not have productId in every item, so use product lookup only as fallback.
-            let farmerMobile=String(order.farmerMobile||order.sellerMobile||order.seller?.mobile||"").replace(/\D/g,"").slice(-10);
+            let farmerMobile=String(order.farmerMobile||order.sellerMobile||order.seller?.mobile||"").replace(/\D/g,"");
             if(!farmerMobile&&Array.isArray(order.items)){
               const product=order.items.find(item=>item?.productId);
               if(product?.productId){
                 const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
-                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\D/g,"").slice(-10);
+                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\D/g,"");
               }
             }
             if(farmerMobile){
               order.farmerMobile=order.farmerMobile||farmerMobile;
-              const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+              let farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+              // Keep the original full mobile for Firestore document IDs (MSG91 may include country code).
+              // Try the last 10 digits only as a compatibility fallback for older profiles.
+              if(!farmerDoc?.fields?.storeLocation&&farmerMobile.length>10){
+                farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile.slice(-10))).catch(()=>null);
+              }
               if(farmerDoc?.fields?.storeLocation)order.storeLocation=fromFirestore(farmerDoc.fields.storeLocation);
             }
           }catch(e){console.warn("Store location lookup skipped:",e.message);}
