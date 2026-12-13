@@ -1207,6 +1207,12 @@ document.body.classList.remove("login-active");
 $("deliveryAddress").value=u.address||"";
 $("checkoutAddress").value=u.address||"";
 loadOrders();
+setTimeout(()=>{
+ try{
+  const savedOrders=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");
+  if(Array.isArray(savedOrders)&&savedOrders.length)openFarmFreshHomeTracking(savedOrders);
+ }catch(e){console.warn("Saved order tracking could not be restored:",e);}
+},700);
 }
 }catch(e){}
 }
