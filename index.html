@@ -730,6 +730,21 @@ function openFarmFreshHomeTracking(orders){
  const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
  const active=(orders||[]).find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered")||(orders||[])[0];
  if(!active){$("homeOrderTrackingContent").innerHTML="<p class=muted>No recent order found.</p>";return;}
+ const orderId=String(active.id||"");
+ const dismissedKey="farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile||"");
+ const initializedKey="farmfreshTrackingPopupInitialized_"+String(currentUser.mobile||"");
+ // Hide the already-existing testing order once; new order IDs will still open the popup.
+ if(!localStorage.getItem(initializedKey)){
+  localStorage.setItem(initializedKey,"1");
+  localStorage.setItem(dismissedKey,orderId);
+  popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
+  return;
+ }
+ if(localStorage.getItem(dismissedKey)===orderId){
+  popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
+  return;
+ }
+ window.ffCurrentHomeTrackingOrderId=orderId;
  // Show the popup BEFORE creating Leaflet maps; hidden containers report zero width/height.
  popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
  renderFarmFreshOrders([active],"homeOrderTrackingContent");
@@ -746,7 +761,7 @@ function openFarmFreshHomeTracking(orders){
   }
  },350);
 }
-function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}}
+function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}if(window.ffCurrentHomeTrackingOrderId&&currentUser.mobile){localStorage.setItem("farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile),window.ffCurrentHomeTrackingOrderId);}}
 async function loadOrders(){
  if(!window.farmFreshTrackingRefreshTimer){window.farmFreshTrackingRefreshTimer=setInterval(()=>{const page=$("page-orders"),homePopup=$("homeOrderTrackingPopup");if(((page&&page.classList.contains("active"))||(homePopup&&!homePopup.classList.contains("hidden")))&&currentUser.mobile)loadOrders()},15000)}
  if(!currentUser?.mobile)return;
