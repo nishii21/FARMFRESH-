@@ -104,6 +104,7 @@ nav select{flex:0 0 auto;min-width:92px}
 .home-highlights .category{border:1px solid #d9edcf;background:linear-gradient(150deg,#fff,#edf8e7);border-radius:15px;box-shadow:0 3px 10px #176b3a12}
 .home-products .product{border:1px solid #e1eee0;border-radius:15px;box-shadow:0 3px 12px #174b2510}
 .home-products .product img{height:125px!important;border-radius:11px}
+.product-photo{position:relative;width:100%;height:125px;margin:0 auto 8px;overflow:hidden;border-radius:11px;background:#f1f7ef;display:flex;align-items:center;justify-content:center}.product-photo img{display:block;width:100%;height:100%;object-fit:cover}.product-photo .emoji{font-size:38px}.no-stock-badge{position:absolute;top:7px;left:7px;background:#b42318;color:#fff;font-size:10px;font-weight:800;letter-spacing:.3px;padding:4px 7px;border-radius:5px;box-shadow:0 1px 4px #0003}
 .home-products .product button{border-radius:22px}
 .home-unique{max-width:1100px;margin:8px auto 18px;padding:0 16px}
 .home-unique h2{color:#176b3a;font-size:21px;margin:16px 0 10px}
@@ -494,7 +495,7 @@ function renderProducts(){
  const queryWords=q.split(/\s+/).filter(Boolean);
  const matchesQuery=value=>{const hay=String(value||"").toLowerCase();return !queryWords.length||queryWords.every(word=>{const stem=word.length>4?word.replace(/s$/,""):word;return hay.includes(word)||hay.includes(stem)||(stem.length>3&&(hay.includes(stem+"s")||hay.includes(stem+"es")));});};
  const filtered=products.filter(p=>productCategoryMatches(p,homeCategoryFilter)&&matchesQuery(p.name+" "+p.category+" "+(p.village||"")));
- const html=filtered.map(p=>`<article class="product">${p.image?`<img src="${escapeAttr(p.image)}" alt="" style="width:100%;height:115px;object-fit:cover;border-radius:8px">`:`<div class="emoji">${p.emoji||"🌱"}</div>`}<h3>${escapeHTML(p.name)}</h3><p class="muted">${escapeHTML(p.category||"Other")} · ${escapeHTML(p.village||"")}</p><p class="muted">₹\${Number(p.price)||0} / \${escapeHTML(p.qty||"unit")}</p><p class="muted">Available: \${Number.isFinite(Number(p.stockQuantity??p.availableStock))?Number(p.stockQuantity??p.availableStock)+" "+escapeHTML(p.stockUnit||"units"):"Stock not updated"}</p>\${Number.isFinite(Number(p.stockQuantity??p.availableStock))&&Number(p.stockQuantity??p.availableStock)<=0?'<strong style="display:inline-block;background:#b42318;color:white;padding:6px 12px;border-radius:8px">NO STOCK</strong>':productCartControls(p)}</article>`).join("")||"<p>No products found.</p>";
+ const html=filtered.map(p=>{const noStock=Number.isFinite(Number(p.stockQuantity??p.availableStock))&&Number(p.stockQuantity??p.availableStock)<=0;return \`<article class="product"><div class="product-photo">\${p.image?\`<img src="\${escapeAttr(p.image)}" alt="">\`:\`<div class="emoji">\${p.emoji||"🌱"}</div>\`}\${noStock?'<span class="no-stock-badge">NO STOCK</span>':""}</div><h3>\${escapeHTML(p.name)}</h3><p class="muted">\${escapeHTML(p.category||"Other")} · \${escapeHTML(p.village||"")}</p><p class="price">₹\${Number(p.price)||0} / \${escapeHTML(p.qty||"unit")}</p>\${noStock?"":productCartControls(p)}</article>\`}).join("")||"<p>No products found.</p>";
  if($("productList"))$("productList").innerHTML=html;
  if($("homeProductList"))$("homeProductList").innerHTML=html;
  if($("searchProductList"))$("searchProductList").innerHTML=html;
