@@ -357,15 +357,31 @@ export default {
             console.warn("FarmFresh primary support model failed; trying fallback:", primaryError?.message || primaryError);
             result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages:[{role:"user",content:prompt}], max_tokens:360, temperature:0.2 });
           }
-          const raw = String(result?.response || result?.output_text || result?.choices?.[0]?.message?.content || "").trim();
+          const extractText = (value, depth = 0) => {
+            if (depth > 7 || value == null) return "";
+            if (typeof value === "string") return value.trim();
+            if (typeof value === "number" || typeof value === "boolean") return String(value);
+            if (Array.isArray(value)) {
+              for (const item of value) { const found = extractText(item, depth + 1); if (found) return found; }
+              return "";
+            }
+            if (typeof value === "object") {
+              for (const key of ["response","output_text","text","content","reply","message","answer","result","data","choices"]) {
+                if (value[key] !== undefined) { const found = extractText(value[key], depth + 1); if (found) return found; }
+              }
+              return "";
+            }
+            return "";
+          };
+          const raw = extractText(result);
           if (!raw) throw new Error("Empty AI response");
           const start = raw.indexOf("{"); const end = raw.lastIndexOf("}");
           let parsed = {};
           if (start >= 0 && end > start) {
             try { parsed = JSON.parse(raw.slice(start,end+1)); } catch {}
           }
-          const reply = String(parsed.reply || raw.replace(/^\x60{3}[^\n]*\n?|\n?\x60{3}$/g, "").trim()).slice(0,1800);
-          if (!reply) throw new Error("Empty AI response");
+          const reply = (extractText(parsed.reply) || raw.replace(/^\x60{3}[^\n]*\n?|\n?\x60{3}$/g, "").trim()).slice(0,1800);
+          if (!reply || reply === "[object Object]") throw new Error("AI response was not readable text");
           return json({success:true,reply,escalate:parsed.escalate===true},200,origin);
         } catch (e) {
           console.warn("FarmFresh support AI unavailable:",e?.message || e);
