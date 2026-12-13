@@ -14,7 +14,7 @@ function updateLocationSaveButton(){const b=$("saveShopLocationButton");if(b)b.d
   const pos=[Number(lat),Number(lng)];
   if(!map){map=L.map(frame,{zoomControl:true,scrollWheelZoom:true}).setView(pos,zoom);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));}
   if(marker)map.removeLayer(marker);
-  marker=L.marker(pos,{draggable:true}).addTo(map).bindPopup("🏪 Farm / Shop").openPopup();
+  marker=L.marker(pos,{draggable:true}).addTo(map).bindPopup("🏪 "+(farmer.farmName||farmer.name||"FarmFresh Shop")).openPopup();
   marker.on("dragend",()=>{const p=marker.getLatLng();setPin(p.lat,p.lng);});
   map.setView(pos,zoom);setTimeout(()=>{map.invalidateSize(true);map.setView(pos,zoom);},250);
  }
@@ -42,7 +42,7 @@ function applyShopCoordinates(){let latText=$("shopLat").value.trim(),lngText=$(
   entry.routes.forEach(x=>entry.map.removeLayer(x));entry.routes=[];
   const points=[],request=++entry.request;
   const addPin=(p,emoji,label)=>{if(!valid(p))return;const pos=[Number(p.latitude),Number(p.longitude)];points.push(pos);entry.markers.push(L.marker(pos,{icon:L.divIcon({className:"ff-farmer-map-pin",html:'<span style="font-size:25px">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,30]})}).addTo(entry.map).bindTooltip(label));};
-  addPin(store,"🏪","Farm / Shop");addPin(home,"🏠","Customer Home");addPin(driver,"🛵","Delivery Partner");
+  addPin(store,"🏪",(o.shopName||store.storeName||farmer.farmName||"FarmFresh Shop"));addPin(home,"🏠","Customer Home");addPin(driver,"🛵","Delivery Partner");
   const picked=!!o.pickupConfirmedAt||["out_for_delivery","picked_up","on_the_way","delivering","delivered"].includes(String(o.status||"").toLowerCase());
   const addRoute=async(from,to,color,showEta,label)=>{
    if(!valid(from)||!valid(to))return;
