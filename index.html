@@ -664,9 +664,11 @@ async function placeOrder(){
   showPage("home");
   openFarmFreshHomeTracking([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]);
   await loadOrders();
+  await loadProducts();
   openFarmFreshHomeTracking(JSON.parse(localStorage.getItem(cacheKey)||"[]"));
   notify("🎉 Order placed successfully! Live tracking is available on Home.");
  }catch(e){
+  await loadProducts();
   console.error("Place order failed:",e);
   showOrderMessage("Order save failed: "+e.message,true);
  }
