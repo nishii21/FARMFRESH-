@@ -464,19 +464,42 @@ export default {
         const mobile = await verifyFarmerSession(body.sessionToken, env);
         const farmer = await firestoreRequest(env, "farmers/" + encodeURIComponent(mobile));
         if (!farmer.fields?.name?.stringValue) return json({ success: false, error: "Farmer registration required" }, 403, origin);
-        const photo = body.product?.image;
-        if (typeof photo !== "string" || photo.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)) {
-          return json({ success: false, error: "Please select a product photo from your phone. Photo must be a supported image." }, 400, origin);
-        }
-        const id = crypto.randomUUID();
+        const incoming = body.product || {};
+        const name = String(incoming.name || "").trim();
+        const stockAdd = Number(incoming.stockQuantity ?? incoming.availableStock ?? 0);
+        const stockUnit = String(incoming.stockUnit || incoming.unit || "kg").trim().toLowerCase();
+        if (!name || !Number.isFinite(stockAdd) || stockAdd < 0 || stockAdd > 100000000) return json({success:false,error:"Enter a valid product name and available stock."},400,origin);
         const farmerData=Object.fromEntries(Object.entries(farmer.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
-        await saveDocument(env, "products", id, {
-          ...body.product, farmerMobile: mobile, farmerName: farmerData.name||body.farmerName||"",
+        const photo = incoming.image;
+        if (photo && (typeof photo !== "string" || photo.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo))) {
+          return json({ success: false, error: "Please select a supported product photo." }, 400, origin);
+        }
+        const catalog = await readCollection(env, "products");
+        const normalized = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g," ");
+        const existing = catalog.find(p => p.farmerMobile === mobile && normalized(p.name) === normalized(name));
+        const now = new Date().toISOString();
+        if (existing) {
+          const currentStock = Number(existing.stockQuantity ?? existing.availableStock ?? 0);
+          const updated = {...existing,...incoming,
+            image: photo || existing.image || "",
+            stockQuantity: currentStock + stockAdd, availableStock: currentStock + stockAdd, stockUnit,
+            qty: incoming.qty || existing.qty,
+            farmerMobile:mobile,farmerName:farmerData.name||body.farmerName||"",
+            shopName:farmerData.farmName||farmerData.name||"FarmFresh Shop",
+            shopAddress:farmerData.address||"",storeLocation:farmerData.storeLocation||null,
+            updatedAt:now,status:"active"};
+          await saveDocument(env,"products",existing.id,updated);
+          return json({success:true,id:existing.id,updated:true,product:{id:existing.id,...updated}},200,origin);
+        }
+        if (typeof photo !== "string" || !photo) return json({success:false,error:"For a new product, please select a photo from Camera or Gallery."},400,origin);
+        const id = crypto.randomUUID();
+        const product = {...incoming,stockQuantity:stockAdd,availableStock:stockAdd,stockUnit,
+          farmerMobile: mobile, farmerName: farmerData.name||body.farmerName||"",
           shopName:farmerData.farmName||farmerData.name||"FarmFresh Shop",
           shopAddress:farmerData.address||"",storeLocation:farmerData.storeLocation||null,
-          createdAt: new Date().toISOString(), status: "active"
-        });
-        return json({ success: true, id }, 200, origin);
+          createdAt:now,status:"active"};
+        await saveDocument(env,"products",id,product);
+        return json({success:true,id,updated:false,product:{id,...product}},200,origin);
       }
 
       if (path === "/seller/profile" && request.method === "GET") {
@@ -998,6 +1021,22 @@ export default {
               }
             }
           }catch(e){console.warn("Could not attach seller store location:",e.message);}
+        }
+        // Validate and deduct stock before accepting an order.
+        const requestedItems=Array.isArray(orderData.items)?orderData.items:[];
+        const deductions=[];
+        for (const item of requestedItems) {
+          if (!item.productId) continue;
+          const doc=await firestoreRequest(env,"products/"+encodeURIComponent(item.productId));
+          const product=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+          const available=Number(product.stockQuantity ?? product.availableStock);
+          if (!Number.isFinite(available)) continue;
+          const quantity=Number(item.quantity||1);
+          if (quantity<=0 || available<quantity) return json({success:false,error:"Stock unavailable for "+String(product.name||item.name||"this product")+". Available: "+available+" "+String(product.stockUnit||"units")},409,origin);
+          deductions.push({id:item.productId,product,next:available-quantity});
+        }
+        for (const deduction of deductions) {
+          await saveDocument(env,"products",deduction.id,{...deduction.product,stockQuantity:deduction.next,availableStock:deduction.next,updatedAt:new Date().toISOString()});
         }
         await saveDocument(env,"orders",id,orderData);
         const deliveryAssignment=await dispatchNextDeliveryPartner(env,id);
