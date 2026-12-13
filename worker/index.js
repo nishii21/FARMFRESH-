@@ -551,9 +551,10 @@ export default {
           }
           if (ownsItem) {
             const enrichedOrder = { ...order, farmerMobile };
-            if (!enrichedOrder.storeLocation && savedStoreLocation) {
-              enrichedOrder.storeLocation = savedStoreLocation;
-            }
+            const farmerData=farmerDoc?.fields?Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+            enrichedOrder.shopName=farmerData.farmName||farmerData.name||"FarmFresh Shop";
+            enrichedOrder.shopAddress=farmerData.address||"";
+            if (!enrichedOrder.storeLocation && savedStoreLocation) enrichedOrder.storeLocation = {...savedStoreLocation,storeName:enrichedOrder.shopName,address:enrichedOrder.shopAddress};
             // deliveryLocation and deliveryUpdatedAt are saved on the order by /delivery/location.
             sellerOrders.push(enrichedOrder);
           }
@@ -720,7 +721,6 @@ export default {
           const validStore = loc => !!loc &&
             Number.isFinite(Number(loc.latitude)) && Number(loc.latitude) >= -90 && Number(loc.latitude) <= 90 &&
             Number.isFinite(Number(loc.longitude)) && Number(loc.longitude) >= -180 && Number(loc.longitude) <= 180;
-          if (validStore(order.storeLocation)) continue;
           try {
             let farmerMobile = String(order.farmerMobile || order.sellerMobile || order.seller?.mobile || "");
             const product = Array.isArray(order.items) ? order.items.find(item => item && item.productId) : null;
@@ -1010,7 +1010,6 @@ export default {
         for(const order of mine){
           const savedStore=order.storeLocation;
           const hasValidStore=savedStore&&savedStore.latitude!==null&&savedStore.latitude!==undefined&&savedStore.longitude!==null&&savedStore.longitude!==undefined&&Number.isFinite(Number(savedStore.latitude))&&Number.isFinite(Number(savedStore.longitude))&&Math.abs(Number(savedStore.latitude))<=90&&Math.abs(Number(savedStore.longitude))<=180;
-          if(hasValidStore)continue;
           try{
             // Prefer the seller mobile already saved on the order. Older orders may
             // not have productId in every item, so use product lookup only as fallback.
@@ -1046,7 +1045,12 @@ export default {
               if(!farmerDoc?.fields?.storeLocation&&farmerMobile.length>10){
                 farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile.slice(-10))).catch(()=>null);
               }
-              if(farmerDoc?.fields?.storeLocation)order.storeLocation=fromFirestore(farmerDoc.fields.storeLocation);
+              if(farmerDoc?.fields){
+                const farmerData=Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+                order.shopName=farmerData.farmName||farmerData.name||order.shopName||"FarmFresh Shop";
+                order.shopAddress=farmerData.address||order.shopAddress||"";
+                if(farmerData.storeLocation&&!hasValidStore)order.storeLocation={...farmerData.storeLocation,storeName:order.shopName,address:order.shopAddress};
+              }
             }
           }catch(e){console.warn("Store location lookup skipped:",e.message);}
         }
