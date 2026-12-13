@@ -386,7 +386,7 @@ export default {
 
       if (path === "/farmer/session" && request.method === "POST") {
         const verifiedMobile = await verifyMsg91(body.accessToken, env);
-        const digits = String(verifiedMobile || "").replace(/\\D/g, "");
+        const digits = String(verifiedMobile || "").replace(/\D/g, "");
         const last10 = digits.slice(-10);
         // Older farmer profiles may have been saved with or without India's 91 prefix.
         // Try the verified value first, then compatible document-ID formats.
