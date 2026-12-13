@@ -952,7 +952,9 @@ export default {
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
         const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
         for(const order of mine){
-          if(order.storeLocation)continue;
+          const savedStore=order.storeLocation;
+          const hasValidStore=savedStore&&savedStore.latitude!==null&&savedStore.latitude!==undefined&&savedStore.longitude!==null&&savedStore.longitude!==undefined&&Number.isFinite(Number(savedStore.latitude))&&Number.isFinite(Number(savedStore.longitude))&&Math.abs(Number(savedStore.latitude))<=90&&Math.abs(Number(savedStore.longitude))<=180;
+          if(hasValidStore)continue;
           try{
             // Prefer the seller mobile already saved on the order. Older orders may
             // not have productId in every item, so use product lookup only as fallback.
