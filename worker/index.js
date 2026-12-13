@@ -206,6 +206,25 @@ async function dispatchNextDeliveryPartner(env, orderId) {
   return {success:false,reason:"concurrent_update_retry"};
 }
 
+async function readCollectionByField(env, collection, field, value) {
+  const result = await firestoreRequest(env, ":runQuery", "POST", {
+    structuredQuery: {
+      from: [{ collectionId: collection }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: field },
+          op: "EQUAL",
+          value: toFirestore(value)
+        }
+      }
+    }
+  });
+  return (result || []).filter(row => row.document).map(row => ({
+    id: row.document.name.split("/").pop(),
+    ...Object.fromEntries(Object.entries(row.document.fields || {}).map(([k, v]) => [k, fromFirestore(v)]))
+  }));
+}
+
 async function readCollection(env, collection) {
   const all = [];
   let pageToken = "";
@@ -558,22 +577,20 @@ export default {
         const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
 
-        // Load collections once, then filter in memory. Avoid one Firestore request
-        // per order item, which made the Orders page wait many seconds.
-        const [allOrders, allProducts, farmerDoc] = await Promise.all([
-          readCollection(env, "orders"),
-          readCollection(env, "products"),
+        // Query only this farmer's orders and products instead of downloading
+        // every order/product document in the project on each refresh.
+        const [sellerOrders, farmerProducts, farmerDoc] = await Promise.all([
+          readCollectionByField(env, "orders", "farmerMobile", farmerMobile),
+          readCollectionByField(env, "products", "farmerMobile", farmerMobile),
           firestoreRequest(env, "farmers/" + encodeURIComponent(farmerMobile)).catch(() => null)
         ]);
-        const farmerProductIds = new Set(
-          allProducts.filter(product => product.farmerMobile === farmerMobile).map(product => product.id)
-        );
+        const farmerProductIds = new Set(farmerProducts.map(product => product.id));
         const savedStoreLocation = farmerDoc?.fields?.storeLocation
           ? fromFirestore(farmerDoc.fields.storeLocation) : null;
         const farmerData = farmerDoc?.fields
           ? Object.fromEntries(Object.entries(farmerDoc.fields).map(([k, v]) => [k, fromFirestore(v)]))
           : {};
-        const sellerOrders = allOrders.filter(order =>
+        const filteredOrders = sellerOrders.filter(order =>
           Array.isArray(order.items) && order.items.some(item => item.productId && farmerProductIds.has(item.productId))
         ).map(order => {
           const enrichedOrder = { ...order, farmerMobile };
@@ -584,8 +601,8 @@ export default {
           }
           return enrichedOrder;
         });
-        sellerOrders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
-        return json({ success: true, orders: sellerOrders }, 200, origin);
+        filteredOrders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+        return json({ success: true, orders: filteredOrders }, 200, origin);
       }
 
       if (path === "/delivery/profile" && request.method === "POST") {
