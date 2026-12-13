@@ -962,9 +962,25 @@ export default {
             if(!farmerMobile&&Array.isArray(order.items)){
               const product=order.items.find(item=>item?.productId);
               if(product?.productId){
-                const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
-                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\D/g,"");
+                const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId)).catch(()=>null);
+                farmerMobile=String(productDoc?.fields?.farmerMobile?.stringValue||"").replace(/\D/g,"");
               }
+            }
+            // Older cart/order records may not carry a usable productId.
+            // Resolve the seller by an exact product-name match only when it identifies one seller.
+            if(!farmerMobile&&Array.isArray(order.items)){
+              const catalog=await readCollection(env,"products").catch(()=>[]);
+              const sellerMatches=new Set();
+              for(const item of order.items){
+                const itemName=String(item?.name||"").trim().toLowerCase();
+                if(!itemName)continue;
+                for(const product of catalog){
+                  if(String(product.name||"").trim().toLowerCase()===itemName&&product.farmerMobile){
+                    sellerMatches.add(String(product.farmerMobile).replace(/\D/g,""));
+                  }
+                }
+              }
+              if(sellerMatches.size===1)farmerMobile=[...sellerMatches][0];
             }
             if(farmerMobile){
               order.farmerMobile=order.farmerMobile||farmerMobile;
