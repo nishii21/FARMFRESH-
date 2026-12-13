@@ -724,11 +724,24 @@ function renderFarmFreshOrders(orders,targetId="orderList"){
  renderFarmFreshCustomerOrderMaps(orders);
 }
 function openFarmFreshHomeTracking(orders){
- const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),60);return;}
+ const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
  const active=(orders||[]).find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered")||(orders||[])[0];
  if(!active){$("homeOrderTrackingContent").innerHTML="<p class=muted>No recent order found.</p>";return;}
- renderFarmFreshOrders([active],"homeOrderTrackingContent");
+ // Show the popup BEFORE creating Leaflet maps; hidden containers report zero width/height.
  popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
+ renderFarmFreshOrders([active],"homeOrderTrackingContent");
+ const mapId="ff-customer-map-"+String(active.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");
+ setTimeout(()=>{
+  const mapEl=document.getElementById(mapId);
+  if(!mapEl)return;
+  if(window.L){
+   renderFarmFreshCustomerOrderMaps([active]);
+   const entry=window.ffCustomerOrderMaps&&window.ffCustomerOrderMaps[mapId];
+   if(entry&&entry.element===mapEl)entry.map.invalidateSize(true);
+  }else{
+   mapEl.textContent="Map is loading. Please check your internet connection and refresh.";
+  }
+ },350);
 }
 function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}}
 async function loadOrders(){
