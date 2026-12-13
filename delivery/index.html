@@ -583,4 +583,4 @@ async function restoreDeliverySession(){
 document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
-<script src="../farmfresh-ai-support.js?v=3"></script></body></html>
+<script src="../farmfresh-ai-support.js?v=4"></script></body></html>
