@@ -350,17 +350,26 @@ export default {
           "Customer message: "+message
         ].join("\n");
         try {
-          const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages:[{role:"user",content:prompt}], max_tokens:420, temperature:0.2 });
-          const raw = String(result?.response || result?.output_text || "").trim();
+          let result;
+          try {
+            result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages:[{role:"user",content:prompt}], max_tokens:360, temperature:0.2 });
+          } catch (primaryError) {
+            console.warn("FarmFresh primary support model failed; trying fallback:", primaryError?.message || primaryError);
+            result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages:[{role:"user",content:prompt}], max_tokens:360, temperature:0.2 });
+          }
+          const raw = String(result?.response || result?.output_text || result?.choices?.[0]?.message?.content || "").trim();
+          if (!raw) throw new Error("Empty AI response");
           const start = raw.indexOf("{"); const end = raw.lastIndexOf("}");
-          if (start < 0 || end <= start) throw new Error("Invalid AI response");
-          const parsed = JSON.parse(raw.slice(start,end+1));
-          const reply = String(parsed.reply || "").trim().slice(0,1800);
+          let parsed = {};
+          if (start >= 0 && end > start) {
+            try { parsed = JSON.parse(raw.slice(start,end+1)); } catch {}
+          }
+          const reply = String(parsed.reply || raw.replace(/^\x60{3}[^\n]*\n?|\n?\x60{3}$/g, "").trim()).slice(0,1800);
           if (!reply) throw new Error("Empty AI response");
           return json({success:true,reply,escalate:parsed.escalate===true},200,origin);
         } catch (e) {
           console.warn("FarmFresh support AI unavailable:",e?.message || e);
-          return json({success:false,error:"AI Support is unavailable. Please email farmfreshcontactsupport@gmail.com."},503,origin);
+          return json({success:false,error:"AI service is temporarily unavailable. Please retry shortly or email farmfreshcontactsupport@gmail.com."},503,origin);
         }
       }
       // MSG91 OTP Widget proxy: keep the account authkey on the Worker, never in the browser.
