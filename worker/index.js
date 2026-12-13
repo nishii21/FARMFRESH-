@@ -952,11 +952,18 @@ export default {
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
         const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
         for(const order of mine){
-          if(order.storeLocation||!Array.isArray(order.items))continue;
-          const product=order.items.find(item=>item.productId);if(!product)continue;
+          if(order.storeLocation)continue;
           try{
-            const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
-            const farmerMobile=productDoc.fields?.farmerMobile?.stringValue||"";
+            // Prefer the seller mobile already saved on the order. Older orders may
+            // not have productId in every item, so use product lookup only as fallback.
+            let farmerMobile=String(order.farmerMobile||"").replace(/\\D/g,"").slice(-10);
+            if(!farmerMobile&&Array.isArray(order.items)){
+              const product=order.items.find(item=>item?.productId);
+              if(product?.productId){
+                const productDoc=await firestoreRequest(env,"products/"+encodeURIComponent(product.productId));
+                farmerMobile=String(productDoc.fields?.farmerMobile?.stringValue||"").replace(/\\D/g,"").slice(-10);
+              }
+            }
             if(farmerMobile){
               order.farmerMobile=order.farmerMobile||farmerMobile;
               const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
