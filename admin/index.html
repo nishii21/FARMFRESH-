@@ -12,7 +12,7 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
 .order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
 .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.stat-card{background:#fff;border:1px solid #dce8dd;border-radius:13px;padding:12px 8px;text-align:center}.stat-icon{font-size:25px;display:block}.stat-card strong{display:block;font-size:21px;color:#176b3a}.stat-card small{font-size:12px;color:#617267}.filter-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filter-btn{width:auto;margin:0;padding:9px 12px;background:#e8f2ea;color:#176b3a}.filter-btn.active{background:#176b3a;color:#fff}.search-box{margin:8px 0 12px}.order-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #edf2ed}.product-thumb,.product-placeholder{width:58px;height:58px;object-fit:cover;border-radius:10px;background:#edf4ed;flex:0 0 58px}.product-placeholder{display:grid;place-items:center;font-size:27px}@media(max-width:520px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:520px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.quick-card{font-size:10px;min-height:70px}.quick-card .qicon{font-size:21px}}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.support-shortcut{width:100%;margin:0;cursor:pointer}.support-red-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e11d48;vertical-align:middle;margin-left:4px;box-shadow:0 0 0 2px #fff}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:520px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.quick-card{font-size:10px;min-height:70px}.quick-card .qicon{font-size:21px}}
 @media(max-width:520px){.row{flex-direction:column;align-items:stretch;gap:0}}
 </style>
 <link rel="manifest" href="manifest.json">
@@ -32,8 +32,8 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 </section>
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
-<nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="#supportInbox"><span class="qicon">🎧</span><span>Contact Support</span></a></nav>
-<section class="panel" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('all')">All</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('resolved')">Resolved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
+<nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><button class="quick-card support-shortcut" id="supportShortcut" type="button" onclick="openSupportInbox()"><span class="qicon">🎧</span><span>Contact Support <span id="supportRedDot" class="support-red-dot hidden" aria-label="New support messages"></span></span></button></nav>
+<section class="panel hidden" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><div class="row"><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button><button class="secondary" style="max-width:90px" onclick="closeSupportInbox()">Close</button></div></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('all')">All</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('resolved')">Resolved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
 <div class="stats-grid" id="orderStats">
 <div class="stat-card"><span class="stat-icon">📦</span><strong id="countAll">0</strong><small>All Orders</small></div>
 <div class="stat-card"><span class="stat-icon">🛵</span><strong id="countActive">0</strong><small>Active Orders</small></div>
@@ -68,7 +68,7 @@ async function login(){
   localStorage.setItem("farmfreshAdminKey",adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  await refresh();await loadSupportInbox();
+  await refresh();await updateSupportRedDot();
  }catch(e){adminKey="";$("message").textContent=e.message;}
  finally{btn.disabled=false;btn.textContent="Login";}
 }
@@ -79,12 +79,31 @@ function logout(){
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
  $("message").textContent="Logged out.";drivers=[];
 }
-let supportTickets=[],supportFilter="all";
+let supportTickets=[],supportFilter="all",supportInboxOpen=false;
 async function loadSupportInbox(){
- if(!adminKey)return;
+ if(!adminKey||!supportInboxOpen)return;
  $("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";
- try{const d=await api("/admin/support-messages");supportTickets=d.messages||[];renderSupportInbox();}
+ try{const d=await api("/admin/support-messages");supportTickets=d.messages||[];renderSupportInbox();updateSupportRedDot();}
  catch(e){$("supportMessages").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}
+}
+async function updateSupportRedDot(){
+ if(!adminKey)return;
+ try{
+  const d=await api("/admin/support-messages");
+  const messages=d.messages||[];
+  const hasNew=messages.some(t=>String(t.status||"pending").toLowerCase()==="pending");
+  $("supportRedDot").classList.toggle("hidden",!hasNew);
+ }catch(e){console.warn("Support notification check failed:",e);}
+}
+function openSupportInbox(){
+ supportInboxOpen=true;
+ $("supportInbox").classList.remove("hidden");
+ loadSupportInbox();
+ $("supportInbox").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeSupportInbox(){
+ supportInboxOpen=false;
+ $("supportInbox").classList.add("hidden");
 }
 function filterSupport(status){supportFilter=status;renderSupportInbox();}
 function renderSupportInbox(){
@@ -141,7 +160,7 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();await loadSupportInbox();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
+async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();await updateSupportRedDot();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="../farmfresh-ai-support.js?v=5"></script>
