@@ -183,13 +183,13 @@ async function verifyOtp(){
  try{
  const r=await fetch(API+"/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mobile,otp,reqId:requestId})});const d=await r.json();if(!r.ok||!d.success||!d.accessToken)throw Error(d.error||"OTP verification failed");accessToken=d.accessToken;
  const check=await fetch(API+"/delivery/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accessToken})});const c=await check.json();if(!check.ok||!c.success)throw Error(c.error||"Could not check partner account");
- sessionToken=c.sessionToken||"";if(!sessionToken)throw Error("Secure session token was not returned. Please refresh the app and login with OTP again.");localStorage.setItem("farmfreshDeliverySession",sessionToken);if(c.registered){driver=c.driver||{};openDashboard()}else{$("login").classList.add("hidden");$("register").classList.remove("hidden");message("registerMsg","OTP verified. Complete your profile once.");}
+ sessionToken=c.sessionToken||"";if(!sessionToken)throw Error("Secure session token was not returned. Please refresh the app and login with OTP again.");localStorage.setItem("farmfreshDeliverySession",sessionToken);if(c.registered){driver=c.driver||{};openDashboard();showView("profile")}else{$("login").classList.add("hidden");$("register").classList.remove("hidden");message("registerMsg","OTP verified. Complete your profile once.");}
  }catch(e){message("loginMsg",e.message)}
 }
 async function registerPartner(){
  const name=$("driverName").value.trim();if(!name)return message("registerMsg","Enter your full name.");
  message("registerMsg","Creating your account…");
- try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
+ try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard();showView("new-offers")}
  catch(e){message("registerMsg",e.message)}
 }
 function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");const savedView=localStorage.getItem("farmfreshDeliveryLastView");showView(["home","new-offers","orders","wallet","profile","safety","contact","support"].includes(savedView)?savedView:"home");renderDriverProfile();initAreaMap();loadDeliverySettings();if($("view-orders")?.classList.contains("active"))loadOrders();if($("onlineToggle")?.checked)loadDeliveryOffers();setTimeout(()=>{if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
@@ -303,7 +303,7 @@ async function saveDriverProfile(){
   const r=await fetch(API+"/delivery/profile",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({name,vehicleType,vehicleNumber})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Profile could not be saved.");
   driver={...driver,...d.driver};$("welcome").textContent="Welcome, "+driver.name;renderDriverProfile();
-  message("profileMsg","Saved! మీ Profile వివరాలు update అయ్యాయి.");
+  message("profileMsg","Saved! మీ Profile వివరాలు update అయ్యాయి.");showView("new-offers");window.scrollTo({top:0,behavior:"smooth"});
  }catch(e){message("profileMsg",e.message)}
 }
 async function copySupportMessage(){
@@ -324,7 +324,7 @@ function updateAreaRadiusHandle(){
  const km=Number($("radiusKm").value||5),lat=Number(areaPoint.latitude),lng=Number(areaPoint.longitude);
  const edgeLng=lng+km/(111.32*Math.max(.15,Math.cos(lat*Math.PI/180)));
  if(areaRadiusHandle)areaRadiusHandle.setLatLng([lat,edgeLng]);
- else areaRadiusHandle=L.marker([lat,edgeLng],{draggable:true}).addTo(areaMap);
+ else areaRadiusHandle=L.marker([lat,edgeLng],{draggable:true,icon:L.divIcon({className:"ff-range-dot-icon",html:'<span style="display:block;width:18px;height:18px;border-radius:50%;background:#1685ff;border:3px solid #fff;box-shadow:0 1px 7px #1358a8"></span>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(areaMap);
  if(!areaRadiusHandle._ffBound){areaRadiusHandle.on("drag",e=>{const value=Math.max(1,Math.min(50,areaMap.distance([areaPoint.latitude,areaPoint.longitude],e.latlng)/1000));$("radiusKm").value=String(Math.round(value*2)/2);$("radiusKmLabel").textContent=Number($("radiusKm").value).toFixed(1).replace(/\\.0$/,"")+" km";areaCircle.setRadius(Number($("radiusKm").value)*1000)});areaRadiusHandle._ffBound=true;}
 }
 function setAreaPoint(lat,lng,address){
@@ -388,14 +388,17 @@ async function uploadDailySelfie(input){
 }
 function editDeliveryArea(){
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
- message("areaMsg","Edit mode: Map pin లేదా circle handle drag చేసి range మార్చండి. పూర్తి చేసిన తర్వాత Save Area నొక్కండి.");
+ showView("home");
+ const mapCard=$("areaMap");
+ setTimeout(()=>{if(areaMap)areaMap.invalidateSize(true);mapCard?.scrollIntoView({behavior:"smooth",block:"center"});},220);
+ message("areaMsg","Edit చేయండి: Location Pin‌ను drag చేసి centre మార్చండి; Blue Dot‌ను drag చేసి range మార్చండి. తర్వాత Save Area నొక్కండి.");
  const popup=$("areaSavedPopup");if(popup)popup.classList.add("hidden");
 }
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
  message("areaMsg","Saving your delivery area…");
- try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");const popup=$("areaSavedPopup");if(popup){popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),2800);}}
+ try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved");const popup=$("areaSavedPopup");if(popup){popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),2800);}}
  catch(e){message("areaMsg",e.message)}
 }
 async function walletApi(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||"Wallet request failed");return d;}
