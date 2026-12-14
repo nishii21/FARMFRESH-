@@ -165,7 +165,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaRadiusHandle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
 const $=id=>document.getElementById(id);
-function message(id,text){const target=id==="areaMsg"?$("availabilityMsg"):$(id);if(target)target.textContent=text;}
+function message(id,text){const target=$(id);if(target)target.textContent=text;}
 function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
 async function sendOtp(){
  const mobile=$("mobile").value.trim();
