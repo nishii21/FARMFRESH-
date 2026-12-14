@@ -1,6 +1,6 @@
 {
   "id": "/FARMFRESH-/admin/",
-  "name": "FarmFresh Admin",
+  "name": "FarmFresh Admin App",
   "short_name": "FarmFresh Admin",
   "start_url": "./",
   "scope": "./",
