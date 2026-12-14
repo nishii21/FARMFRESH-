@@ -8,9 +8,9 @@
   "theme_color": "#176b3a",
   "icons": [
     {
-      "src": "../icons/delivery-app.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "../icons/farmfresh-delivery-partner-app.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ]
