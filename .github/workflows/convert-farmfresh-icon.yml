@@ -14,21 +14,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - name: Convert original WebP without changing its design
+      - name: Create original-design PNG icons
         run: |
           python -m pip install Pillow
           python - <<'PY'
           from PIL import Image
           image = Image.open("icons/farmfresh-delivery-app.webp").convert("RGBA")
-          if image.width != image.height or image.width < 192:
-              raise SystemExit(f"Icon must be square and at least 192px; got {image.size}")
+          if image.width != image.height or image.width < 512:
+              raise SystemExit(f"Icon must be square and at least 512px; got {image.size}")
           image.save("icons/farmfresh-delivery-app.png", format="PNG", optimize=True)
-          print("Created PNG:", image.size)
+          image.resize((192, 192), Image.Resampling.LANCZOS).save("icons/farmfresh-delivery-app-192.png", format="PNG", optimize=True)
+          print("Created 512x512 and 192x192 PNG icons")
           PY
-      - name: Commit PNG
+      - name: Commit PNG icons
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add icons/farmfresh-delivery-app.png
-          git commit -m "Add PNG version of original FarmFresh delivery icon" || echo "No changes"
+          git add icons/farmfresh-delivery-app.png icons/farmfresh-delivery-app-192.png
+          git commit -m "Add 192px FarmFresh PWA icon" || echo "No changes"
           git push
