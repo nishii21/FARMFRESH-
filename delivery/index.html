@@ -317,6 +317,17 @@ async function copySupportMessage(){
  try{await navigator.clipboard.writeText(content);message("supportMsg","Support message copy అయింది. FarmFresh Admin‌కు పంపండి.");}
  catch(e){message("supportMsg","Copy చేయలేకపోయాం. Message‌ను select చేసి copy చేయండి: "+content);}
 }
+let currentLocationMarker=null;
+function showCurrentLocationOnMap(){
+ if(!areaMap||!navigator.geolocation)return;
+ navigator.geolocation.getCurrentPosition(p=>{
+  const point=[p.coords.latitude,p.coords.longitude];
+  const currentIcon=L.divIcon({className:"ff-current-location",html:"<div style=\"width:16px;height:16px;background:#1685ff;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 7px #333\"></div>",iconSize:[22,22],iconAnchor:[11,11]});
+  if(currentLocationMarker)currentLocationMarker.setLatLng(point);else currentLocationMarker=L.marker(point,{icon:currentIcon,zIndexOffset:1000}).addTo(areaMap);
+  currentLocationMarker.bindTooltip("మీ ప్రస్తుత Location");
+  areaMap.setView(point,16);
+ },()=>{message("areaMsg","Current location చూపించడానికి browser Location permission ఇవ్వండి.");},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
 let addressLookupId=0;
 async function lookupAreaAddress(lat,lng){
  const lookupId=++addressLookupId; $("selectedAddress").textContent="Address: Looking up this location…";
@@ -355,7 +366,7 @@ async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("areaMsg").textContent="Saved delivery area loaded. Edit Area నొక్కి మార్చి, Save Area నొక్కి భద్రపరచండి.";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap&&navigator.geolocation)useMyLocation();}
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("areaMsg").textContent="Saved delivery area loaded. Edit Area నొక్కి మార్చి, Save Area నొక్కి భద్రపరచండి.";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16);showCurrentLocationOnMap();}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap)showCurrentLocationOnMap();}
  }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
