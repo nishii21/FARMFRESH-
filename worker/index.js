@@ -161,8 +161,14 @@ async function firestoreRequest(env, path, method = "GET", body) {
     },
     body: body ? JSON.stringify(body) : undefined
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error?.message || "Firestore request failed");
+  const responseText = await response.text();
+  let data = {};
+  try { data = responseText ? JSON.parse(responseText) : {}; } catch {}
+  if (!response.ok) {
+    const detail = data.error?.message || responseText || "No response details";
+    const code = data.error?.status ? " (" + data.error.status + ")" : "";
+    throw new Error("Firestore HTTP " + response.status + code + ": " + String(detail).slice(0, 220));
+  }
   return data;
 }
 
