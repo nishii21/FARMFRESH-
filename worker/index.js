@@ -1185,9 +1185,18 @@ export default {
         return json({success:true,id,deliveryAssignment:deliveryAssignment.success?"offered":"waiting",storeLocation:orderData.storeLocation||null},200,origin);
       }
       if (path === "/orders" && request.method === "GET") {
-        const orders=await readCollection(env,"orders");
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
-        const mine=orders.filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile)||normalizeMobile(o.farmerMobile)===normalizeMobile(mobile));
+        // Customer tracking only needs this customer's orders. Farmer orders are
+        // loaded separately through /seller/orders, so avoid scanning the full
+        // project-wide orders collection on every tracking refresh.
+        const customerOrders=await readCollectionByField(env,"orders","customerMobile",mobile);
+        const legacyMobile=normalizeMobile(mobile);
+        const legacyOrders=legacyMobile && legacyMobile!==mobile
+          ? await readCollectionByField(env,"orders","customerMobile",legacyMobile)
+          : [];
+        const orderMap=new Map();
+        for(const order of [...customerOrders,...legacyOrders]) orderMap.set(order.id,order);
+        const mine=[...orderMap.values()].filter(o=>normalizeMobile(o.customerMobile)===normalizeMobile(mobile));
         for(const order of mine){
           const savedStore=order.storeLocation;
           const hasValidStore=savedStore&&savedStore.latitude!==null&&savedStore.latitude!==undefined&&savedStore.longitude!==null&&savedStore.longitude!==undefined&&Number.isFinite(Number(savedStore.latitude))&&Number.isFinite(Number(savedStore.longitude))&&Math.abs(Number(savedStore.latitude))<=90&&Math.abs(Number(savedStore.longitude))<=180;
