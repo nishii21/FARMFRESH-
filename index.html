@@ -1098,6 +1098,7 @@ function startVoiceSearch(){
   if(!spoken){voiceStatus("మీ మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి.");return;}
   const originalSpeech=spoken;
   voiceStatus("మీరు చెప్పారు: "+spoken+" — AI అర్థం చేసుకుంటోంది…");
+  speakFarmFresh("సరే, మీ command అందింది. చేస్తున్నాను.");
   try{
    const aiResponse=await fetch(WORKER_URL+"/assistant/interpret",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:spoken,language:$("language")?.value||"auto",pendingOrder:farmVoicePendingOrder,products:products.map(p=>p.name+" ("+p.category+")")})});
    const aiData=await aiResponse.json().catch(()=>({}));
