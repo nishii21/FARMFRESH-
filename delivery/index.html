@@ -124,7 +124,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 </div>
 <div id="view-support" class="view">
  <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
- <div class="card"><h3>Help & Support</h3><p class="muted">మీ సమస్యను ఇక్కడ రాయండి. ఈ వెర్షన్‌లో ఇది మీ phone‌లో message‌గా సిద్ధమవుతుంది; server‌కు ఆటోమేటిక్‌గా పంపబడదు.</p><label for="supportTopic">Issue type</label><select id="supportTopic"><option>Order assignment problem</option><option>Pickup or delivery problem</option><option>Map or location problem</option><option>Account or profile problem</option><option>Other</option></select><label for="supportMessage">Describe your issue</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button onclick="copySupportMessage()">Copy support message</button><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Delivery%20Partner%20Support">Email FarmFresh Support</a></p><div id="supportMsg" class="notice">Message రాసి Copy నొక్కండి.</div></div>
+ <div class="card"><h3>Help & Support</h3><p class="muted">మీ సమస్యను ఇక్కడ రాయండి. ఈ వెర్షన్‌లో ఇది మీ phone‌లో message‌గా సిద్ధమవుతుంది; server‌కు ఆటోమేటిక్‌గా పంపబడదు.</p><label for="supportTopic">Issue type</label><select id="supportTopic"><option>Order assignment problem</option><option>Pickup or delivery problem</option><option>Map or location problem</option><option>Account or profile problem</option><option>Other</option></select><label for="supportMessage">Describe your issue</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button onclick="sendDeliverySupport()">Send to FarmFresh Support</button><button class="secondary" onclick="loadDeliverySupport()">View My Support Messages</button><button onclick="copySupportMessage()">Copy support message</button><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Delivery%20Partner%20Support">Email FarmFresh Support</a></p><div id="supportMsg" class="notice">Message రాసి Copy నొక్కండి.</div></div>
 </div>
 </section>
 <div id="appDrawer" class="drawer hidden" onclick="if(event.target===this)toggleMenu(false)">
@@ -310,7 +310,20 @@ async function saveDriverProfile(){
   message("profileMsg","Saved! మీ Profile వివరాలు update అయ్యాయి.");showView("new-offers");window.scrollTo({top:0,behavior:"smooth"});
  }catch(e){message("profileMsg",e.message)}
 }
-async function copySupportMessage(){
+async async function sendDeliverySupport(){
+ const message=$("supportMessage")?.value.trim(),subject=$("supportTopic")?.value||"General Support",out=$("supportMsg");
+ if(!sessionToken){out.textContent="Please login again with OTP.";return;}
+ if(!message){out.textContent="దయచేసి మీ సమస్యను రాయండి.";return;}
+ out.textContent="Sending…";
+ try{const r=await fetch(API+"/support/messages",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",subject,message})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not send message");$("supportMessage").value="";out.textContent="మీ సందేశం Admin‌కు చేరింది.";await loadDeliverySupport();}
+ catch(e){out.textContent=e.message;}
+}
+async function loadDeliverySupport(){
+ const out=$("supportMsg");if(!sessionToken)return;
+ try{const r=await fetch(API+"/support/messages?role=delivery",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not load replies");out.innerHTML=(d.messages||[]).map(t=>"<div class='notice'><b>"+String(t.subject||"Support").replace(/[&<>]/g,"")+"</b><p>"+String(t.message||"").replace(/[&<>]/g,"")+"</p><small>Status: "+String(t.status||"pending")+"</small>"+(t.replies||[]).map(x=>"<p><b>Admin:</b> "+String(x.message||"").replace(/[&<>]/g,"")+"</p>").join("")+"</div>").join("")||"No support messages yet.";}
+ catch(e){out.textContent=e.message;}
+}
+function copySupportMessage(){
  const topic=$("supportTopic").value,detail=$("supportMessage").value.trim();
  if(!detail)return message("supportMsg","దయచేసి సమస్య వివరాలు రాయండి.");
  const content="FarmFresh Delivery Partner Support\\nIssue: "+topic+"\\nPartner: "+(driver.name||"") +"\\nMobile: "+(driver.mobile||$("mobile").value||"")+"\\nDetails: "+detail;
