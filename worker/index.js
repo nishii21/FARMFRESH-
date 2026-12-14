@@ -196,8 +196,8 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     const order=current.data;
     if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status)) return {success:false,reason:"already_assigned_or_closed"};
     const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
-    const drivers=(await readCollection(env,"deliveryDrivers"))
-      .filter(d=>d.active!==false && d.isOnline===true && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile))
+    const drivers=(await readCollectionByField(env,"deliveryDrivers","isOnline",true))
+      .filter(d=>d.active!==false && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile))
       .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
     if (!drivers.length) {
       const next={...order,deliveryOfferStatus:"waiting",deliveryOfferMobile:"",deliveryOfferExpiresAt:null,deliveryOfferUpdatedAt:new Date().toISOString()};
@@ -555,9 +555,9 @@ export default {
         if (photo && (typeof photo !== "string" || photo.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo))) {
           return json({ success: false, error: "Please select a supported product photo." }, 400, origin);
         }
-        const catalog = await readCollection(env, "products");
+        const catalog = await readCollectionByField(env, "products", "farmerMobile", mobile);
         const normalized = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g," ");
-        const existing = catalog.find(p => p.farmerMobile === mobile && normalized(p.name) === normalized(name));
+        const existing = catalog.find(p => normalized(p.name) === normalized(name));
         const now = new Date().toISOString();
         if (existing) {
           const currentStock = Number(existing.stockQuantity ?? existing.availableStock ?? 0);
@@ -669,8 +669,8 @@ export default {
       if (path === "/seller/products" && request.method === "GET") {
         const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
-        const farmerProducts = (await readCollection(env, "products"))
-          .filter(product => product.farmerMobile === farmerMobile && product.status !== "deleted");
+        const farmerProducts = (await readCollectionByField(env, "products", "farmerMobile", farmerMobile))
+          .filter(product => product.status !== "deleted");
         return json({ success: true, products: farmerProducts }, 200, origin);
       }
 
