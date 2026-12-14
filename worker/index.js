@@ -847,7 +847,8 @@ export default {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env);
         const allOrders=await readCollection(env,"orders");
-        const orders=allOrders.filter(o=>Array.isArray(o.deliveryOfferNotAccepted)&&o.deliveryOfferNotAccepted.includes(mobile))
+        const orders=allOrders.filter(o=>Array.isArray(o.deliveryOfferNotAccepted)&&o.deliveryOfferNotAccepted.includes(mobile)
+          && !o.deliveryMobile && !["delivered","cancelled"].includes(String(o.status||"").toLowerCase()))
           .sort((a,b)=>String(b.deliveryOfferUpdatedAt||"").localeCompare(String(a.deliveryOfferUpdatedAt||"")));
         return json({success:true,orders:orders.slice(0,100)},200,origin);
       }
@@ -856,11 +857,15 @@ export default {
         const mobile=await verifyDeliverySession(token,env), orderId=String(body.orderId||"").trim(), decision=String(body.decision||"");
         if(!orderId || !["accept","reject"].includes(decision)) return json({success:false,error:"Valid order and accept/reject response required."},400,origin);
         const current=await readDocumentWithVersion(env,"orders",orderId), o=current.data;
-        if(o.deliveryOfferMobile!==mobile || o.deliveryOfferStatus!=="offered") return json({success:false,error:"This offer is no longer available."},409,origin);
+        const isOwnLiveOffer=o.deliveryOfferMobile===mobile && o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>Date.now();
+        const isHeldForPartner=decision==="accept" && Array.isArray(o.deliveryOfferNotAccepted) && o.deliveryOfferNotAccepted.includes(mobile)
+          && !o.deliveryMobile && !["delivered","cancelled"].includes(String(o.status||"").toLowerCase())
+          && !(o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>Date.now());
+        if(!isOwnLiveOffer && !isHeldForPartner) return json({success:false,error:"This order is no longer available in Hold."},409,origin);
         const partnerDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
         const indiaDateNow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(!partnerDoc?.fields || partnerDoc.fields.selfieApprovedDate?.stringValue!==indiaDateNow) return json({success:false,error:"Today's selfie approval is required before accepting orders."},403,origin);
-        if(Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
+        if(isOwnLiveOffer && Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
         const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
         if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
         if(decision==="reject") {
@@ -870,7 +875,7 @@ export default {
           return json({success:true,decision:"rejected",nextPartnerOffered:!!next.success,waiting:next.reason==="no_online_partner"},200,origin);
         }
         const acceptedAt=new Date().toISOString();
-        const accepted={...o,deliveryMobile:mobile,deliveryName:driver.fields.name?.stringValue||"",deliveryVehicleType:driver.fields.vehicleType?.stringValue||"",acceptedAt,deliveryAssignedAt:acceptedAt,deliveryOfferStatus:"accepted",deliveryOfferMobile:"",deliveryAssignmentMethod:"automatic"};
+        const accepted={...o,deliveryMobile:mobile,deliveryName:driver.fields.name?.stringValue||"",deliveryVehicleType:driver.fields.vehicleType?.stringValue||"",acceptedAt,deliveryAssignedAt:acceptedAt,deliveryOfferStatus:"accepted",deliveryOfferMobile:"",deliveryOfferNotAccepted:[],deliveryAssignmentMethod:isHeldForPartner?"hold_manual":"automatic"};
         try { await saveDocumentIfUnchanged(env,"orders",orderId,accepted,current.updateTime); return json({success:true,decision:"accepted",orderId},200,origin); }
         catch(e) { if(/FAILED_PRECONDITION|precondition/i.test(e.message)) return json({success:false,error:"Another partner or Admin updated this order first."},409,origin); throw e; }
       }
