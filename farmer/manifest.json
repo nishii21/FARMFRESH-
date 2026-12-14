@@ -9,7 +9,7 @@
   "theme_color": "#176b3a",
   "icons": [
     {
-      "src": "../farmfresh-icon.svg",
+      "src": "../icons/farmer-app.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
