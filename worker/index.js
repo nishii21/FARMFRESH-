@@ -834,12 +834,22 @@ export default {
           try {
             const current=await readDocumentWithVersion(env,"orders",item.id), o=current.data;
             if(o.deliveryOfferStatus!=="offered" || o.deliveryOfferMobile!==mobile) continue;
-            const timed={...o,deliveryOfferStatus:"timed_out",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
+            const notAcceptedBy=Array.isArray(o.deliveryOfferNotAccepted)?o.deliveryOfferNotAccepted:[];
+            const timed={...o,deliveryOfferNotAccepted:notAcceptedBy.includes(mobile)?notAcceptedBy:[...notAcceptedBy,mobile],deliveryOfferStatus:"timed_out",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
             await saveDocumentIfUnchanged(env,"orders",item.id,timed,current.updateTime);
             await dispatchNextDeliveryPartner(env,item.id);
           } catch(e) { if(!/FAILED_PRECONDITION|precondition/i.test(e.message)) throw e; }
         }
         return json({success:true,offers:orders.filter(o=>o.deliveryOfferMobile===mobile && o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>now)},200,origin);
+      }
+
+      if (path === "/delivery/not-accepted" && request.method === "GET") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env);
+        const allOrders=await readCollection(env,"orders");
+        const orders=allOrders.filter(o=>Array.isArray(o.deliveryOfferNotAccepted)&&o.deliveryOfferNotAccepted.includes(mobile))
+          .sort((a,b)=>String(b.deliveryOfferUpdatedAt||"").localeCompare(String(a.deliveryOfferUpdatedAt||"")));
+        return json({success:true,orders:orders.slice(0,100)},200,origin);
       }
       if (path === "/delivery/offer-response" && request.method === "POST") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
