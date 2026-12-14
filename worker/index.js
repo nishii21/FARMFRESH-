@@ -711,8 +711,9 @@ export default {
         if (!name || name.length > 80 || !vehicleType || vehicleType.length > 40 || vehicleNumber.length > 30) {
           return json({ success: false, error: "Enter a valid name and vehicle details." }, 400, origin);
         }
+        const existingDriver = Object.fromEntries(Object.entries(current.fields || {}).map(([k,v]) => [k,fromFirestore(v)]));
         const driver = {
-          name, mobile, vehicleType, vehicleNumber,
+          ...existingDriver, name, mobile, vehicleType, vehicleNumber,
           active: current.fields.active?.booleanValue !== false,
           isOnline: current.fields.isOnline?.booleanValue === true,
           serviceArea: current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null,
@@ -740,7 +741,7 @@ export default {
         const current=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)).catch(()=>null);
         const existing=current?.fields?Object.fromEntries(Object.entries(current.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
         const checkedAt=new Date().toISOString();
-        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:kind==="selfie"?"approved":"pending",updatedAt:checkedAt};
+        const next={...existing,mobile,date,[kind+"Key"]:key,[kind+"Data"]:photoData,[kind+"ContentType"]:type,[kind+"Status"]:kind==="selfie"?"approved":"pending",...(kind==="selfie"?{selfieStatus:"approved"}:{}),updatedAt:checkedAt};
         if(kind==="selfie") {
           // Automatic approval here means upload/format checks only, not face identity or liveness verification.
           next.status="approved";
@@ -798,7 +799,9 @@ export default {
           }
           serviceArea = { latitude, longitude, radiusKm, address: String(area.address || "").slice(0, 500) };
         }
+        const existingDriver = Object.fromEntries(Object.entries(current.fields || {}).map(([k,v]) => [k,fromFirestore(v)]));
         const update = {
+          ...existingDriver,
           name: current.fields.name.stringValue, mobile,
           vehicleType: current.fields.vehicleType?.stringValue || "",
           vehicleNumber: current.fields.vehicleNumber?.stringValue || "",
