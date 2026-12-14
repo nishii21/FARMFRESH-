@@ -772,7 +772,7 @@ export default {
         const fields = doc?.fields || {};
         const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         const verification = await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+today)).catch(()=>null);
-        const selfieApprovedToday = verification?.fields?.status?.stringValue === "approved" && verification?.fields?.selfieStatus?.stringValue === "approved" && fields.selfieApprovedDate?.stringValue === today;
+        const selfieApprovedToday = verification?.fields?.status?.stringValue === "approved" && verification?.fields?.selfieStatus?.stringValue === "approved";
         return json({ success: true, driver: {
           name: fields.name?.stringValue || "",
           mobile,
