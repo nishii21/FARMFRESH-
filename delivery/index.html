@@ -192,7 +192,7 @@ async function registerPartner(){
  try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
-function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");const savedView=localStorage.getItem("farmfreshDeliveryLastView");showView(["home","new-offers","orders","wallet","profile","safety","contact","support"].includes(savedView)?savedView:"home");renderDriverProfile();initAreaMap();loadDeliverySettings();loadOrders();loadDeliveryOffers();setTimeout(()=>{if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
+function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");const savedView=localStorage.getItem("farmfreshDeliveryLastView");showView(["home","new-offers","orders","wallet","profile","safety","contact","support"].includes(savedView)?savedView:"home");renderDriverProfile();initAreaMap();loadDeliverySettings();loadOrders();if($("onlineToggle")?.checked)loadDeliveryOffers();setTimeout(()=>{if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
 function initAreaMap(){
  if(areaMap)return;
  if(!window.L){message("areaMsg","Map library load అవుతోంది…");if(mapLoadAttempts++<30)setTimeout(()=>{if(!areaMap)initAreaMap()},500);else message("areaMsg","Map load కాలేదు. Internet connection check చేసి app refresh చేయండి.");return;}
@@ -591,7 +591,7 @@ async function restoreDeliverySession(){
  }
 }
 let deliverySettingsPollTick=0;
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();deliverySettingsPollTick++;if(deliverySettingsPollTick%4===0)loadDeliverySettings()}},15000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();deliverySettingsPollTick++;if(deliverySettingsPollTick%4===0)loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script></body></html>
