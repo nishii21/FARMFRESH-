@@ -510,16 +510,11 @@ export default {
         }
         if (body.role === "delivery") {
           if (!body.name) return json({ success: false, error: "Delivery partner name is required" }, 400, origin);
-          const existingDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
-          const existingDriver = Object.fromEntries(
-            Object.entries(existingDoc?.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
-          );
           await saveDocument(env, "deliveryDrivers", mobile, {
-            ...existingDriver,
             name: String(body.name).slice(0, 80), mobile,
-            vehicleType: String(body.vehicleType || existingDriver.vehicleType || "Bike").slice(0, 40),
-            vehicleNumber: String(body.vehicleNumber || existingDriver.vehicleNumber || "").slice(0, 30),
-            active: true, createdAt: existingDriver.createdAt || new Date().toISOString()
+            vehicleType: String(body.vehicleType || "Bike").slice(0, 40),
+            vehicleNumber: String(body.vehicleNumber || "").slice(0, 30),
+            active: true, createdAt: new Date().toISOString()
           });
           const sessionToken = await createDeliverySession(mobile, env);
           return json({ success: true, mobile, role: "delivery", sessionToken }, 200, origin);
@@ -709,38 +704,23 @@ export default {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
         const name = String(body.name || "").trim();
         const vehicleType = String(body.vehicleType || "Bike").trim();
         const vehicleNumber = String(body.vehicleNumber || "").trim();
         if (!name || name.length > 80 || !vehicleType || vehicleType.length > 40 || vehicleNumber.length > 30) {
           return json({ success: false, error: "Enter a valid name and vehicle details." }, 400, origin);
         }
-        // OTP-backed sessions can create or repair only their own missing profile.
-        const existingDriver = Object.fromEntries(
-          Object.entries(current?.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
-        );
         const driver = {
-          ...existingDriver,
           name, mobile, vehicleType, vehicleNumber,
-          role: "delivery",
-          active: existingDriver.active !== false,
-          isOnline: existingDriver.isOnline === true,
-          serviceArea: existingDriver.serviceArea || null,
-          createdAt: existingDriver.createdAt || new Date().toISOString(),
+          active: current.fields.active?.booleanValue !== false,
+          isOnline: current.fields.isOnline?.booleanValue === true,
+          serviceArea: current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null,
+          createdAt: current.fields.createdAt?.stringValue || new Date().toISOString(),
           profileUpdatedAt: new Date().toISOString()
         };
-        // Firestore PATCH returns the saved document. Use that authoritative response
-        // instead of a second GET, which can fail independently after a successful write.
-        const saved = await saveDocument(env, "deliveryDrivers", mobile, driver);
-        // A successful Firestore PATCH is the write confirmation. Some responses may
-        // omit the fields payload; do not report a false failure after a successful write.
-        if (saved?.fields?.name?.stringValue && saved.fields.name.stringValue !== name) {
-          return json({ success: false, error: "Saved profile did not match the submitted name. Please retry." }, 503, origin);
-        }
-        const confirmedDriver = saved?.fields
-          ? Object.fromEntries(Object.entries(saved.fields).map(([key,value])=>[key,fromFirestore(value)]))
-          : driver;
-        return json({ success: true, driver: confirmedDriver }, 200, origin);
+        await saveDocument(env, "deliveryDrivers", mobile, driver);
+        return json({ success: true, driver }, 200, origin);
       }
 
       if (path === "/delivery/verification-photo" && request.method === "POST") {
@@ -769,21 +749,11 @@ export default {
           next.uploadChecks={status:"passed",contentType:type,bytes:bytes.byteLength,checkedAt,checks:["supported_image_type","non_empty_file","maximum_500kb"]};
         } else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
-        let confirmedOnline=false;
         if(kind==="selfie"){
           const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-          if(!driverDoc?.fields?.name?.stringValue) {
-            return json({success:false,error:"Selfie was uploaded, but the delivery profile record could not be found. Please contact support; do not upload repeatedly."},409,origin);
-          }
-          const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
-          await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});
-          const saved=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-          confirmedOnline=saved?.fields?.isOnline?.booleanValue===true && saved?.fields?.selfieApprovedDate?.stringValue===date;
-          if(!confirmedOnline) {
-            return json({success:false,error:"Selfie uploaded, but Firestore did not confirm the driver's Online status. Please contact support; your selfie is saved."},503,origin);
-          }
+          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});}
         }
-        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:confirmedOnline,message:kind==="selfie"?"Selfie upload checks passed. Server confirmed Online status.":"Photo uploaded."},200,origin);
+        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Automatically approved for today and set Online.":"Photo uploaded."},200,origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
@@ -793,13 +763,7 @@ export default {
         const fields = doc?.fields || {};
         const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         const verification = await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+today)).catch(()=>null);
-        // The selfie upload also records the verified date on the driver's own document.
-        // Accept either persisted confirmation so a verification-document read delay
-        // cannot incorrectly force an already-approved partner Offline.
-        const selfieApprovedToday =
-          fields.selfieApprovedDate?.stringValue === today ||
-          (verification?.fields?.status?.stringValue === "approved" &&
-           verification?.fields?.selfieStatus?.stringValue === "approved");
+        const selfieApprovedToday = verification?.fields?.status?.stringValue === "approved" && verification?.fields?.selfieStatus?.stringValue === "approved" && fields.selfieApprovedDate?.stringValue === today;
         return json({ success: true, driver: {
           name: fields.name?.stringValue || "",
           mobile,
@@ -819,12 +783,8 @@ export default {
         const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(isOnline){
           const verification=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+indiaDate)).catch(()=>null);
-          const selfieApprovedToday =
-            current?.fields?.selfieApprovedDate?.stringValue === indiaDate ||
-            (verification?.fields?.status?.stringValue === "approved" &&
-             verification?.fields?.selfieStatus?.stringValue === "approved");
-          if(!selfieApprovedToday)
-            return json({success:false,code:"SELFIE_REQUIRED",error:"Today's selfie is not approved yet. Please upload today's selfie again."},403,origin);
+          if(verification?.fields?.status?.stringValue!=="approved" || verification?.fields?.selfieStatus?.stringValue!=="approved")
+            return json({success:false,code:"SELFIE_REQUIRED",error:"Today's selfie is not approved yet. Submit a selfie and wait for Admin approval."},403,origin);
         }
         if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
         let serviceArea = current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null;
@@ -838,11 +798,7 @@ export default {
           }
           serviceArea = { latitude, longitude, radiusKm, address: String(area.address || "").slice(0, 500) };
         }
-        const existingDriver = Object.fromEntries(
-          Object.entries(current.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
-        );
         const update = {
-          ...existingDriver,
           name: current.fields.name.stringValue, mobile,
           vehicleType: current.fields.vehicleType?.stringValue || "",
           vehicleNumber: current.fields.vehicleNumber?.stringValue || "",
