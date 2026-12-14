@@ -12,7 +12,13 @@
       "src": "icons/farmfresh-delivery-app.webp",
       "sizes": "512x512",
       "type": "image/webp",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icons/farmfresh-delivery-app.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
     }
   ],
   "description": "FarmFresh Delivery App - Order fresh groceries, fruits, vegetables, milk and farm products from local farmers and sellers."
