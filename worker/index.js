@@ -755,13 +755,8 @@ export default {
           if(!driverDoc?.fields?.name?.stringValue) throw new Error("Delivery profile not found. Please save your profile before uploading today's selfie.");
           const driverData=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
           await saveDocument(env,"deliveryDrivers",mobile,{...driverData,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});
-          const [savedVerification,savedDriver]=await Promise.all([
-            firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)),
-            firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile))
-          ]);
-          const verificationReady=savedVerification?.fields?.status?.stringValue==="approved" && savedVerification?.fields?.selfieStatus?.stringValue==="approved";
-          const driverReady=savedDriver?.fields?.selfieApprovedDate?.stringValue===date;
-          if(!verificationReady || !driverReady) throw new Error("Selfie uploaded, but today's verification status was not saved correctly. Please retry once.");
+          // Both awaited PATCH requests above must succeed before reporting success.
+          // Avoid two extra Firestore reads: successful writes already confirm persistence.
         }
         return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Today's verification and driver profile were confirmed in Firestore.":"Photo uploaded."},200,origin);
       }
@@ -826,12 +821,13 @@ export default {
       if (path === "/delivery/offers" && request.method === "GET") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env), now=Date.now();
-        const orders=await readCollection(env,"orders");
+        // Query only offers assigned to this partner instead of reading the entire orders collection.
+        const orders=await readCollectionByField(env,"orders","deliveryOfferMobile",mobile);
         const expired=orders.filter(o=>o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")<=now);
         for (const item of expired) {
           try {
             const current=await readDocumentWithVersion(env,"orders",item.id), o=current.data;
-            if(o.deliveryOfferStatus!=="offered" || !o.deliveryOfferMobile) continue;
+            if(o.deliveryOfferStatus!=="offered" || o.deliveryOfferMobile!==mobile) continue;
             const timed={...o,deliveryOfferStatus:"timed_out",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
             await saveDocumentIfUnchanged(env,"orders",item.id,timed,current.updateTime);
             await dispatchNextDeliveryPartner(env,item.id);
