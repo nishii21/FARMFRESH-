@@ -510,11 +510,16 @@ export default {
         }
         if (body.role === "delivery") {
           if (!body.name) return json({ success: false, error: "Delivery partner name is required" }, 400, origin);
+          const existingDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+          const existingDriver = Object.fromEntries(
+            Object.entries(existingDoc?.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
+          );
           await saveDocument(env, "deliveryDrivers", mobile, {
+            ...existingDriver,
             name: String(body.name).slice(0, 80), mobile,
-            vehicleType: String(body.vehicleType || "Bike").slice(0, 40),
-            vehicleNumber: String(body.vehicleNumber || "").slice(0, 30),
-            active: true, createdAt: new Date().toISOString()
+            vehicleType: String(body.vehicleType || existingDriver.vehicleType || "Bike").slice(0, 40),
+            vehicleNumber: String(body.vehicleNumber || existingDriver.vehicleNumber || "").slice(0, 30),
+            active: true, createdAt: existingDriver.createdAt || new Date().toISOString()
           });
           const sessionToken = await createDeliverySession(mobile, env);
           return json({ success: true, mobile, role: "delivery", sessionToken }, 200, origin);
