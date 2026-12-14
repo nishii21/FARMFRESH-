@@ -9,15 +9,15 @@
   "theme_color": "#176b3a",
   "icons": [
     {
-      "src": "icons/farmfresh-delivery-app.webp",
+      "src": "icons/farmfresh-delivery-app.png",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/farmfresh-delivery-app.webp",
+      "src": "icons/farmfresh-delivery-app.png",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ],
