@@ -280,7 +280,7 @@ function showOrderList(which){
 function renderDeliveredOrders(list){
  const done=(list||[]).filter(o=>o.deliveredAt||String(o.status||"").toLowerCase()==="delivered");
  $("deliveredOrders").innerHTML=done.length?done.map(o=>{
-  const items=Array.isArray(o.items)?o.items:[];
+  const items=Array.isArray(o.items)?o.items:(Array.isArray(o.orderItems)?o.orderItems:(Array.isArray(o.products)?o.products:[]));
   const pics=items.map(item=>{
    const src=item.imageUrl||item.photoURL||item.image||item.photo||item.productImage||"";
    if(!/^https?:\/\//i.test(String(src)))return "";
@@ -351,7 +351,7 @@ async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap&&navigator.geolocation)useMyLocation();}
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("saveAreaButton").textContent="Edit Area";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap&&navigator.geolocation)useMyLocation();}
  }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
