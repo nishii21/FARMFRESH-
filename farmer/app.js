@@ -71,7 +71,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
     <p>${esc(o.customerName||"Customer")} · ${esc(o.address||"")}</p>
     <div class="ff-farmer-order-items" style="background:#f2f8ef;border:1px solid #dcebd8;border-radius:10px;padding:12px;margin:10px 0">
      <b>🛒 Ordered Items</b>
-     ${(Array.isArray(o.items)?o.items:[]).map(item=>{const quantity=Number(item.quantity||1),price=Number(item.price||0),unit=String(item.unit||"");return "<p style=\"margin:8px 0;border-bottom:1px solid #dcebd8;padding-bottom:7px\"><b>"+esc(item.name||"Product")+"</b><br>Quantity: "+esc(quantity)+" "+esc(unit)+"<br>Price: ₹"+price.toFixed(2)+" × "+quantity+" = <b>₹"+(price*quantity).toFixed(2)+"</b></p>";}).join("")||"<p>Item details are not available for this order.</p>"}
+     ${(Array.isArray(o.items)?o.items:[]).map(item=>{const quantity=Number(item.quantity||1),price=Number(item.price||0),unit=String(item.unit||"").trim(),match=unit.match(/^1\s*(kg|g|gram|grams|l|ml|piece|pieces|pcs)$/i),displayUnit=match?match[1]:unit,displayQuantity=match?quantity:quantity;return "<p style=\"margin:8px 0;border-bottom:1px solid #dcebd8;padding-bottom:7px\"><b>"+esc(item.name||"Product")+"</b><br>Quantity: "+esc(displayQuantity)+" "+esc(displayUnit)+"<br>Price: ₹"+price.toFixed(2)+" × "+quantity+" = <b>₹"+(price*quantity).toFixed(2)+"</b></p>";}).join("")||"<p>Item details are not available for this order.</p>"}
      <p style="text-align:right;margin-bottom:0"><b>Order Total: ₹${Number(o.total||0).toFixed(2)}</b></p>
     </div>
     <b>Status: ${esc(o.status||"placed")}</b>
