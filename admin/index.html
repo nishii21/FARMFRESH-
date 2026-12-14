@@ -11,6 +11,7 @@ main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.order{background:#f
 button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#e8f2ea;color:#176b3a}
 .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
 .order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.stat-card{background:#fff;border:1px solid #dce8dd;border-radius:13px;padding:12px 8px;text-align:center}.stat-icon{font-size:25px;display:block}.stat-card strong{display:block;font-size:21px;color:#176b3a}.stat-card small{font-size:12px;color:#617267}.filter-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filter-btn{width:auto;margin:0;padding:9px 12px;background:#e8f2ea;color:#176b3a}.filter-btn.active{background:#176b3a;color:#fff}.search-box{margin:8px 0 12px}.order-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #edf2ed}.product-thumb,.product-placeholder{width:58px;height:58px;object-fit:cover;border-radius:10px;background:#edf4ed;flex:0 0 58px}.product-placeholder{display:grid;place-items:center;font-size:27px}@media(max-width:520px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:520px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.quick-card{font-size:10px;min-height:70px}.quick-card .qicon{font-size:21px}}
 @media(max-width:520px){.row{flex-direction:column;align-items:stretch;gap:0}}
 </style>
@@ -32,14 +33,27 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Support"><span class="qicon">🎧</span><span>Contact Support</span></a></nav>
+<div class="stats-grid" id="orderStats">
+<div class="stat-card"><span class="stat-icon">📦</span><strong id="countAll">0</strong><small>All Orders</small></div>
+<div class="stat-card"><span class="stat-icon">🛵</span><strong id="countActive">0</strong><small>Active Orders</small></div>
+<div class="stat-card"><span class="stat-icon">✅</span><strong id="countDelivered">0</strong><small>Delivered</small></div>
+<div class="stat-card"><span class="stat-icon">❌</span><strong id="countCancelled">0</strong><small>Cancelled</small></div>
+</div>
 <div class="row" id="ordersPanel"><h2 style="flex:2">Customer Orders</h2></div>
+<input class="search-box" id="orderSearch" type="search" placeholder="🔎 Search Order ID or Customer Mobile" oninput="applyOrderFilters()">
+<div class="filter-row">
+<button class="filter-btn active" data-filter="all" onclick="setOrderFilter('all')">📦 All</button>
+<button class="filter-btn" data-filter="active" onclick="setOrderFilter('active')">🛵 Active</button>
+<button class="filter-btn" data-filter="delivered" onclick="setOrderFilter('delivered')">✅ Delivered</button>
+<button class="filter-btn" data-filter="cancelled" onclick="setOrderFilter('cancelled')">❌ Cancelled</button>
+</div>
 <div id="orders"><p class="muted">Login to load orders.</p></div>
 <div class="panel"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let adminKey="",drivers=[];
+let adminKey="",drivers=[],allOrders=[],orderFilter="all";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function adminDateTime(value){if(!value)return "Not available";let d;if(typeof value==="object"&&value.seconds)d=new Date(value.seconds*1000);else if(typeof value==="number")d=new Date(value<1e12?value*1000:value);else d=new Date(value);if(Number.isNaN(d.getTime()))return "Not available";return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(d)+" IST";}
@@ -64,9 +78,39 @@ function logout(){
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
  $("message").textContent="Logged out.";drivers=[];
 }
-async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";renderOrders(o.orders||[]);}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
-function renderOrders(orders){if(!orders.length){$("orders").innerHTML="<p class='muted'>No customer orders found.</p>";return;}
-const onlineDrivers=drivers.filter(d=>d.isOnline===true);$("orders").innerHTML=orders.map(o=>{const selected=onlineDrivers.some(d=>d.mobile===o.deliveryMobile)?o.deliveryMobile:"";const opts=onlineDrivers.map(d=>"<option value='"+esc(d.mobile)+"' "+(d.mobile===selected?"selected":"")+">"+esc(d.name)+" — "+esc(d.mobile)+" ("+esc(d.vehicleType||"")+") · Online</option>").join("");const assignmentControl=onlineDrivers.length?"<select id='driver-"+esc(o.id)+"'><option value=''>Select Online delivery partner</option>"+opts+"</select><button onclick=\"assignOrder('"+esc(o.id)+"')\">Assign Delivery Boy</button>":"<p class='error'>No Online delivery partners available. Ask a partner to switch Online.</p>";return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p>"+(o.customerLocation&&Number.isFinite(Number(o.customerLocation.latitude))&&Number.isFinite(Number(o.customerLocation.longitude))?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+Number(o.customerLocation.latitude)+","+Number(o.customerLocation.longitude)+"'>📍 Open Customer Location in Google Maps</a></p>":o.address?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(o.address)+"'>📍 Search Customer Address in Google Maps</a></p>":"")+"<p class='items'><b>Items:</b> "+(o.items||[]).map(i=>esc(i.name)+" × "+esc(i.quantity)).join(", ")+"</p><p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Order Time:</b> "+esc(adminDateTime(o.createdAt||o.orderCreatedAt))+"</p><p><b>Status:</b> <span class='status'>"+esc(o.status==="delivered"?"delivered":o.status==="cancelled"?"cancelled":(o.deliveryMobile?"Assigned":(o.status||"placed")))+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":"Not assigned")+"</p>"+assignmentControl+"</article>";}).join("");}
+async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
+function setOrderFilter(filter){
+ orderFilter=filter;
+ document.querySelectorAll(".filter-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.filter===filter));
+ applyOrderFilters();
+}
+function applyOrderFilters(){
+ const q=String($("orderSearch")?.value||"").trim().toLowerCase();
+ const filtered=allOrders.filter(o=>{
+  const status=String(o.status||"placed").toLowerCase(),closed=status==="delivered"||status==="cancelled";
+  const byFilter=orderFilter==="all"||(orderFilter==="active"&&!closed)||(orderFilter===status);
+  const bySearch=!q||[o.id,o.customerMobile,o.customerName].some(v=>String(v||"").toLowerCase().includes(q));
+  return byFilter&&bySearch;
+ });
+ renderOrders(filtered);
+}
+function renderOrders(orders){
+ if(!orders.length){$("orders").innerHTML="<p class='muted'>ఈ Filter‌లో Orders లేవు.</p>";return;}
+ const onlineDrivers=drivers.filter(d=>d.isOnline===true);
+ $("orders").innerHTML=orders.map(o=>{
+  const status=String(o.status||"placed").toLowerCase(),closed=status==="delivered"||status==="cancelled",offered=o.deliveryOfferStatus==="offered";
+  const opts=onlineDrivers.map(d=>"<option value='"+esc(d.mobile)+"'>"+esc(d.name)+" — "+esc(d.mobile)+" ("+esc(d.vehicleType||"")+") · Online</option>").join("");
+  const assignment=closed?"":o.deliveryMobile?"<p class='status'>🛵 Delivery Partner Assigned</p>":offered?"<p class='status'>📨 Automatic offer sent to "+esc(o.deliveryOfferMobile||"Online partner")+"</p>":onlineDrivers.length?"<select id='driver-"+esc(o.id)+"'><option value=''>Auto assignment waiting · Manual backup</option>"+opts+"</select><button onclick=\"assignOrder('"+esc(o.id)+"')\">Assign Manually</button>":"<p class='error'>No Online delivery partners available. Order is waiting for an Online partner.</p>";
+  const products=(o.items||[]).map(i=>{
+   const image=String(i.imageUrl||i.image||i.photo||i.productImage||"");
+   const visual=/^(https?:|\/)/i.test(image)?"<img class='product-thumb' src='"+esc(image)+"' alt='"+esc(i.name||"Product")+"' loading='lazy'>":"<div class='product-placeholder'>🥬</div>";
+   return "<div class='order-item'>"+visual+"<span><b>"+esc(i.name||"Product")+"</b><br><small>Quantity: "+esc(i.quantity||1)+"</small></span></div>";
+  }).join("");
+  const location=o.customerLocation&&Number.isFinite(Number(o.customerLocation.latitude))&&Number.isFinite(Number(o.customerLocation.longitude))?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+Number(o.customerLocation.latitude)+","+Number(o.customerLocation.longitude)+"'>📍 Open Customer Location in Google Maps</a></p>":o.address?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(o.address)+"'>📍 Search Customer Address in Google Maps</a></p>":"";
+  return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p>"+location+"<b>Products</b>"+products+"<p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Order Time:</b> "+esc(adminDateTime(o.createdAt||o.orderCreatedAt))+"</p><p><b>Status:</b> <span class='status'>"+esc(status)+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":offered?"Offer sent · "+esc(o.deliveryOfferMobile||""):"Not assigned")+"</p>"+assignment+"</article>";
+ }).join("");
+}
+
 async function loadWithdrawals(){
  try{const d=await api("/admin/withdrawals");const list=d.withdrawals||[];
  $("withdrawals").innerHTML=list.length?list.map(x=>{const bank=x.bankDetails||{};const details="<p><b>Partner:</b> "+esc(x.mobile)+"</p><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>Bank:</b> "+esc(bank.bankName||"")+" · "+esc(bank.accountName||"")+"</p><p><b>Account:</b> "+esc(bank.accountNumber||"")+" · IFSC "+esc(bank.ifsc||"")+"</p><p><b>Status:</b> "+esc(x.status||"pending")+"</p>";const buttons=x.status==="pending"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','approved')\">Approve</button><button class='secondary' onclick=\"setWithdrawalStatus('"+esc(x.id)+"','rejected')\">Reject</button>":x.status==="approved"?"<button onclick=\"setWithdrawalStatus('"+esc(x.id)+"','paid')\">Mark Paid (after bank transfer)</button>":"";return "<article class='order'>"+details+buttons+"</article>";}).join(""):"<p class='muted'>No withdrawal requests.</p>";
