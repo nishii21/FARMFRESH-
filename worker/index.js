@@ -709,27 +709,32 @@ export default {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const current = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
-        if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
         const name = String(body.name || "").trim();
         const vehicleType = String(body.vehicleType || "Bike").trim();
         const vehicleNumber = String(body.vehicleNumber || "").trim();
         if (!name || name.length > 80 || !vehicleType || vehicleType.length > 40 || vehicleNumber.length > 30) {
           return json({ success: false, error: "Enter a valid name and vehicle details." }, 400, origin);
         }
+        // OTP-backed sessions can create or repair only their own missing profile.
         const existingDriver = Object.fromEntries(
-          Object.entries(current.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
+          Object.entries(current?.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
         );
         const driver = {
           ...existingDriver,
           name, mobile, vehicleType, vehicleNumber,
-          active: current.fields.active?.booleanValue !== false,
-          isOnline: current.fields.isOnline?.booleanValue === true,
-          serviceArea: current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null,
-          createdAt: current.fields.createdAt?.stringValue || new Date().toISOString(),
+          role: "delivery",
+          active: existingDriver.active !== false,
+          isOnline: existingDriver.isOnline === true,
+          serviceArea: existingDriver.serviceArea || null,
+          createdAt: existingDriver.createdAt || new Date().toISOString(),
           profileUpdatedAt: new Date().toISOString()
         };
         await saveDocument(env, "deliveryDrivers", mobile, driver);
-        return json({ success: true, driver }, 200, origin);
+        const saved = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        if (!saved?.fields?.name?.stringValue || saved.fields.name.stringValue !== name) {
+          return json({ success: false, error: "Profile save could not be confirmed by the server. Please try Save Profile once more." }, 503, origin);
+        }
+        return json({ success: true, driver: Object.fromEntries(Object.entries(saved.fields).map(([key,value])=>[key,fromFirestore(value)])) }, 200, origin);
       }
 
       if (path === "/delivery/verification-photo" && request.method === "POST") {
