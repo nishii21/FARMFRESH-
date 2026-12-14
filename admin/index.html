@@ -33,6 +33,7 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Support"><span class="qicon">🎧</span><span>Contact Support</span></a></nav>
+<section class="panel" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('all')">All</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('resolved')">Resolved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
 <div class="stats-grid" id="orderStats">
 <div class="stat-card"><span class="stat-icon">📦</span><strong id="countAll">0</strong><small>All Orders</small></div>
 <div class="stat-card"><span class="stat-icon">🛵</span><strong id="countActive">0</strong><small>Active Orders</small></div>
@@ -67,7 +68,7 @@ async function login(){
   localStorage.setItem("farmfreshAdminKey",adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  await refresh();
+  await refresh();await loadSupportInbox();
  }catch(e){adminKey="";$("message").textContent=e.message;}
  finally{btn.disabled=false;btn.textContent="Login";}
 }
@@ -78,6 +79,24 @@ function logout(){
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
  $("message").textContent="Logged out.";drivers=[];
 }
+let supportTickets=[],supportFilter="all";
+async function loadSupportInbox(){
+ if(!adminKey)return;
+ $("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";
+ try{const d=await api("/admin/support-messages");supportTickets=d.messages||[];renderSupportInbox();}
+ catch(e){$("supportMessages").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}
+}
+function filterSupport(status){supportFilter=status;renderSupportInbox();}
+function renderSupportInbox(){
+ const rows=supportTickets.filter(t=>supportFilter==="all"||t.status===supportFilter);
+ if(!rows.length){$("supportMessages").innerHTML="<p class='muted'>ఈ విభాగంలో messages లేవు.</p>";return;}
+ $("supportMessages").innerHTML=rows.map(t=>{
+  const replies=(t.replies||[]).map(x=>"<p><b>Admin reply:</b> "+esc(x.message)+" <small>"+esc(adminDateTime(x.createdAt))+"</small></p>").join("");
+  return "<article class='order'><h3>"+esc(t.subject||"Support request")+"</h3><p><b>From:</b> "+esc(t.role||"")+" · "+esc(t.senderName||"")+"</p><p><b>Mobile:</b> "+esc(t.mobile||"")+"</p><p><b>Received:</b> "+esc(adminDateTime(t.createdAt))+"</p><p>"+esc(t.message||"")+"</p>"+replies+"<p><b>Status:</b> "+esc(t.status||"pending")+"</p><textarea id='reply-"+esc(t.id)+"' rows='2' placeholder='Type reply to this user…'></textarea><div class='row'><button onclick=\"replySupport('"+esc(t.id)+"')\">Send Reply</button><button class='secondary' onclick=\"setSupportStatus('"+esc(t.id)+"','resolved')\">Mark Resolved</button></div></article>";
+ }).join("");
+}
+async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;try{await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("message").textContent="Reply sent.";await loadSupportInbox();}catch(e){$("message").textContent=e.message;}}
+async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});await loadSupportInbox();}catch(e){$("message").textContent=e.message;}}
 async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 function setOrderFilter(filter){
  orderFilter=filter;
@@ -122,7 +141,7 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
+async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");await refresh();await loadSupportInbox();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="../farmfresh-ai-support.js?v=5"></script>
