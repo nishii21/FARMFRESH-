@@ -33,7 +33,7 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><button class="quick-card support-shortcut" id="supportShortcut" type="button" onclick="openSupportInbox()"><span class="qicon">🎧</span><span>Contact Support <span id="supportRedDot" class="support-red-dot hidden" aria-label="New support messages"></span></span></button></nav>
-<section class="panel hidden" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><div class="row"><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button><button class="secondary" style="max-width:42px;min-width:42px;font-size:22px;padding:6px" aria-label="Close Support Inbox" title="Close" onclick="closeSupportInbox()">×</button></div></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('all')">All</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('resolved')">Resolved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
+<section class="panel hidden" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><div class="row"><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button><button class="secondary" style="max-width:42px;min-width:42px;font-size:22px;padding:6px" aria-label="Close Support Inbox" title="Close" onclick="closeSupportInbox()">×</button></div></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('active')">📥 Customer Support</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('solved')">✅ Solved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
 <div class="stats-grid" id="orderStats">
 <div class="stat-card"><span class="stat-icon">📦</span><strong id="countAll">0</strong><small>All Orders</small></div>
 <div class="stat-card"><span class="stat-icon">🛵</span><strong id="countActive">0</strong><small>Active Orders</small></div>
@@ -79,7 +79,7 @@ function logout(){
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
  $("message").textContent="Logged out.";drivers=[];
 }
-let supportTickets=[],supportFilter="all",supportInboxOpen=false;
+let supportTickets=[],supportFilter="active",supportInboxOpen=false;
 async function loadSupportInbox(){
  if(!adminKey||!supportInboxOpen)return;
  $("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";
@@ -105,9 +105,9 @@ function closeSupportInbox(){
  supportInboxOpen=false;
  $("supportInbox").classList.add("hidden");
 }
-function filterSupport(status){supportFilter=status;renderSupportInbox();}
+function filterSupport(status){supportFilter=status;document.querySelectorAll("#supportInbox .filter-btn").forEach((btn,i)=>btn.classList.toggle("active",["active","pending","replied","solved"][i]===status));renderSupportInbox();}
 function renderSupportInbox(){
- const rows=supportTickets.filter(t=>supportFilter==="all"||t.status===supportFilter);
+ const rows=supportTickets.filter(t=>supportFilter==="active"?String(t.status||"pending").toLowerCase()!=="resolved":supportFilter==="solved"?String(t.status||"").toLowerCase()==="resolved":String(t.status||"pending").toLowerCase()===supportFilter);
  if(!rows.length){$("supportMessages").innerHTML="<p class='muted'>ఈ విభాగంలో messages లేవు.</p>";return;}
  $("supportMessages").innerHTML=rows.map(t=>{
   const replies=(t.replies||[]).map(x=>"<p><b>Admin reply:</b> "+esc(x.message)+" <small>"+esc(adminDateTime(x.createdAt))+"</small></p>").join("");
@@ -115,7 +115,7 @@ function renderSupportInbox(){
  }).join("");
 }
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;try{await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("message").textContent="Reply sent.";await loadSupportInbox();}catch(e){$("message").textContent=e.message;}}
-async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});await loadSupportInbox();}catch(e){$("message").textContent=e.message;}}
+async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved")supportFilter="active";await loadSupportInbox();await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
 async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 function setOrderFilter(filter){
  orderFilter=filter;
