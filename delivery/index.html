@@ -474,48 +474,49 @@ function renderFarmFreshDeliveryOrderMaps(list){
  (list||[]).forEach(o=>{
   const id="ff-delivery-map-"+String(o.id||"").replace(/[^a-zA-Z0-9_-]/g,"");
   const el=document.getElementById(id);if(!el)return;
-  if(!window.L){el.textContent="Free road map is loading…";return;}
-  const store=o.storeLocation||{},home=o.customerLocation||{},driverLoc=o.deliveryLocation||{};
+  if(!window.L){el.textContent="Free map is loading. Please refresh in a moment.";return;}
+  const store=o.storeLocation||{},home=o.customerLocation||{},driver=o.deliveryLocation||{};
   const valid=p=>!!p&&p.latitude!==undefined&&p.longitude!==undefined&&p.latitude!==null&&p.longitude!==null&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))&&Math.abs(Number(p.latitude))<=90&&Math.abs(Number(p.longitude))<=180;
-  if(!valid(store)&&!valid(home)&&!valid(driverLoc)){el.textContent="Store / customer GPS coordinates are not available yet.";return;}
+  if(!valid(store)&&!valid(home)&&!valid(driver)){el.textContent="Map coordinates are not available for this order yet.";return;}
   let entry=window.ffDeliveryOrderMaps[id];
   if(!entry||entry.element!==el){
-   const first=valid(store)?store:valid(home)?home:driverLoc;
-   const map=L.map(el,{zoomControl:true,scrollWheelZoom:true,touchZoom:true}).setView([Number(first.latitude),Number(first.longitude)],14);
-   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
-   entry=window.ffDeliveryOrderMaps[id]={map,element:el,markers:[],routes:[],routeRequest:0};
+   const first=valid(home)?home:valid(store)?store:driver;
+   const map=L.map(el,{zoomControl:true,scrollWheelZoom:true,touchZoom:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,tap:false,bounceAtZoomLimits:false}).setView([Number(first.latitude),Number(first.longitude)],14);
+   const roads=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors",crossOrigin:true}).addTo(map);
+   entry=window.ffDeliveryOrderMaps[id]={map,element:el,markers:[],routes:[],routeRequest:0,tileFallbackUsed:false};
+   const showMapTileError=()=>{let note=el.parentElement?.querySelector(".ff-delivery-map-note");if(!note&&el.parentElement){note=document.createElement("p");note.className="ff-delivery-map-note muted small";el.insertAdjacentElement("afterend",note);}if(note)note.textContent="Map tiles are not loading. Please check your internet connection.";};
+   roads.on("tileerror",()=>{if(!entry.tileFallbackUsed){entry.tileFallbackUsed=true;map.removeLayer(roads);const backup=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{subdomains:"abcd",maxZoom:20,attribution:"© OpenStreetMap contributors © CARTO",crossOrigin:true}).addTo(map);entry.tileLayer=backup;backup.on("tileerror",showMapTileError);}else showMapTileError();});
+   entry.tileLayer=roads;
   }
   entry.markers.forEach(x=>entry.map.removeLayer(x));entry.markers=[];
   entry.routes.forEach(x=>entry.map.removeLayer(x));entry.routes=[];
   const points=[],renderRequest=++entry.routeRequest;
-  const pin=(p,emoji,label)=>{if(!valid(p))return;const pos=[Number(p.latitude),Number(p.longitude)];points.push(pos);const marker=L.marker(pos,{icon:L.divIcon({className:"ff-map-pin",html:'<span style="font-size:26px;line-height:32px">'+emoji+'</span>',iconSize:[32,36],iconAnchor:[16,32]})}).addTo(entry.map).bindTooltip(label);entry.markers.push(marker);};
-  pin(store,"🏪","Store / Pickup");pin(home,"🏠","Customer Home");pin(driverLoc,"🛵","Last shared delivery partner location");
+  const pin=(p,emoji,label)=>{if(!valid(p))return;const pos=[Number(p.latitude),Number(p.longitude)];points.push(pos);const marker=L.marker(pos,{icon:L.divIcon({className:"ff-map-emoji",html:'<span style="font-size:25px;line-height:30px">'+emoji+'</span>',iconSize:[30,34],iconAnchor:[15,30]})}).addTo(entry.map).bindTooltip(label);entry.markers.push(marker);};
+  pin(store,"🏪",(o.shopName||store.storeName||"FarmFresh Shop")+" · Pickup");pin(home,"🏠","Customer Home");pin(driver,"🛵","Delivery Partner");
   const here=window.ffDeliveryCurrentCoords;
-  if(valid(here)){const pos=[Number(here.latitude),Number(here.longitude)];points.push(pos);entry.markers.push(L.circleMarker(pos,{radius:7,color:"#fff",weight:3,fillColor:"#1685ff",fillOpacity:1}).addTo(entry.map).bindTooltip("Your live GPS location"));}
+  if(valid(here)){const pos=[Number(here.latitude),Number(here.longitude)];points.push(pos);entry.markers.push(L.circleMarker(pos,{radius:7,color:"#fff",weight:3,fillColor:"#1685ff",fillOpacity:1}).addTo(entry.map).bindTooltip("Your current GPS location"));}
   const etaTarget=el.parentElement?.querySelector(".ff-delivery-eta");
   const picked=!!o.pickupConfirmedAt||String(o.status||"").toLowerCase()==="out_for_delivery";
-  const addRoute=async(from,to,color,dotted,showEta)=>{
+  const addRoute=async(from,to,color,showEta)=>{
    if(!valid(from)||!valid(to))return;
    const a=[Number(from.latitude),Number(from.longitude)],b=[Number(to.latitude),Number(to.longitude)];
-   const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,dashArray:dotted?"7 8":null}).addTo(entry.map);entry.routes.push(fallback);
+   const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,dashArray:"7 7"}).addTo(entry.map);entry.routes.push(fallback);
    try{
-    const url="https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson&steps=false";
+    const url="https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson";
     const response=await fetch(url,{headers:{Accept:"application/json"}});
-    if(!response.ok)throw Error("Road routing service unavailable");
-    const data=await response.json(),route=data.routes&&data.routes[0];if(!route)throw Error("No road route found");
+    if(!response.ok)throw Error("Routing service unavailable");
+    const data=await response.json();const route=data.routes&&data.routes[0];if(!route)throw Error("No road route");
     if(window.ffDeliveryOrderMaps[id]!==entry||renderRequest!==entry.routeRequest)return;
     entry.map.removeLayer(fallback);entry.routes=entry.routes.filter(x=>x!==fallback);
-    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.96,dashArray:dotted?"2 9":null,lineCap:"round"}}).addTo(entry.map);entry.routes.push(line);
-    if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(picked?"To customer home":"To store pickup")+" · about "+mins+" min (road estimate)";}
-   }catch(error){if(showEta&&etaTarget)etaTarget.textContent="Road ETA temporarily unavailable · approximate route line shown";}
+    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.95,dashArray:"2 9",lineCap:"round"}}).addTo(entry.map);entry.routes.push(line);
+    if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(picked?"To your home":"Delivery Boy going to store")+" · about "+mins+" min (road estimate)";}
+   }catch(error){if(showEta&&etaTarget)etaTarget.textContent="Road ETA temporarily unavailable · showing approximate route line";}
   };
-  if(valid(store)&&valid(home))addRoute(store,home,"#198447",false,false);
-  const current=valid(here)?here:driverLoc;
-  if(picked&&valid(current)&&valid(home))addRoute(current,home,"#1685ff",true,true);
-  else if(!picked&&valid(current)&&valid(store))addRoute(current,store,"#1685ff",true,true);
-  if(etaTarget&&!valid(current))etaTarget.textContent="Waiting for your live GPS location…";
+  if(valid(store)&&valid(home))addRoute(store,home,"#198447",false);
+  const current=valid(here)?here:driver;
+  if(valid(current)){if(picked&&valid(home))addRoute(current,home,"#1685ff",true);else if(!picked&&valid(store))addRoute(current,store,"#1685ff",true);}
   if(points.length>1)entry.map.fitBounds(L.latLngBounds(points),{padding:[28,28],maxZoom:16});else if(points.length)entry.map.setView(points[0],15);
-  setTimeout(()=>entry.map.invalidateSize(true),120);
+  setTimeout(()=>entry.map.invalidateSize(),100);
  });
 }
 function startDeliveryLocationSharing(){
