@@ -631,10 +631,10 @@ function renderFarmFreshDeliveryOrderMaps(list){
   if(valid(here)){const pos=[Number(here.latitude),Number(here.longitude)];points.push(pos);entry.markers.push(L.circleMarker(pos,{radius:7,color:"#fff",weight:3,fillColor:"#1685ff",fillOpacity:1}).addTo(entry.map).bindTooltip("Your current GPS location"));}
   const etaTarget=el.parentElement?.querySelector(".ff-delivery-eta");
   const picked=!!o.pickupConfirmedAt||String(o.status||"").toLowerCase()==="out_for_delivery";
-  const addRoute=async(from,to,color,showEta)=>{
+  const addRoute=async(from,to,color,showEta,solid=false)=>{
    if(!valid(from)||!valid(to))return;
    const a=[Number(from.latitude),Number(from.longitude)],b=[Number(to.latitude),Number(to.longitude)];
-   const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,dashArray:"7 7"}).addTo(entry.map);entry.routes.push(fallback);
+   const fallback=L.polyline([a,b],{color,weight:4,opacity:.8,...(solid?{}:{dashArray:"7 7"})}).addTo(entry.map);entry.routes.push(fallback);
    try{
     const url="https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson";
     const response=await fetch(url,{headers:{Accept:"application/json"}});
@@ -642,13 +642,13 @@ function renderFarmFreshDeliveryOrderMaps(list){
     const data=await response.json();const route=data.routes&&data.routes[0];if(!route)throw Error("No road route");
     if(window.ffDeliveryOrderMaps[id]!==entry||renderRequest!==entry.routeRequest)return;
     entry.map.removeLayer(fallback);entry.routes=entry.routes.filter(x=>x!==fallback);
-    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.95,dashArray:"2 9",lineCap:"round"}}).addTo(entry.map);entry.routes.push(line);
+    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.95,...(solid?{}:{dashArray:"2 9"}),lineCap:"round"}}).addTo(entry.map);entry.routes.push(line);
     if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(picked?"To your home":"Delivery Boy going to store")+" · about "+mins+" min (road estimate)";}
    }catch(error){if(showEta&&etaTarget)etaTarget.textContent="Road ETA temporarily unavailable · showing approximate route line";}
   };
-  if(valid(store)&&valid(home))addRoute(store,home,"#198447",false);
+  if(!picked&&valid(store)&&valid(home))addRoute(store,home,"#198447",false);
   const current=valid(here)?here:driver;
-  if(valid(current)){if(picked&&valid(home))addRoute(current,home,"#1685ff",true);else if(!picked&&valid(store))addRoute(current,store,"#1685ff",true);}
+  if(valid(current)){if(picked&&valid(home))addRoute(current,home,"#198447",true,true);else if(!picked&&valid(store))addRoute(current,store,"#1685ff",true);}
   if(points.length>1)entry.map.fitBounds(L.latLngBounds(points),{padding:[28,28],maxZoom:16});else if(points.length)entry.map.setView(points[0],15);
   if(window.ffDeliveryExpandedMapIds?.has(id)){const panel=el.closest(".tracking-live-map"),button=panel?.querySelector(".ff-map-fullscreen-btn");if(panel)panel.classList.add("ff-map-expanded");if(button)button.textContent="✕ Close Full Screen";document.body.classList.add("ff-map-lock");}setTimeout(()=>entry.map.invalidateSize(true),180);
  });
