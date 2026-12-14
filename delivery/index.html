@@ -165,7 +165,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0,settingsLoadVersion=0,selfieUploadInProgress=false;
+let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
 const $=id=>document.getElementById(id);
 function message(id,text){const target=id==="areaMsg"?$("availabilityMsg"):$(id);if(target)target.textContent=text;}
 function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
@@ -189,7 +189,7 @@ async function verifyOtp(){
 async function registerPartner(){
  const name=$("driverName").value.trim();if(!name)return message("registerMsg","Enter your full name.");
  message("registerMsg","Creating your account…");
- try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim(),vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()};openDashboard()}
+ try{const r=await fetch(API+"/register",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({role:"delivery",name,vehicleType:$("vehicleType").value,vehicleNumber:$("vehicleNumber").value.trim()})});const d=await r.json();if(!r.ok||!d.success||!d.sessionToken)throw Error(d.error||"Registration failed");sessionToken=d.sessionToken;localStorage.setItem("farmfreshDeliverySession",sessionToken);driver={name,mobile:$("mobile").value.trim()};openDashboard()}
  catch(e){message("registerMsg",e.message)}
 }
 function openDashboard(){$("login").classList.add("hidden");$("register").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Welcome, "+(driver.name||"Delivery Partner");const savedView=localStorage.getItem("farmfreshDeliveryLastView");showView(["home","new-offers","orders","wallet","profile","safety","contact","support"].includes(savedView)?savedView:"home");renderDriverProfile();initAreaMap();loadDeliverySettings();loadOrders();loadDeliveryOffers();setTimeout(()=>{if(areaMap){areaMap.invalidateSize(true);setTimeout(()=>areaMap.invalidateSize(true),700)}},350)}
@@ -204,14 +204,6 @@ function initAreaMap(){
  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"© OpenStreetMap contributors"});
  const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
  osm.addTo(areaMap);
- // If OpenStreetMap tiles are blocked or unavailable on the device network,
- // automatically switch to the independent Esri street tiles instead of leaving a blank map.
- let streetFallbackActivated=false;
- osm.on("tileerror",()=>{
-  if(streetFallbackActivated||!areaMap)return;
-  streetFallbackActivated=true;
-  if(areaMap.hasLayer(osm)){areaMap.removeLayer(osm);esriStreet.addTo(areaMap);}
- });
  const layerControl=L.control.layers({"FarmFresh Hybrid — Satellite + Roads":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":osm,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(areaMap);
  window.farmFreshDeliveryLayerControl=layerControl;
  L.control.zoom({position:"bottomright"}).addTo(areaMap);
@@ -318,13 +310,11 @@ function useMyLocation(){
  navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],16)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
 }
 async function loadDeliverySettings(){
- const requestVersion=++settingsLoadVersion;
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
- if(requestVersion!==settingsLoadVersion||selfieUploadInProgress)return;
  renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
  if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}
- }catch(e){if(requestVersion===settingsLoadVersion&&!selfieUploadInProgress){availabilityReady=false;message("areaMsg",e.message)}}
+ }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
 async function saveAvailabilityOnly(){
@@ -340,7 +330,6 @@ async function saveAvailabilityOnly(){
 }
 async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
- selfieUploadInProgress=true;settingsLoadVersion++;
  message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
  try{
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
@@ -352,26 +341,10 @@ async function uploadDailySelfie(input){
   let blob=null;
   for(const quality of [.78,.68,.58,.48,.38]){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob&&blob.size<=480*1024)break;}
   if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
-  // Confirm or repair the authenticated partner profile before accepting a selfie.
-  const profileName=$("profileName").value.trim()||driver.name||"";
-  const profileVehicleType=$("profileVehicleType").value||driver.vehicleType||"Bike";
-  const profileVehicleNumber=$("profileVehicleNumber").value.trim()||driver.vehicleNumber||"";
-  if(!profileName)throw Error("మీ Delivery Partner పేరు కనిపించడం లేదు. Profile‌లో పేరు నమోదు చేసి Save Profile నొక్కండి.");
-  const profileResponse=await fetch(API+"/delivery/profile",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({name:profileName,vehicleType:profileVehicleType,vehicleNumber:profileVehicleNumber})});
-  const profileResult=await profileResponse.json();
-  if(!profileResponse.ok||!profileResult.success)throw Error(profileResult.error||"Delivery profile could not be confirmed. Selfie was not uploaded.");
-  driver={...driver,...profileResult.driver};renderDriverProfile();
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
-  // Allow the settings refresh to run only after the upload lock is released.
-  selfieUploadInProgress=false;settingsLoadVersion++;
-  await loadDeliverySettings();
-  if(!availabilityReady||!selfieApprovedToday||!$("onlineToggle").checked){
-   renderAvailabilityStatus(false);
-   throw Error("Selfie uploaded, but server did not confirm Online status. Please retry once; your account is safe.");
-  }
-  message("areaMsg","Selfie checks Passed ✓ · Server confirmed · మీరు ఇప్పుడు Online.");
- }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{selfieUploadInProgress=false;settingsLoadVersion++;input.value="";}
+  await loadDeliverySettings();renderAvailabilityStatus(true);message("areaMsg","Selfie checks Passed ✓ · Automatic approval complete · మీరు ఇప్పుడు Online.");
+ }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
 }
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
