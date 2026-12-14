@@ -350,7 +350,9 @@ async function uploadDailySelfie(input){
   if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
-  await loadDeliverySettings();if(!availabilityReady||!selfieApprovedToday)throw Error("Selfie upload అయింది, కానీ verification status confirm కాలేదు. Internet check చేసి మళ్లీ status refresh చేయండి.");renderAvailabilityStatus(true);message("areaMsg","Selfie upload checks passed ✓ · Today verification confirmed · మీరు ఇప్పుడు Online.");
+  // The Worker confirms both Firestore writes before returning success; don't read both documents again.
+  selfieApprovedToday=true;availabilityReady=true;renderAvailabilityStatus(true);
+  message("areaMsg","Selfie upload checks passed ✓ · Today verification confirmed · మీరు ఇప్పుడు Online.");
  }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
 }
 async function saveDeliverySettings(){
@@ -588,7 +590,8 @@ async function restoreDeliverySession(){
   message("loginMsg","Your session expired. Please login with OTP again.");
  }
 }
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();loadDeliverySettings()}},15000)});
+let deliverySettingsPollTick=0;
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();deliverySettingsPollTick++;if(deliverySettingsPollTick%4===0)loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script></body></html>
