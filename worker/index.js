@@ -1056,11 +1056,69 @@ export default {
         return json({ success: true, orderId, status: body.status }, 200, origin);
       }
 
+      // Shared support inbox: authenticated customers, farmers and delivery partners.
+      if (path === "/support/messages" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const role = String(body.role || "");
+        if (!["customer","farmer","delivery"].includes(role)) return json({success:false,error:"Invalid support role."},400,origin);
+        let mobile = "";
+        if (role === "customer") mobile = await verifyUserSession(token,env,"customer");
+        else if (role === "farmer") mobile = await verifyFarmerSession(token,env);
+        else mobile = await verifyDeliverySession(token,env);
+        const message = String(body.message || "").trim().slice(0,2000);
+        const subject = String(body.subject || "General Support").trim().slice(0,100);
+        if (!message) return json({success:false,error:"Please enter your message."},400,origin);
+        let senderName = "";
+        if (role === "customer") {
+          const doc = await firestoreRequest(env,"customers/"+encodeURIComponent(mobile)).catch(()=>null);
+          senderName = doc?.fields?.name?.stringValue || "";
+        } else if (role === "farmer") {
+          const doc = await firestoreRequest(env,"farmers/"+encodeURIComponent(mobile)).catch(()=>null);
+          senderName = doc?.fields?.name?.stringValue || "";
+        } else {
+          const doc = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+          senderName = doc?.fields?.name?.stringValue || "";
+        }
+        const id = crypto.randomUUID(), createdAt = new Date().toISOString();
+        await saveDocument(env,"supportMessages",id,{role,mobile,senderName,subject,message,status:"pending",replies:[],createdAt,updatedAt:createdAt});
+        return json({success:true,id,status:"pending"},200,origin);
+      }
+      if (path === "/support/messages" && request.method === "GET") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const role = String(url.searchParams.get("role") || "");
+        if (!["customer","farmer","delivery"].includes(role)) return json({success:false,error:"Invalid support role."},400,origin);
+        let mobile = role === "customer" ? await verifyUserSession(token,env,"customer") : role === "farmer" ? await verifyFarmerSession(token,env) : await verifyDeliverySession(token,env);
+        const rows = await readCollectionByField(env,"supportMessages","mobile",mobile);
+        return json({success:true,messages:rows.filter(x=>x.role===role).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,50)},200,origin);
+      }
+
       // Admin-only order and delivery-partner management. Configure FARMFRESH_ADMIN_KEY as a Worker secret.
       const adminToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (path.startsWith("/admin/")) {
         if (!env.FARMFRESH_ADMIN_KEY || !adminToken || adminToken !== env.FARMFRESH_ADMIN_KEY) {
           return json({ success: false, error: "Admin authentication required." }, 401, origin);
+        }
+        if (path === "/admin/support-messages" && request.method === "GET") {
+          const messages = await readCollection(env,"supportMessages");
+          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
+        }
+        if (path === "/admin/support-reply" && request.method === "POST") {
+          const id=String(body.id||"").trim(), reply=String(body.message||"").trim().slice(0,2000);
+          if(!id||!reply)return json({success:false,error:"Message and ticket ID are required."},400,origin);
+          const current=await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
+          if(!current?.data)return json({success:false,error:"Support message not found."},404,origin);
+          const ticket=current.data, replies=Array.isArray(ticket.replies)?ticket.replies:[];
+          replies.push({senderRole:"admin",message:reply,createdAt:new Date().toISOString()});
+          await saveDocument(env,"supportMessages",id,{...ticket,replies,status:"replied",updatedAt:new Date().toISOString()});
+          return json({success:true,id,status:"replied"},200,origin);
+        }
+        if (path === "/admin/support-status" && request.method === "POST") {
+          const id=String(body.id||"").trim(),status=String(body.status||"");
+          if(!id||!["pending","replied","resolved"].includes(status))return json({success:false,error:"Invalid ticket status."},400,origin);
+          const current=await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
+          if(!current?.data)return json({success:false,error:"Support message not found."},404,origin);
+          await saveDocument(env,"supportMessages",id,{...current.data,status,updatedAt:new Date().toISOString()});
+          return json({success:true,id,status},200,origin);
         }
         if (path === "/admin/orders" && request.method === "GET") {
           const orders = await readCollection(env, "orders");
