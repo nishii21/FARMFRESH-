@@ -36,7 +36,17 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
  if(list)list.textContent="Loading orders…";
  try{
   const d=await api("/seller/orders");
-  const orders=Array.isArray(d.orders)?d.orders:[];
+  const allOrders=Array.isArray(d.orders)?d.orders:[];
+  const pageMode=document.body.dataset.orderPage||"new";
+  const orders=allOrders.filter(o=>{
+   const raw=String(o.status||"").toLowerCase();
+   const seller=String(o.sellerStatus||"").toLowerCase();
+   const isPacked=seller==="packed"||raw==="packed"||!!o.packedAt;
+   const isAccepted=seller==="accepted"||raw==="accepted"||!!o.acceptedAt||(!seller&&!["placed","pending","new",""].includes(raw));
+   if(pageMode==="packed")return isPacked;
+   if(pageMode==="topack")return isAccepted&&!isPacked&&raw!=="cancelled";
+   return !isAccepted&&!isPacked&&raw!=="cancelled";
+  });
   if(list)list.innerHTML=orders.map(o=>{
    const rawStatus=String(o.status||"").toLowerCase();
    const farmerStatus=["accepted","packed","cancelled"].includes(rawStatus)?rawStatus:String(o.sellerStatus||"accepted").toLowerCase();
@@ -67,7 +77,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
   msg("ordersMsg","Orders load failed: "+e.message);
  }
 }
-async function updateOrderStatus(id){try{await api("/orders/status",{method:"POST",body:JSON.stringify({orderId:id,status:$("status-"+id).value})});msg("ordersMsg","Order status updated.");loadOrders()}catch(e){msg("ordersMsg",e.message)}}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function renderFarmerOrderMaps(orders){
+async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;await api("/orders/status",{method:"POST",body:JSON.stringify({orderId:id,status:nextStatus})});if(nextStatus==="packed"){msg("ordersMsg","✅ Order packed. Opening Packed Orders…");location.href="packed.html";return;}msg("ordersMsg","Order status updated.");loadOrders()}catch(e){msg("ordersMsg",e.message)}}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function renderFarmerOrderMaps(orders){
  if(!window.L){console.warn("Leaflet is not loaded");return;}
  window.ffFarmerOrderMaps=window.ffFarmerOrderMaps||{};
  (orders||[]).forEach(o=>{
