@@ -1058,7 +1058,7 @@ export default {
 
       // Shared support inbox: authenticated customers, farmers and delivery partners.
       if (path === "/support/messages" && request.method === "POST") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const role = String(body.role || "");
         if (!["customer","farmer","delivery"].includes(role)) return json({success:false,error:"Invalid support role."},400,origin);
         let mobile = "";
@@ -1084,7 +1084,7 @@ export default {
         return json({success:true,id,status:"pending"},200,origin);
       }
       if (path === "/support/messages" && request.method === "GET") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const role = String(url.searchParams.get("role") || "");
         if (!["customer","farmer","delivery"].includes(role)) return json({success:false,error:"Invalid support role."},400,origin);
         let mobile = role === "customer" ? await verifyUserSession(token,env,"customer") : role === "farmer" ? await verifyFarmerSession(token,env) : await verifyDeliverySession(token,env);
