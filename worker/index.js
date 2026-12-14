@@ -804,8 +804,8 @@ export default {
           const latitude = Number(area.latitude), longitude = Number(area.longitude), radiusKm = Number(area.radiusKm);
           if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
               !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
-              ![2,5,10,15,20].includes(radiusKm)) {
-            return json({ success: false, error: "Choose a valid map location and range (2, 5, 10, 15 or 20 km)." }, 400, origin);
+              (radiusKm < 1 || radiusKm > 50 || Math.round(radiusKm * 2) !== radiusKm * 2)) {
+            return json({ success: false, error: "Choose a valid map location and range (1 to 50 km, in 0.5 km steps)." }, 400, origin);
           }
           serviceArea = { latitude, longitude, radiusKm, address: String(area.address || "").slice(0, 500) };
         }
