@@ -80,7 +80,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <div class="map-search"><input id="areaSearch" type="search" placeholder="Search area, street, landmark…" aria-label="Search area or street"><button onclick="searchDeliveryArea()">Search</button></div><div id="areaSearchResults" class="search-results" aria-live="polite"></div><div id="areaMap" role="application" aria-label="FarmFresh delivery area map"></div><div class="notice" id="selectedAddress" aria-live="polite">Map‌లో location ఎంచుకుంటే పూర్తి address ఇక్కడ కనిపిస్తుంది.</div>
  <div class="map-tools"><button class="secondary" onclick="toggleMapLayers()">☷ Map layers</button><span class="map-layer-note">Current road map is default</span></div><button class="secondary" type="button" onclick="openDeliveryAreaInGoogleMaps()">📍 Open location in Google Maps</button>
  <p class="map-help">ప్రస్తుత Road Map‌లో Area / Street / Landmark Search చేయండి లేదా Use current location నొక్కండి. Map‌పై tap చేసి కూడా delivery centre ఎంచుకోవచ్చు.</p>
- <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button id="saveAreaButton" onclick="saveDeliverySettings()">Save area</button></div><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div><div id="areaSavedPopup" class="area-saved-popup hidden">✓ Delivery area saved successfully!</div>
+ <div class="row"><button class="secondary" onclick="useMyLocation()">Use current location</button><button id="editAreaButton" class="secondary" type="button" onclick="editDeliveryArea()">Edit Area</button></div><button id="saveAreaButton" type="button" onclick="saveDeliverySettings()">Save Area</button><div id="areaMsg" class="notice">Map‌లో మీ delivery centre ఎంచుకోండి.</div><div id="areaSavedPopup" class="area-saved-popup hidden">✓ Delivery area saved successfully!</div>
  
  </div>
 </div>
@@ -351,7 +351,7 @@ async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
  renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
- if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("saveAreaButton").textContent="Edit Area";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap&&navigator.geolocation)useMyLocation();}
+ if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("areaMsg").textContent="Saved delivery area loaded. Edit Area నొక్కి మార్చి, Save Area నొక్కి భద్రపరచండి.";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap&&navigator.geolocation)useMyLocation();}
  }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
@@ -386,11 +386,16 @@ async function uploadDailySelfie(input){
   message("areaMsg","Selfie upload checks passed ✓ · Today verification confirmed · మీరు ఇప్పుడు Online.");
  }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
 }
+function editDeliveryArea(){
+ if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
+ message("areaMsg","Edit mode: Map pin లేదా circle handle drag చేసి range మార్చండి. పూర్తి చేసిన తర్వాత Save Area నొక్కండి.");
+ const popup=$("areaSavedPopup");if(popup)popup.classList.add("hidden");
+}
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
  message("areaMsg","Saving your delivery area…");
- try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");const popup=$("areaSavedPopup");if(popup){popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),2800);}$("saveAreaButton").textContent="Edit Area";}
+ try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved! మీ availability మరియు delivery range update అయ్యాయి.");const popup=$("areaSavedPopup");if(popup){popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),2800);}}
  catch(e){message("areaMsg",e.message)}
 }
 async function walletApi(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||"Wallet request failed");return d;}
