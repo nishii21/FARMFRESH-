@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "FarmFresh Customer",
-  "short_name": "FarmFresh",
+  "name": "FarmFresh Delivery App",
+  "short_name": "FarmFresh Delivery",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
