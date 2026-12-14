@@ -366,7 +366,7 @@ body.login-active #farmVoiceFloat{display:none!important}
   </section>
  </div>
 </main>
-<footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p><b>Contact Support:</b> <a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Customer%20Support" style="color:#fff;text-decoration:underline">farmfreshcontactsupport@gmail.com</a></p><p>© 2026 FarmFresh</p></footer>
+<footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p><b>Contact Support:</b> <a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Customer%20Support" style="color:#fff;text-decoration:underline">farmfreshcontactsupport@gmail.com</a></p><p>© 2026 FarmFresh</p><section id="customerSupportBox" style="max-width:900px;margin:16px auto;padding:16px;background:#fff;color:#183323;border-radius:14px"><h3>🎧 FarmFresh Support</h3><p class="small">మీ సమస్యను ఇక్కడ పంపండి. Admin reply ఇక్కడే కనిపిస్తుంది.</p><input id="customerSupportSubject" placeholder="Subject / విషయం"><textarea id="customerSupportMessage" rows="3" placeholder="మీ సందేశం రాయండి…"></textarea><button type="button" onclick="sendFarmFreshSupport('customer')">Send Message</button><button type="button" class="secondary" onclick="loadFarmFreshSupport('customer')">My Support Messages</button><div id="customerSupportStatus" class="small" aria-live="polite"></div><div id="customerSupportReplies"></div></section></footer>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
@@ -395,6 +395,22 @@ function setShopCategory(category){
 }
 function syncHomeSearch(value){const input=$("search");if(input)input.value=value;homeCategoryFilter="";renderProducts();}
 function toggleFarmMenu(close){const p=$("farmMenu");if(!p)return;if(close)p.classList.add("hidden");else p.classList.toggle("hidden");}
+async function sendFarmFreshSupport(role){
+ const boxId=role==="customer"?"customerSupport":"";
+ const message=$(boxId+"Message")?.value.trim(),subject=$(boxId+"Subject")?.value.trim()||"General Support",status=$(boxId+"Status");
+ const token=window.farmFreshCustomerSessionToken||localStorage.getItem("farmfreshCustomerSessionToken")||"";
+ if(!currentUser?.mobile||!token){if(status)status.textContent="Please login again with OTP to send a support message.";return;}
+ if(!message){if(status)status.textContent="దయచేసి సందేశం రాయండి.";return;}
+ if(status)status.textContent="Sending…";
+ try{const r=await fetch(WORKER_URL+"/support/messages",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({role,subject,message})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not send message");$(boxId+"Message").value="";if(status)status.textContent="మీ సందేశం Admin‌కు చేరింది.";await loadFarmFreshSupport(role);}
+ catch(e){if(status)status.textContent=e.message;}
+}
+async function loadFarmFreshSupport(role){
+ const token=window.farmFreshCustomerSessionToken||localStorage.getItem("farmfreshCustomerSessionToken")||"",out=$("customerSupportReplies"),status=$("customerSupportStatus");
+ if(!token){if(status)status.textContent="Please login again.";return;}
+ try{const r=await fetch(WORKER_URL+"/support/messages?role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not load messages");out.innerHTML=(d.messages||[]).map(t=>"<article style='border-top:1px solid #ddd;padding:8px 0'><b>"+String(t.subject||"Support").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</b><p>"+String(t.message||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p><small>Status: "+String(t.status||"pending")+"</small>"+(t.replies||[]).map(x=>"<p><b>FarmFresh Admin:</b> "+String(x.message||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>").join("")+"</article>").join("")||"No support messages yet.";}
+ catch(e){if(status)status.textContent=e.message;}
+}
 function showFarmHelp(){toggleFarmMenu(true);notify("Help: For order support, open My Orders. For address support, open Delivery Location. Official customer care contact will be added after confirmation.");}
 function getHomeCurrentLocation(){getMyLocation();$("homeLocationMessage").textContent="Map open అవుతోంది... మీ current location కోసం permission ఇవ్వండి.";}
 function openFarmFreshFeature(feature){
