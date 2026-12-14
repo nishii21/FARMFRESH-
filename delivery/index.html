@@ -422,11 +422,26 @@ function editDeliveryArea(){
  const popup=$("areaSavedPopup");if(popup)popup.classList.add("hidden");
 }
 async function saveDeliverySettings(){
+ const button=$("saveAreaButton"), status=$("areaMsg");
+ const showAreaStatus=text=>{if(status)status.textContent=text;};
  const isOnline=$("onlineToggle").checked;
- if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
- message("areaMsg","Saving your delivery area…");
- try{const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not save settings");renderAvailabilityStatus(isOnline);message("areaMsg","Saved");const popup=$("areaSavedPopup");if(popup){popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),2800);}}
- catch(e){message("areaMsg",e.message)}
+ if(!sessionToken){showAreaStatus("మళ్లీ login చేసి ప్రయత్నించండి.");return;}
+ if(!areaPoint){showAreaStatus("ముందుగా Map‌లో delivery centre ఎంచుకోండి.");return;}
+ if(button){button.disabled=true;button.textContent="Saving…";}
+ showAreaStatus("మీ Delivery Area save అవుతోంది…");
+ try{
+  const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline,serviceArea:{latitude:areaPoint.latitude,longitude:areaPoint.longitude,radiusKm:Number($("radiusKm").value),address:areaPoint.address||""}})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.success)throw Error(d.error||("Save failed (HTTP "+r.status+")"));
+  renderAvailabilityStatus(isOnline);
+  showAreaStatus("✓ మీ Delivery Area విజయవంతంగా Save అయింది!");
+  const popup=$("areaSavedPopup");
+  if(popup){popup.textContent="✓ Delivery area saved successfully!";popup.classList.remove("hidden");setTimeout(()=>popup.classList.add("hidden"),3500);}
+ }catch(e){
+  showAreaStatus("Save కాలేదు: "+(e.message||"మళ్లీ ప్రయత్నించండి."));
+ }finally{
+  if(button){button.disabled=false;button.textContent="Save Area";}
+ }
 }
 async function walletApi(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||"Wallet request failed");return d;}
 async function loadWallet(){
