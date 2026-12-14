@@ -66,7 +66,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
- <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><div class="header-actions"><div class="availability-card availability-top"><div class="availability-info"><span id="availabilityDot" class="status-dot"></span><div><div id="availabilityTitle" class="status-text">Offline</div><div id="availabilitySubtitle" class="status-sub">Orders రాకుండా ఉన్నాయి</div></div></div><label class="availability-switch" aria-label="Toggle delivery availability"><input id="onlineToggle" type="checkbox" role="switch" aria-label="Go online or offline" onchange="saveAvailabilityOnly()"><span class="availability-slider"></span></label><button type="button" class="selfie-action" onclick="openSelfiePicker()">📸 Selfie</button><input id="selfieFile" type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden onchange="uploadDailySelfie(this)"></div><div class="header-nav-actions"><button type="button" class="profile-icon" onclick="openProfileView()" aria-label="My Profile">👤 Profile</button><button type="button" class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div></div></div><div id="availabilityMsg" class="availability-message" role="status" aria-live="polite">Daily selfie status ఇక్కడ కనిపిస్తుంది.</div>
+ <div class="menu-head"><div><h2 style="margin:0">My Dashboard</h2><div id="welcome" class="muted"></div><div class="app-subtitle">FarmFresh Delivery Partner</div></div><div class="header-actions"><div class="availability-card availability-top"><div class="availability-info"><span id="availabilityDot" class="status-dot"></span><div><div id="availabilityTitle" class="status-text">Offline</div><div id="availabilitySubtitle" class="status-sub">Orders రాకుండా ఉన్నాయి</div></div></div><label class="availability-switch" aria-label="Toggle delivery availability"><input id="onlineToggle" type="checkbox" role="switch" aria-label="Go online or offline" onchange="saveAvailabilityOnly()"><span class="availability-slider"></span></label><button type="button" class="selfie-action" onclick="openSelfiePicker()">📸 Selfie</button><input id="selfieFile" type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden onchange="uploadDailySelfie(this)"></div><div class="header-nav-actions"><button type="button" class="profile-icon" onclick="openProfileView()" aria-label="My Profile">👤 Profile</button><button type="button" class="profile-icon" onclick="openDeliverySupport()" aria-label="Contact Support">🎧 Support</button><button type="button" class="menu-btn" onclick="toggleMenu(true)" aria-label="Open menu">☰ Menu</button></div></div></div><div id="availabilityMsg" class="availability-message" role="status" aria-live="polite">Daily selfie status ఇక్కడ కనిపిస్తుంది.</div>
  <div class="notice">Assignment status: <b>Waiting for delivery offers</b></div><button class="secondary" onclick="showView(&quot;wallet&quot;)">💰 Earnings & Wallet — Balance & History</button>
 </div>
 <div id="view-home" class="view active">
@@ -122,11 +122,9 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
  <div class="card"><h3>Contact FarmFresh</h3><p class="muted">FarmFresh Admin నుంచి అధికారిక contact వివరాలు అందిన తర్వాత ఇక్కడ చూపిస్తాం.</p><div class="contact-tile"><b>Delivery Partner Help</b><p class="muted">Order assignment, pickup లేదా delivery సమస్య ఉంటే Support‌లో వివరాలు రాసి copy చేసి Admin‌కు పంపండి.</p><p><b>Email Support:</b> <a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Delivery%20Partner%20Support">farmfreshcontactsupport@gmail.com</a></p></div></div>
 </div>
-<div id="view-support" class="view">
- <button class="back-home-btn" onclick="showView('home')">← &nbsp; BACK TO HOME</button>
- <div class="card"><h3>Help & Support</h3><p class="muted">మీ సమస్యను ఇక్కడ రాయండి. మీ సందేశం FarmFresh Admin‌కు పంపబడుతుంది. Admin reply ఇక్కడే చూడవచ్చు.</p><label for="supportTopic">Issue type</label><select id="supportTopic"><option>Order assignment problem</option><option>Pickup or delivery problem</option><option>Map or location problem</option><option>Account or profile problem</option><option>Other</option></select><label for="supportMessage">Describe your issue</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button onclick="sendDeliverySupport()">Send to FarmFresh Support</button><button class="secondary" onclick="loadDeliverySupport()">View My Support Messages</button><button onclick="copySupportMessage()">Copy support message</button><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Delivery%20Partner%20Support">Email FarmFresh Support</a></p><div id="supportMsg" class="notice">Message రాసి Copy నొక్కండి.</div></div>
-</div>
+<div id="view-support" class="view"></div>
 </section>
+<div id="deliverySupportModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="deliverySupportTitle" style="position:fixed;inset:0;z-index:100800;background:#10241799;display:flex;align-items:center;justify-content:center;padding:14px"><section class="card" style="width:min(100%,560px);max-height:88dvh;overflow:auto;margin:0"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="deliverySupportTitle">🎧 Contact Support</h3><button type="button" class="secondary" style="width:auto;margin:0" onclick="closeDeliverySupport()">✕</button></div><p class="muted">మీ సమస్యను Admin‌కు పంపండి. Sent అయిన తర్వాత status మరియు Admin reply ఇక్కడే కనిపిస్తాయి.</p><label for="supportTopic">Subject / విషయం</label><input id="supportTopic" placeholder="Subject / విషయం"><label for="supportMessage">మీ సందేశం</label><textarea id="supportMessage" placeholder="మీ సమస్యను వివరించండి…"></textarea><button type="button" onclick="sendDeliverySupport()">Send Message</button><button type="button" class="secondary" onclick="loadDeliverySupport()">Refresh Status</button><div id="supportMsg" class="notice" aria-live="polite"></div></section></div>
 <div id="appDrawer" class="drawer hidden" onclick="if(event.target===this)toggleMenu(false)">
  <aside class="drawer-panel"><div class="drawer-top"><b>🌿 FarmFresh Menu</b><button onclick="toggleMenu(false)">✕</button></div>
  <button class="menu-link active" data-view="home" onclick="navigateView('home')">🏠 Home</button>
@@ -136,7 +134,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
  <button class="menu-link" data-view="profile" onclick="navigateView('profile')">👤 Profile</button>
  <button class="menu-link" data-view="safety" onclick="navigateView('safety')">🛡 Road Safety</button>
  <button class="menu-link" data-view="contact" onclick="navigateView('contact')">☎ Contact</button>
- <button class="menu-link" data-view="support" onclick="navigateView('support')">❔ Support</button>
+ <button class="menu-link" onclick="openDeliverySupport()">🎧 Contact Support</button>
  <button class="menu-link" onclick="logout()">↪ Logout</button>
  </aside>
 </div>
@@ -246,6 +244,7 @@ function toggleMapLayers(){
  if(collapsed)control.classList.remove("leaflet-control-layers-collapsed");
  else control.classList.add("leaflet-control-layers-collapsed");
 }
+function openDeliverySupport(){const m=$("deliverySupportModal");m.classList.remove("hidden");m.style.display="flex";loadDeliverySupport()}function closeDeliverySupport(){const m=$("deliverySupportModal");m.classList.add("hidden");m.style.display="none"}
 function toggleMenu(open){$("appDrawer").classList.toggle("hidden",!open)}
 function navigateView(name){toggleMenu(false);showView(name)}
 function openProfileView(){showView("profile");}
