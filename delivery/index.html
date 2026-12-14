@@ -346,7 +346,14 @@ async function uploadDailySelfie(input){
   if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
-  await loadDeliverySettings();renderAvailabilityStatus(true);message("areaMsg","Selfie checks Passed ✓ · Automatic approval complete · మీరు ఇప్పుడు Online.");
+  // Allow the settings refresh to run only after the upload lock is released.
+  selfieUploadInProgress=false;settingsLoadVersion++;
+  await loadDeliverySettings();
+  if(!availabilityReady||!selfieApprovedToday||!$("onlineToggle").checked){
+   renderAvailabilityStatus(false);
+   throw Error("Selfie uploaded, but server did not confirm Online status. Please retry once; your account is safe.");
+  }
+  message("areaMsg","Selfie checks Passed ✓ · Server confirmed · మీరు ఇప్పుడు Online.");
  }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{selfieUploadInProgress=false;settingsLoadVersion++;input.value="";}
 }
 async function saveDeliverySettings(){
