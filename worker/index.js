@@ -729,10 +729,11 @@ export default {
           createdAt: existingDriver.createdAt || new Date().toISOString(),
           profileUpdatedAt: new Date().toISOString()
         };
-        await saveDocument(env, "deliveryDrivers", mobile, driver);
-        const saved = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
+        // Firestore PATCH returns the saved document. Use that authoritative response
+        // instead of a second GET, which can fail independently after a successful write.
+        const saved = await saveDocument(env, "deliveryDrivers", mobile, driver);
         if (!saved?.fields?.name?.stringValue || saved.fields.name.stringValue !== name) {
-          return json({ success: false, error: "Profile save could not be confirmed by the server. Please try Save Profile once more." }, 503, origin);
+          return json({ success: false, error: "Firestore did not return the saved delivery profile. Please contact support; your details were not confirmed." }, 503, origin);
         }
         return json({ success: true, driver: Object.fromEntries(Object.entries(saved.fields).map(([key,value])=>[key,fromFirestore(value)])) }, 200, origin);
       }
