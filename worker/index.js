@@ -862,7 +862,7 @@ export default {
       if (path === "/delivery/orders" && request.method === "GET") {
         const deliveryToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
-        const orders = (await readCollection(env, "orders")).filter(order => order.deliveryMobile === deliveryMobile);
+        const orders = await readCollectionByField(env, "orders", "deliveryMobile", deliveryMobile);
         for (const order of orders) {
           const validStore = loc => !!loc &&
             Number.isFinite(Number(loc.latitude)) && Number(loc.latitude) >= -90 && Number(loc.latitude) <= 90 &&
