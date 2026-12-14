@@ -166,7 +166,7 @@ const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaRadiusHandle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
 const $=id=>document.getElementById(id);
 function message(id,text){const target=$(id);if(target)target.textContent=text;}
-function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
+function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;const box=$("availabilityMsg");if(box)box.textContent=isOnline?"✓ Daily Selfie Verified Successfully! మీరు Online‌లో ఉన్నారు. ఇప్పుడు New Orders Receive అవుతాయి.":(selfieApprovedToday?"Daily Selfie Verified ✓ మీరు ప్రస్తుతం Offline‌లో ఉన్నారు. Online toggle నొక్కండి.":"మీరు Offline‌లో ఉన్నారు. Online అవ్వడానికి ముందుగా Daily Selfie Verify చేయండి.");}
 async function sendOtp(){
  const mobile=$("mobile").value.trim();
  if(!/^[6-9][0-9]{9}$/.test(mobile))return message("loginMsg","Enter a valid 10-digit Indian mobile number.");
@@ -376,26 +376,26 @@ function useMyLocation(){
 }
 async function loadDeliverySettings(){
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
- renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
+ renderAvailabilityStatus(!!d.driver?.isOnline);
  if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String(Math.max(1,Math.min(50,Number(s.radiusKm)||5)));$("areaMsg").textContent="Saved delivery area loaded. Edit Area నొక్కి మార్చి, Save Area నొక్కి భద్రపరచండి.";if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16);showCurrentLocationOnMap();}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}else{if(!areaMap)initAreaMap();if(areaMap)showCurrentLocationOnMap();}
  }catch(e){availabilityReady=false;message("areaMsg",e.message)}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
 async function saveAvailabilityOnly(){
  const isOnline=$("onlineToggle").checked,previous=!isOnline;
- if(isOnline){try{await loadDeliverySettings();}catch(e){renderAvailabilityStatus(false);message("areaMsg","Verification status check కాలేదు. మళ్లీ ప్రయత్నించండి.");return;}}
- if(isOnline&&(!availabilityReady||!selfieApprovedToday)){renderAvailabilityStatus(false);message("areaMsg","ఈరోజు selfie verification లేదు. Selfie తీసుకోండి; upload checks తర్వాత automatic approval వస్తుంది.");openSelfiePicker();return;}
- $("onlineToggle").disabled=true;message("areaMsg",isOnline?"Going online…":"Going offline…");
+ if(isOnline){try{await loadDeliverySettings();}catch(e){renderAvailabilityStatus(false);message("availabilityMsg","Verification status check కాలేదు. మళ్లీ ప్రయత్నించండి.");return;}}
+ if(isOnline&&(!availabilityReady||!selfieApprovedToday)){renderAvailabilityStatus(false);message("availabilityMsg","మీరు Offline‌లో ఉన్నారు. Online అవ్వడానికి ముందుగా Daily Selfie Verify చేయండి.");openSelfiePicker();return;}
+ $("onlineToggle").disabled=true;message("availabilityMsg",isOnline?"మీరు Online అవుతున్నారు…":"మీరు Offline అయ్యారు.");
  try{
   const r=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline})});
   const d=await r.json();if(!r.ok||!d.success){if(d.code==="SELFIE_REQUIRED"){renderAvailabilityStatus(false);$("onlineToggle").disabled=false;$("selfieFile").click();message("areaMsg","ఈరోజు Selfie తీసి upload చేయండి; checks pass అయితే automatic approval వస్తుంది.");return;}throw Error(d.error||"Availability update failed");}
-  renderAvailabilityStatus(isOnline);message("areaMsg",isOnline?"You are now Online for deliveries.":"You are now Offline.");
- }catch(e){renderAvailabilityStatus(previous);message("areaMsg",e.message)}finally{$("onlineToggle").disabled=false}
+  renderAvailabilityStatus(isOnline);
+ }catch(e){renderAvailabilityStatus(previous);message("availabilityMsg","Status update కాలేదు: "+e.message)}finally{$("onlineToggle").disabled=false}
 }
 async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
- message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
+ renderAvailabilityStatus(false);message("availabilityMsg","📸 Selfie Verifying… దయచేసి వేచి ఉండండి.");
  try{
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
   const bitmap=await createImageBitmap(file);
@@ -408,10 +408,14 @@ async function uploadDailySelfie(input){
   if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
-  // The Worker confirms both Firestore writes before returning success; don't read both documents again.
-  selfieApprovedToday=true;availabilityReady=true;renderAvailabilityStatus(true);
-  message("areaMsg","Selfie upload checks passed ✓ · Today verification confirmed · మీరు ఇప్పుడు Online.");
- }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
+  // The Worker confirms the selfie verification writes before returning success.
+  selfieApprovedToday=true;availabilityReady=true;
+  message("availabilityMsg","✓ Daily Selfie Verified! మీరు Online అవుతున్నారు…");
+  const onlineResponse=await fetch(API+"/delivery/settings",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({isOnline:true})});
+  const onlineData=await onlineResponse.json();
+  if(!onlineResponse.ok||!onlineData.success)throw Error(onlineData.error||"Selfie verified, but Online status could not be updated.");
+  renderAvailabilityStatus(true);
+ }catch(e){renderAvailabilityStatus(false);message("availabilityMsg","Selfie Verification పూర్తికాలేదు: "+e.message+" మళ్లీ Selfie Submit చేయండి.")}finally{input.value="";}
 }
 function editDeliveryArea(){
  if(!areaPoint)return message("areaMsg","ముందుగా Map‌లో delivery centre ఎంచుకోండి.");
