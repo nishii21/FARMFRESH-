@@ -309,7 +309,7 @@ async function saveDriverProfile(){
   message("profileMsg","Saved! మీ Profile వివరాలు update అయ్యాయి.");showView("new-offers");window.scrollTo({top:0,behavior:"smooth"});
  }catch(e){message("profileMsg",e.message)}
 }
-async async function sendDeliverySupport(){
+async function sendDeliverySupport(){
  const message=$("supportMessage")?.value.trim(),subject=$("supportTopic")?.value||"General Support",out=$("supportMsg");
  if(!sessionToken){out.textContent="Please login again with OTP.";return;}
  if(!message){out.textContent="దయచేసి మీ సమస్యను రాయండి.";return;}
