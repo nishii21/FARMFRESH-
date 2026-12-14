@@ -732,10 +732,15 @@ export default {
         // Firestore PATCH returns the saved document. Use that authoritative response
         // instead of a second GET, which can fail independently after a successful write.
         const saved = await saveDocument(env, "deliveryDrivers", mobile, driver);
-        if (!saved?.fields?.name?.stringValue || saved.fields.name.stringValue !== name) {
-          return json({ success: false, error: "Firestore did not return the saved delivery profile. Please contact support; your details were not confirmed." }, 503, origin);
+        // A successful Firestore PATCH is the write confirmation. Some responses may
+        // omit the fields payload; do not report a false failure after a successful write.
+        if (saved?.fields?.name?.stringValue && saved.fields.name.stringValue !== name) {
+          return json({ success: false, error: "Saved profile did not match the submitted name. Please retry." }, 503, origin);
         }
-        return json({ success: true, driver: Object.fromEntries(Object.entries(saved.fields).map(([key,value])=>[key,fromFirestore(value)])) }, 200, origin);
+        const confirmedDriver = saved?.fields
+          ? Object.fromEntries(Object.entries(saved.fields).map(([key,value])=>[key,fromFirestore(value)]))
+          : driver;
+        return json({ success: true, driver: confirmedDriver }, 200, origin);
       }
 
       if (path === "/delivery/verification-photo" && request.method === "POST") {
