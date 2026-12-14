@@ -149,7 +149,8 @@ nav select{flex:0 0 auto;min-width:92px}
 #farmVoiceFloat:active{transform:scale(.96)}
 body.login-active #farmVoiceFloat{display:none!important}
 #voiceStatus{display:none;margin:7px 0 10px;padding:8px 10px;background:#fff;color:#176b3a;border:1px solid #cfe3ca;border-radius:10px;font-size:13px}
-\n#homeProductsVoiceRow{display:none;justify-content:flex-end;margin:12px 0 18px;min-height:48px}#farmVoiceProducts{width:46px;height:46px;border:0;border-radius:13px;background:#176b3a;color:#fff;font-size:22px;box-shadow:0 2px 8px #0002;touch-action:manipulation}#farmVoiceProducts:active{transform:scale(.96)}\n .farm-google-preview{margin:10px 0 6px;padding:9px;border:1px solid #d9e5d7;border-radius:13px;background:#f7fbf6}.farm-google-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;color:#176b3a}.farm-google-preview iframe{display:block;width:100%;height:220px;border:0;border-radius:10px;background:#eaf2e8}</style>
+\n#homeProductsVoiceRow{display:none;justify-content:flex-end;margin:12px 0 18px;min-height:48px}#farmVoiceProducts{width:46px;height:46px;border:0;border-radius:13px;background:#176b3a;color:#fff;font-size:22px;box-shadow:0 2px 8px #0002;touch-action:manipulation}#farmVoiceProducts:active{transform:scale(.96)}\n .farm-google-preview{margin:10px 0 6px;padding:9px;border:1px solid #d9e5d7;border-radius:13px;background:#f7fbf6}.farm-google-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;color:#176b3a}.farm-google-preview iframe{display:block;width:100%;height:220px;border:0;border-radius:10px;background:#eaf2e8}
+#customerSupportModal.hidden{display:none!important}#customerSupportModal:not(.hidden){display:flex!important}#customerSupportReplies article{background:#f5faf3;border:1px solid #dcebd8;border-radius:10px;padding:10px;margin:9px 0}#customerSupportReplies article p{margin:7px 0;overflow-wrap:anywhere}#customerSupportModal .row>*{min-width:0}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
 <style>.farm-map-search{display:flex;gap:7px;margin:10px 0}.farm-map-search input{flex:1;min-width:0;border:1px solid #d5dfd4;border-radius:11px;padding:12px;font-size:14px}.farm-map-search button{width:auto;white-space:nowrap;padding:0 16px;border-radius:11px}.farm-map-current{width:100%;margin:0 0 6px;border-radius:11px}#farmMapSlot{position:relative}#farmMapCenterPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-100%);font-size:36px;line-height:1;filter:drop-shadow(0 2px 3px #0008);pointer-events:none;text-shadow:0 1px 2px #fff}#farmMap{touch-action:none;overscroll-behavior:contain; -webkit-user-select:none;user-select:none;width:100%;height:min(36vh,300px);min-height:210px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.farm-map-open{position:fixed!important;width:100%;overflow:hidden!important;overscroll-behavior:none}.map-picker-overlay{overscroll-behavior:contain;touch-action:pan-y;position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:34vh;min-height:205px}}</style>
 <script src="maps-config.js"></script>
@@ -227,6 +228,7 @@ body.login-active #farmVoiceFloat{display:none!important}
  <button type="button" data-page="home" onclick="showPage('home')">Home</button>
  <button type="button" data-page="shop" onclick="showPage('shop')">Shop</button>
  <button type="button" data-page="orders" onclick="showPage('orders')">📦 Orders</button>
+ <button type="button" onclick="openCustomerSupport()">🎧 Contact Support</button>
 
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
 </nav><div id="cartBottomDock"><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
@@ -366,7 +368,20 @@ body.login-active #farmVoiceFloat{display:none!important}
   </section>
  </div>
 </main>
-<footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p><b>Contact Support:</b> <a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Customer%20Support" style="color:#fff;text-decoration:underline">farmfreshcontactsupport@gmail.com</a></p><p>© 2026 FarmFresh</p><section id="customerSupportBox" style="max-width:900px;margin:16px auto;padding:16px;background:#fff;color:#183323;border-radius:14px"><h3>🎧 FarmFresh Support</h3><p class="small">మీ సమస్యను ఇక్కడ పంపండి. Admin reply ఇక్కడే కనిపిస్తుంది.</p><input id="customerSupportSubject" placeholder="Subject / విషయం"><textarea id="customerSupportMessage" rows="3" placeholder="మీ సందేశం రాయండి…"></textarea><button type="button" onclick="sendFarmFreshSupport('customer')">Send Message</button><button type="button" class="secondary" onclick="loadFarmFreshSupport('customer')">My Support Messages</button><div id="customerSupportStatus" class="small" aria-live="polite"></div><div id="customerSupportReplies"></div></section></footer>
+<footer><h3>🌿 FarmFresh</h3><p>Connecting Farmers, Sellers and Customers.</p><p><b>Contact Support:</b> <a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Customer%20Support" style="color:#fff;text-decoration:underline">farmfreshcontactsupport@gmail.com</a></p><p>© 2026 FarmFresh</p></footer>
+
+
+<div id="customerSupportModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="customerSupportTitle" style="position:fixed;inset:0;z-index:100800;background:#10241799;align-items:center;justify-content:center;padding:14px">
+ <section id="customerSupportBox" style="width:min(100%,560px);max-height:88dvh;overflow:auto;background:#fff;color:#183323;border-radius:16px;padding:16px;box-shadow:0 8px 32px #0004">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="customerSupportTitle" style="margin:4px 0;color:#176b3a">🎧 Contact Support</h3><button type="button" class="secondary" onclick="closeCustomerSupport()" aria-label="Close support">✕</button></div>
+  <p class="small">మీ సమస్యను ఇక్కడ పంపండి. Admin reply మరియు message status ఇక్కడే కనిపిస్తాయి.</p>
+  <label for="customerSupportSubject">Subject / విషయం</label><input id="customerSupportSubject" placeholder="Subject / విషయం">
+  <label for="customerSupportMessage">మీ సందేశం</label><textarea id="customerSupportMessage" rows="3" placeholder="మీ సందేశం రాయండి…"></textarea>
+  <div class="row"><button type="button" onclick="sendFarmFreshSupport('customer')">Send Message</button><button type="button" class="secondary" onclick="loadFarmFreshSupport('customer')">Refresh Status</button></div>
+  <div id="customerSupportStatus" class="small" aria-live="polite" style="margin:9px 0;color:#176b3a;font-weight:bold"></div>
+  <div id="customerSupportReplies"></div>
+ </section>
+</div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
@@ -395,6 +410,15 @@ function setShopCategory(category){
 }
 function syncHomeSearch(value){const input=$("search");if(input)input.value=value;homeCategoryFilter="";renderProducts();}
 function toggleFarmMenu(close){const p=$("farmMenu");if(!p)return;if(close)p.classList.add("hidden");else p.classList.toggle("hidden");}
+function openCustomerSupport(){
+ const modal=$("customerSupportModal");if(!modal)return;
+ modal.classList.remove("hidden");modal.style.display="flex";
+ loadFarmFreshSupport("customer");
+}
+function closeCustomerSupport(){
+ const modal=$("customerSupportModal");if(!modal)return;
+ modal.classList.add("hidden");modal.style.display="none";
+}
 async function sendFarmFreshSupport(role){
  const boxId=role==="customer"?"customerSupport":"";
  const message=$(boxId+"Message")?.value.trim(),subject=$(boxId+"Subject")?.value.trim()||"General Support",status=$(boxId+"Status");
