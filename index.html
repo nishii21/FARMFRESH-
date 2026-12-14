@@ -354,7 +354,7 @@ body.login-active #farmVoiceFloat{display:none!important}
   </section>
  </div>
  <div id="page-orders" class="app-page">
-  <section class="panel" id="orders"><h2 class="section">📦 My Orders & Tracking</h2><div class="farm-search-voice-row voice-only-row" id="ordersVoiceRow" aria-label="Voice assistant"></div><button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button><div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div><p class="muted small">Order status, Delivery Boy location మరియు route ప్రతి 15 seconds‌కు refresh అవుతాయి. Live GPS కోసం Delivery Partner app‌లో location permission ON ఉండాలి.</p></section>
+  <section class="panel" id="orders"><h2 class="section">📦 My Orders & Tracking</h2><div class="farm-search-voice-row voice-only-row" id="ordersVoiceRow" aria-label="Voice assistant"></div><button class="secondary" onclick="loadOrders()">🔄 Refresh Order Status</button><div id="orderList">మీ orders ఇక్కడ కనిపిస్తాయి.</div><p class="muted small">Order status మరియు tracking చూడటానికి Refresh Order Status బటన్ నొక్కండి. Live GPS కోసం Delivery Partner app‌లో location permission ON ఉండాలి.</p></section>
  </div>
  <div id="page-profile" class="app-page">
   <section class="panel" id="dashboard">
@@ -770,7 +770,6 @@ function openFarmFreshHomeTracking(orders){
 }
 function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}if(window.ffCurrentHomeTrackingOrderId&&currentUser.mobile){localStorage.setItem("farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile),window.ffCurrentHomeTrackingOrderId);}}
 async function loadOrders(){
- if(!window.farmFreshTrackingRefreshTimer){window.farmFreshTrackingRefreshTimer=setInterval(()=>{const page=$("page-orders"),homePopup=$("homeOrderTrackingPopup");if(((page&&page.classList.contains("active"))||(homePopup&&!homePopup.classList.contains("hidden")))&&currentUser.mobile)loadOrders()},15000)}
  if(!currentUser?.mobile)return;
  const mobile=String(currentUser.mobile);
  const cacheKey="farmfreshOrdersCache_"+mobile;
