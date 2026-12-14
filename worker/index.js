@@ -898,7 +898,8 @@ export default {
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orderId = String(body.orderId || "").trim();
         if (!orderId) return json({ success: false, error: "Order ID is required." }, 400, origin);
-        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        const current = await readDocumentWithVersion(env, "orders", orderId);
+        const order = { id: orderId, ...current.data };
         if (!order || order.deliveryMobile !== deliveryMobile) return json({ success: false, error: "This order is not assigned to your account." }, 403, origin);
         if (order.pickupConfirmedAt) return json({ success: true, orderId, status: order.status || "out_for_delivery", alreadyPickedUp: true }, 200, origin);
         const { id: ignoredOrderId, ...existingOrderFields } = order;
@@ -912,7 +913,8 @@ export default {
         const deliveryMobile = await verifyDeliverySession(deliveryToken, env);
         const orderId = String(body.orderId || "").trim();
         if (!orderId) return json({ success: false, error: "Order ID is required." }, 400, origin);
-        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        const current = await readDocumentWithVersion(env, "orders", orderId);
+        const order = { id: orderId, ...current.data };
         if (!order || order.deliveryMobile !== deliveryMobile) return json({ success: false, error: "This order is not assigned to your account." }, 403, origin);
         if (!order.pickupConfirmedAt) return json({ success: false, error: "Confirm pickup before completing delivery." }, 409, origin);
         if (String(order.status || "").toLowerCase() === "delivered") {
@@ -930,8 +932,8 @@ export default {
             title: "Delivery completed · " + orderId, amount: baseFee, createdAt: deliveredAt
           });
         }
-        const deliveredOrders = (await readCollection(env, "orders")).filter(x =>
-          x.deliveryMobile === deliveryMobile && String(x.status || "").toLowerCase() === "delivered"
+        const deliveredOrders = (await readCollectionByField(env, "orders", "deliveryMobile", deliveryMobile)).filter(x =>
+          String(x.status || "").toLowerCase() === "delivered"
         );
         const completedCount = deliveredOrders.length;
         const milestone = completedCount % 10 === 0 ? { amount: 120, title: "10-order milestone bonus" }
@@ -950,10 +952,10 @@ export default {
       if (path === "/delivery/wallet" && request.method === "GET") {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
-        const transactions = (await readCollection(env, "deliveryWalletTransactions"))
-          .filter(x => x.mobile === mobile).sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-        const withdrawals = (await readCollection(env, "deliveryWithdrawals"))
-          .filter(x => x.mobile === mobile).sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        const transactions = (await readCollectionByField(env, "deliveryWalletTransactions", "mobile", mobile))
+          .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        const withdrawals = (await readCollectionByField(env, "deliveryWithdrawals", "mobile", mobile))
+          .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         const earned = transactions.reduce((sum,x) => sum + (Number(x.amount)||0), 0);
         const reserved = withdrawals.filter(x => ["pending","approved","paid"].includes(x.status)).reduce((sum,x) => sum + (Number(x.amount)||0), 0);
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
@@ -986,8 +988,8 @@ export default {
         if (!Number.isFinite(amount) || amount < 100) return json({success:false,error:"Minimum withdrawal is ₹100."},400,origin);
         const driverDoc = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
         if (!driverDoc?.fields?.bankDetails) return json({success:false,error:"Add your bank account details first."},409,origin);
-        const tx = (await readCollection(env,"deliveryWalletTransactions")).filter(x=>x.mobile===mobile);
-        const requests = (await readCollection(env,"deliveryWithdrawals")).filter(x=>x.mobile===mobile);
+        const tx = await readCollectionByField(env,"deliveryWalletTransactions","mobile",mobile);
+        const requests = await readCollectionByField(env,"deliveryWithdrawals","mobile",mobile);
         const earned = tx.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         const reserved = requests.filter(x=>["pending","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         if (amount > earned-reserved) return json({success:false,error:"Insufficient available wallet balance."},409,origin);
