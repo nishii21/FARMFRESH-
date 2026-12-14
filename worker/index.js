@@ -772,7 +772,13 @@ export default {
         const fields = doc?.fields || {};
         const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         const verification = await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+today)).catch(()=>null);
-        const selfieApprovedToday = verification?.fields?.status?.stringValue === "approved" && verification?.fields?.selfieStatus?.stringValue === "approved";
+        // The selfie upload also records the verified date on the driver's own document.
+        // Accept either persisted confirmation so a verification-document read delay
+        // cannot incorrectly force an already-approved partner Offline.
+        const selfieApprovedToday =
+          fields.selfieApprovedDate?.stringValue === today ||
+          (verification?.fields?.status?.stringValue === "approved" &&
+           verification?.fields?.selfieStatus?.stringValue === "approved");
         return json({ success: true, driver: {
           name: fields.name?.stringValue || "",
           mobile,
@@ -792,8 +798,12 @@ export default {
         const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(isOnline){
           const verification=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(mobile+"__"+indiaDate)).catch(()=>null);
-          if(verification?.fields?.status?.stringValue!=="approved" || verification?.fields?.selfieStatus?.stringValue!=="approved")
-            return json({success:false,code:"SELFIE_REQUIRED",error:"Today's selfie is not approved yet. Submit a selfie and wait for Admin approval."},403,origin);
+          const selfieApprovedToday =
+            current?.fields?.selfieApprovedDate?.stringValue === indiaDate ||
+            (verification?.fields?.status?.stringValue === "approved" &&
+             verification?.fields?.selfieStatus?.stringValue === "approved");
+          if(!selfieApprovedToday)
+            return json({success:false,code:"SELFIE_REQUIRED",error:"Today's selfie is not approved yet. Please upload today's selfie again."},403,origin);
         }
         if (!current?.fields?.name?.stringValue) return json({ success: false, error: "Register your delivery profile first." }, 404, origin);
         let serviceArea = current.fields.serviceArea ? fromFirestore(current.fields.serviceArea) : null;
