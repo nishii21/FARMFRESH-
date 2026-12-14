@@ -758,11 +758,21 @@ export default {
           next.uploadChecks={status:"passed",contentType:type,bytes:bytes.byteLength,checkedAt,checks:["supported_image_type","non_empty_file","maximum_500kb"]};
         } else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
+        let confirmedOnline=false;
         if(kind==="selfie"){
           const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});}
+          if(!driverDoc?.fields?.name?.stringValue) {
+            return json({success:false,error:"Selfie was uploaded, but the delivery profile record could not be found. Please contact support; do not upload repeatedly."},409,origin);
+          }
+          const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+          await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});
+          const saved=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+          confirmedOnline=saved?.fields?.isOnline?.booleanValue===true && saved?.fields?.selfieApprovedDate?.stringValue===date;
+          if(!confirmedOnline) {
+            return json({success:false,error:"Selfie uploaded, but Firestore did not confirm the driver's Online status. Please contact support; your selfie is saved."},503,origin);
+          }
         }
-        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Automatically approved for today and set Online.":"Photo uploaded."},200,origin);
+        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:confirmedOnline,message:kind==="selfie"?"Selfie upload checks passed. Server confirmed Online status.":"Photo uploaded."},200,origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
