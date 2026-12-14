@@ -751,10 +751,19 @@ export default {
         } else next.initialStatus="pending";
         await saveDocument(env,"deliveryVerifications",recordId,next);
         if(kind==="selfie"){
-          const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-          if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});}
+          const driverDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
+          if(!driverDoc?.fields?.name?.stringValue) throw new Error("Delivery profile not found. Please save your profile before uploading today's selfie.");
+          const driverData=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+          await saveDocument(env,"deliveryDrivers",mobile,{...driverData,isOnline:true,selfieApprovedDate:date,selfiePendingDate:""});
+          const [savedVerification,savedDriver]=await Promise.all([
+            firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(recordId)),
+            firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile))
+          ]);
+          const verificationReady=savedVerification?.fields?.status?.stringValue==="approved" && savedVerification?.fields?.selfieStatus?.stringValue==="approved";
+          const driverReady=savedDriver?.fields?.selfieApprovedDate?.stringValue===date;
+          if(!verificationReady || !driverReady) throw new Error("Selfie uploaded, but today's verification status was not saved correctly. Please retry once.");
         }
-        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Automatically approved for today and set Online.":"Photo uploaded."},200,origin);
+        return json({success:true,status:kind==="selfie"?"approved":"pending",uploadChecks:"passed",date,isOnline:kind==="selfie",message:kind==="selfie"?"Selfie upload checks passed. Today's verification and driver profile were confirmed in Firestore.":"Photo uploaded."},200,origin);
       }
 
       if (path === "/delivery/settings" && request.method === "GET") {
