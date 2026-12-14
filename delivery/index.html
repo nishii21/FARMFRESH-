@@ -642,7 +642,7 @@ function renderFarmFreshDeliveryOrderMaps(list){
     const data=await response.json();const route=data.routes&&data.routes[0];if(!route)throw Error("No road route");
     if(window.ffDeliveryOrderMaps[id]!==entry||renderRequest!==entry.routeRequest)return;
     entry.map.removeLayer(fallback);entry.routes=entry.routes.filter(x=>x!==fallback);
-    const line=L.geoJSON(route.geometry,{style:{color,weight:5,opacity:.95,...(solid?{}:{dashArray:"2 9"}),lineCap:"round"}}).addTo(entry.map);entry.routes.push(line);
+    const roadPoints=(route.geometry?.coordinates||[]).map(([lng,lat])=>[lat,lng]);if(roadPoints.length<2)throw Error("Invalid road route geometry");const line=L.polyline(roadPoints,{color:solid?"#00a83b":color,weight:solid?8:5,opacity:1,...(solid?{}:{dashArray:"2 9"}),lineCap:"round",lineJoin:"round"}).addTo(entry.map);line.bringToFront();entry.routes.push(line);
     if(showEta&&etaTarget){const mins=Math.max(1,Math.round(route.duration/60));etaTarget.textContent="🛵 "+(picked?"To your home":"Delivery Boy going to store")+" · about "+mins+" min (road estimate)";}
    }catch(error){if(showEta&&etaTarget)etaTarget.textContent="Road ETA temporarily unavailable · showing approximate route line";}
   };
