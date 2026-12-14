@@ -322,7 +322,7 @@ async function loadDeliverySupport(){
  try{const r=await fetch(API+"/support/messages?role=delivery",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not load replies");out.innerHTML=(d.messages||[]).map(t=>"<div class='notice'><b>"+String(t.subject||"Support").replace(/[&<>]/g,"")+"</b><p>"+String(t.message||"").replace(/[&<>]/g,"")+"</p><small>Status: "+String(t.status||"pending")+"</small>"+(t.replies||[]).map(x=>"<p><b>Admin:</b> "+String(x.message||"").replace(/[&<>]/g,"")+"</p>").join("")+"</div>").join("")||"No support messages yet.";}
  catch(e){out.textContent=e.message;}
 }
-function copySupportMessage(){
+async function copySupportMessage(){
  const topic=$("supportTopic").value,detail=$("supportMessage").value.trim();
  if(!detail)return message("supportMsg","దయచేసి సమస్య వివరాలు రాయండి.");
  const content="FarmFresh Delivery Partner Support\\nIssue: "+topic+"\\nPartner: "+(driver.name||"") +"\\nMobile: "+(driver.mobile||$("mobile").value||"")+"\\nDetails: "+detail;
