@@ -798,7 +798,11 @@ export default {
           }
           serviceArea = { latitude, longitude, radiusKm, address: String(area.address || "").slice(0, 500) };
         }
+        const existingDriver = Object.fromEntries(
+          Object.entries(current.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
+        );
         const update = {
+          ...existingDriver,
           name: current.fields.name.stringValue, mobile,
           vehicleType: current.fields.vehicleType?.stringValue || "",
           vehicleNumber: current.fields.vehicleNumber?.stringValue || "",
