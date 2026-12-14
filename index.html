@@ -508,7 +508,8 @@ $("total").textContent="Total: ₹"+cart.reduce((s,p)=>s+p.price*p.count,0);
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
-async function loadProducts(){try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=remote;renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}}
+let farmFreshProductsRequest=null;
+async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=remote;renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
 let selectedProductPhoto="";
 async function previewProductPhoto(input){
  const file=input.files&&input.files[0],preview=$("productPhotoPreview");
