@@ -546,9 +546,18 @@ async function loadNotAcceptedOrders(){
   target.innerHTML=list.length?list.map(o=>{
    const items=Array.isArray(o.items)?o.items:[];
    const details=items.map(i=>esc(i.name||i.productName||"Item")+" × "+Number(i.quantity||1)).join(", ");
-   return '<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">Not Accepted</span></div><p class="muted">👤 '+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><p class="muted">📦 '+(details||"Item details not available")+'</p><p><b>Order Total: ₹'+Number(o.total||0).toFixed(2)+'</b></p><p class="muted">⏱ Offer time completed. ఈ Order తర్వాతి Delivery Partner‌కు పంపబడింది.</p></article>';
+   return '<article class="order"><div class="row"><b>Order #'+esc(o.id)+'</b><span class="pill">Hold · Not Accepted</span></div><p class="muted">👤 '+esc(o.customerName||"Customer")+' · '+esc(o.address||"Address not available")+'</p><p class="muted">📦 '+(details||"Item details not available")+'</p><p><b>Order Total: ₹'+Number(o.total||0).toFixed(2)+'</b></p><p class="muted">⏱ ఇంకా ఏ Partner Accept చేయలేదు. ఇక్కడి నుంచి Accept చేయవచ్చు.</p><button class="primary" onclick="acceptHeldOrder(\''+esc(o.id)+'\')">✓ Accept Order</button></article>';
   }).join(""):'<p class="muted">ఇంకా Not Accepted Orders లేవు.</p>';
  }catch(e){if(target)target.textContent=e.message;}
+}
+async function acceptHeldOrder(orderId){
+ if(!orderId)return;
+ try{
+  const r=await fetch(API+"/delivery/offer-response",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,decision:"accept"})});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Order accept కాలేదు");
+  message("areaMsg","✓ Hold Order accepted. My Orders‌లో pickup details కనిపిస్తాయి.");
+  await loadNotAcceptedOrders();await loadOrders();showView("orders");
+ }catch(e){message("areaMsg",e.message);await loadNotAcceptedOrders();}
 }
 async function respondDeliveryOffer(orderId,decision){
  if(!orderId)return;
