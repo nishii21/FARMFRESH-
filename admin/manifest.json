@@ -1,0 +1,18 @@
+{
+  "id": "/FARMFRESH-/admin/",
+  "name": "FarmFresh Admin",
+  "short_name": "FarmFresh Admin",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f3",
+  "theme_color": "#176b3a",
+  "icons": [
+    {
+      "src": "../farmfresh-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
