@@ -1214,15 +1214,13 @@ export default {
             // Older cart/order records may not carry a usable productId.
             // Resolve the seller by an exact product-name match only when it identifies one seller.
             if(!farmerMobile&&Array.isArray(order.items)){
-              const catalog=await readCollection(env,"products").catch(()=>[]);
               const sellerMatches=new Set();
               for(const item of order.items){
-                const itemName=String(item?.name||"").trim().toLowerCase();
+                const itemName=String(item?.name||"").trim();
                 if(!itemName)continue;
-                for(const product of catalog){
-                  if(String(product.name||"").trim().toLowerCase()===itemName&&product.farmerMobile){
-                    sellerMatches.add(String(product.farmerMobile).replace(/\D/g,""));
-                  }
+                const matchingProducts=await readCollectionByField(env,"products","name",itemName).catch(()=>[]);
+                for(const product of matchingProducts){
+                  if(product.farmerMobile)sellerMatches.add(String(product.farmerMobile).replace(/\D/g,""));
                 }
               }
               if(sellerMatches.size===1)farmerMobile=[...sellerMatches][0];
