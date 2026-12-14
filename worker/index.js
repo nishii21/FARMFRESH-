@@ -1007,7 +1007,8 @@ export default {
         if (!orderId || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
           return json({ success: false, error: "Order ID and valid coordinates are required" }, 400, origin);
         }
-        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        const currentOrder = await readDocumentWithVersion(env, "orders", orderId);
+        const order = currentOrder?.data ? { id: orderId, ...currentOrder.data } : null;
         if (!order || order.deliveryMobile !== deliveryMobile) {
           return json({ success: false, error: "This order is not assigned to your account" }, 403, origin);
         }
@@ -1028,7 +1029,8 @@ export default {
         if (!orderId || !allowedStatuses.has(body.status)) {
           return json({ success: false, error: "Valid order ID and status are required" }, 400, origin);
         }
-        const order = (await readCollection(env, "orders")).find(item => item.id === orderId);
+        const currentOrder = await readDocumentWithVersion(env, "orders", orderId);
+        const order = currentOrder?.data ? { id: orderId, ...currentOrder.data } : null;
         if (!order) return json({ success: false, error: "Order not found" }, 404, origin);
         let ownsItem = false;
         for (const item of (Array.isArray(order.items) ? order.items : [])) {
