@@ -204,6 +204,13 @@ function initAreaMap(){
  const osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"© OpenStreetMap contributors"});
  const esriStreet=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"});
  osm.addTo(areaMap);
+ // Keep the delivery-area map visible on networks where OpenStreetMap tiles fail.
+ let streetFallbackActivated=false;
+ osm.on("tileerror",()=>{
+  if(streetFallbackActivated||!areaMap)return;
+  streetFallbackActivated=true;
+  if(areaMap.hasLayer(osm)){areaMap.removeLayer(osm);esriStreet.addTo(areaMap);}
+ });
  const layerControl=L.control.layers({"FarmFresh Hybrid — Satellite + Roads":hybrid,"Satellite":satellite,"Road Map — OpenStreetMap":osm,"Esri Street":esriStreet},{},{collapsed:true,position:"topright"}).addTo(areaMap);
  window.farmFreshDeliveryLayerControl=layerControl;
  L.control.zoom({position:"bottomright"}).addTo(areaMap);
