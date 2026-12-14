@@ -1,6 +1,6 @@
 {
-  "name": "FarmFresh Delivery Partner",
-  "short_name": "FarmFresh Delivery",
+  "name": "FarmFresh Delivery Partner App",
+  "short_name": "FarmFresh Partner",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
