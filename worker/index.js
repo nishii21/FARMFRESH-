@@ -844,7 +844,7 @@ export default {
       }
 
       if (path === "/delivery/not-accepted" && request.method === "GET") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env);
         const allOrders=await readCollection(env,"orders");
         const orders=allOrders.filter(o=>Array.isArray(o.deliveryOfferNotAccepted)&&o.deliveryOfferNotAccepted.includes(mobile))
