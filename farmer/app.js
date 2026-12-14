@@ -43,9 +43,10 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
    const seller=String(o.sellerStatus||"").toLowerCase();
    const isPacked=seller==="packed"||raw==="packed"||!!o.packedAt;
    const isAccepted=seller==="accepted"||raw==="accepted"||!!o.acceptedAt||(!seller&&!["placed","pending","new",""].includes(raw));
-   if(pageMode==="packed")return isPacked;
-   if(pageMode==="topack")return isAccepted&&!isPacked&&raw!=="cancelled";
-   return !isAccepted&&!isPacked&&raw!=="cancelled";
+   if(pageMode==="packed")return isPacked&&raw!=="cancelled"&&seller!=="cancelled";
+   if(pageMode==="cancelled")return raw==="cancelled"||seller==="cancelled"||!!o.cancelledAt;
+   if(pageMode==="topack")return isAccepted&&!isPacked&&raw!=="cancelled"&&seller!=="cancelled";
+   return !isAccepted&&!isPacked&&raw!=="cancelled"&&seller!=="cancelled";
   });
   if(list)list.innerHTML=orders.map(o=>{
    const rawStatus=String(o.status||"").toLowerCase();
@@ -77,7 +78,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
   msg("ordersMsg","Orders load failed: "+e.message);
  }
 }
-async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;await api("/orders/status",{method:"POST",body:JSON.stringify({orderId:id,status:nextStatus})});if(nextStatus==="packed"){msg("ordersMsg","✅ Order packed. Opening Packed Orders…");location.href="packed.html";return;}msg("ordersMsg","Order status updated.");loadOrders()}catch(e){msg("ordersMsg",e.message)}}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function renderFarmerOrderMaps(orders){
+async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;await api("/orders/status",{method:"POST",body:JSON.stringify({orderId:id,status:nextStatus})});if(nextStatus==="packed"){msg("ordersMsg","✅ Order packed. Opening Packed Orders…");location.href="packed.html";return;}if(nextStatus==="cancelled"){msg("ordersMsg","Order cancelled and saved. Opening Cancelled Orders…");location.href="cancelled.html";return;}msg("ordersMsg","Order status updated and saved.");loadOrders()}catch(e){msg("ordersMsg",e.message)}}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function renderFarmerOrderMaps(orders){
  if(!window.L){console.warn("Leaflet is not loaded");return;}
  window.ffFarmerOrderMaps=window.ffFarmerOrderMaps||{};
  (orders||[]).forEach(o=>{
@@ -117,4 +118,4 @@ async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;
   setTimeout(()=>entry.map.invalidateSize(),100);
  });
 }
-document.addEventListener("DOMContentLoaded",()=>{if(location.pathname.endsWith("dashboard.html"))loadProfile();if(location.pathname.endsWith("location.html")){initMap();loadProfile();$("shopAddress")?.addEventListener("input",updateLocationSaveButton)}if(location.pathname.endsWith("products.html"))loadProducts();if(location.pathname.endsWith("orders.html"))loadOrders();if(location.pathname.endsWith("register.html")||location.pathname.endsWith("index.html")){}});
+document.addEventListener("DOMContentLoaded",()=>{if(location.pathname.endsWith("dashboard.html"))loadProfile();if(location.pathname.endsWith("location.html")){initMap();loadProfile();$("shopAddress")?.addEventListener("input",updateLocationSaveButton)}if(location.pathname.endsWith("products.html"))loadProducts();if(["orders.html","to-pack.html","packed.html","cancelled.html"].some(p=>location.pathname.endsWith(p)))loadOrders();if(location.pathname.endsWith("register.html")||location.pathname.endsWith("index.html")){}});
