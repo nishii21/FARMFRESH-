@@ -344,6 +344,15 @@ async function uploadDailySelfie(input){
   let blob=null;
   for(const quality of [.78,.68,.58,.48,.38]){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob&&blob.size<=480*1024)break;}
   if(!blob||blob.size>500*1024)throw Error("Photo size తగ్గలేదు. మరో చిన్న photo తీసుకోండి.");
+  // Confirm or repair the authenticated partner profile before accepting a selfie.
+  const profileName=$("profileName").value.trim()||driver.name||"";
+  const profileVehicleType=$("profileVehicleType").value||driver.vehicleType||"Bike";
+  const profileVehicleNumber=$("profileVehicleNumber").value.trim()||driver.vehicleNumber||"";
+  if(!profileName)throw Error("మీ Delivery Partner పేరు కనిపించడం లేదు. Profile‌లో పేరు నమోదు చేసి Save Profile నొక్కండి.");
+  const profileResponse=await fetch(API+"/delivery/profile",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({name:profileName,vehicleType:profileVehicleType,vehicleNumber:profileVehicleNumber})});
+  const profileResult=await profileResponse.json();
+  if(!profileResponse.ok||!profileResult.success)throw Error(profileResult.error||"Delivery profile could not be confirmed. Selfie was not uploaded.");
+  driver={...driver,...profileResult.driver};renderDriverProfile();
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
   // Allow the settings refresh to run only after the upload lock is released.
