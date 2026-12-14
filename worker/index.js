@@ -711,7 +711,11 @@ export default {
         if (!name || name.length > 80 || !vehicleType || vehicleType.length > 40 || vehicleNumber.length > 30) {
           return json({ success: false, error: "Enter a valid name and vehicle details." }, 400, origin);
         }
+        const existingDriver = Object.fromEntries(
+          Object.entries(current.fields || {}).map(([key, value]) => [key, fromFirestore(value)])
+        );
         const driver = {
+          ...existingDriver,
           name, mobile, vehicleType, vehicleNumber,
           active: current.fields.active?.booleanValue !== false,
           isOnline: current.fields.isOnline?.booleanValue === true,
