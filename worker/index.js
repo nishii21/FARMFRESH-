@@ -1101,12 +1101,12 @@ export default {
         if (path === "/admin/withdrawal-status" && request.method === "POST") {
           const id = String(body.id||"").trim(), status = String(body.status||"");
           if (!id || !["approved","paid","rejected"].includes(status)) return json({success:false,error:"Valid withdrawal and status required."},400,origin);
-          const item = (await readCollection(env,"deliveryWithdrawals")).find(x=>x.id===id);
+          const itemDoc = await readDocumentWithVersion(env,"deliveryWithdrawals",id).catch(()=>null);
+          const item = itemDoc?.data;
           if (!item) return json({success:false,error:"Withdrawal request not found."},404,origin);
           if (item.status==="paid" || item.status==="rejected") return json({success:false,error:"This request is already closed."},409,origin);
           if (status==="paid" && item.status!=="approved") return json({success:false,error:"Approve the request before marking it paid."},409,origin);
-          const {id:ignored,...fields}=item;
-          await saveDocument(env,"deliveryWithdrawals",id,{...fields,status,updatedAt:new Date().toISOString()});
+          await saveDocument(env,"deliveryWithdrawals",id,{...item,status,updatedAt:new Date().toISOString()});
           return json({success:true,id,status},200,origin);
         }
         if (path === "/admin/delivery-drivers" && request.method === "GET") {
