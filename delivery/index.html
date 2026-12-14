@@ -165,7 +165,7 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
+let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0,settingsLoadVersion=0,selfieUploadInProgress=false;
 const $=id=>document.getElementById(id);
 function message(id,text){const target=id==="areaMsg"?$("availabilityMsg"):$(id);if(target)target.textContent=text;}
 function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;}
@@ -310,11 +310,13 @@ function useMyLocation(){
  navigator.geolocation.getCurrentPosition(p=>{setAreaPoint(p.coords.latitude,p.coords.longitude);areaMap.setView([p.coords.latitude,p.coords.longitude],16)},e=>message("areaMsg","Location permission ఇవ్వండి లేదా Map‌పై మీరే place ఎంచుకోండి."),{enableHighAccuracy:true,timeout:12000});
 }
 async function loadDeliverySettings(){
+ const requestVersion=++settingsLoadVersion;
  try{const r=await fetch(API+"/delivery/settings",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Settings unavailable");
+ if(requestVersion!==settingsLoadVersion||selfieUploadInProgress)return;
  renderAvailabilityStatus(!!d.driver?.isOnline);
  selfieApprovedToday=!!d.driver?.selfieApprovedToday;availabilityReady=true;
  if(d.driver?.serviceArea){const s=d.driver.serviceArea;$("radiusKm").value=String([2,5,10,15,20].includes(Number(s.radiusKm))?Number(s.radiusKm):5);if(!areaMap)initAreaMap();if(areaMap){setAreaPoint(Number(s.latitude),Number(s.longitude),s.address||"");areaMap.setView([Number(s.latitude),Number(s.longitude)],16)}else message("areaMsg","Delivery area saved. Map tiles/library load అవుతున్నాయి…");}
- }catch(e){availabilityReady=false;message("areaMsg",e.message)}
+ }catch(e){if(requestVersion===settingsLoadVersion&&!selfieUploadInProgress){availabilityReady=false;message("areaMsg",e.message)}}
 }
 function openSelfiePicker(){if(!sessionToken)return message("areaMsg","ముందుగా Delivery Partner login చేయండి.");const input=$("selfieFile");if(input){input.value="";input.click();}}
 async function saveAvailabilityOnly(){
@@ -330,6 +332,7 @@ async function saveAvailabilityOnly(){
 }
 async function uploadDailySelfie(input){
  const file=input.files&&input.files[0];if(!file)return;
+ selfieUploadInProgress=true;settingsLoadVersion++;
  message("areaMsg","Selfie compress చేసి upload చేస్తోంది…");
  try{
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error("JPG, PNG లేదా WEBP photo ఎంచుకోండి.");
@@ -344,7 +347,7 @@ async function uploadDailySelfie(input){
   const r=await fetch(API+"/delivery/verification-photo?kind=selfie",{method:"POST",headers:{Authorization:"Bearer "+sessionToken,"Content-Type":"image/jpeg"},body:blob});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Selfie upload failed");
   await loadDeliverySettings();renderAvailabilityStatus(true);message("areaMsg","Selfie checks Passed ✓ · Automatic approval complete · మీరు ఇప్పుడు Online.");
- }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{input.value="";}
+ }catch(e){renderAvailabilityStatus(false);message("areaMsg",e.message)}finally{selfieUploadInProgress=false;settingsLoadVersion++;input.value="";}
 }
 async function saveDeliverySettings(){
  const isOnline=$("onlineToggle").checked;
