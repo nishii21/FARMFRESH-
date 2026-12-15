@@ -210,7 +210,7 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     let current;
     try { current=await readDocumentWithVersion(env,"orders",orderId); } catch { return {success:false,reason:"order_not_found"}; }
     const order=current.data;
-    if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status)) return {success:false,reason:"already_assigned_or_closed"};
+    if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status) || String(order.sellerStatus || "") !== "packed") return {success:false,reason:order.sellerStatus === "packed" ? "already_assigned_or_closed" : "waiting_for_farmer_to_pack"};
     const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
     const drivers=(await readCollectionByField(env,"deliveryDrivers","isOnline",true))
       .filter(d=>d.active!==false && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile))
@@ -1077,6 +1077,12 @@ export default {
         const statusTimestamps = body.status === "accepted" ? { acceptedAt: existingOrderFields.acceptedAt || statusTime }
           : body.status === "packed" ? { packedAt: existingOrderFields.packedAt || statusTime }
           : { cancelledAt: existingOrderFields.cancelledAt || statusTime };
+        if (body.status === "packed" && String(existingOrderFields.sellerStatus || existingOrderFields.status || "placed") !== "accepted") {
+          return json({ success: false, error: "Please accept this order before marking it Packed." }, 409, origin);
+        }
+        if (body.status === "accepted" && String(existingOrderFields.sellerStatus || existingOrderFields.status || "placed") !== "placed") {
+          return json({ success: false, error: "This order is no longer waiting for acceptance." }, 409, origin);
+        }
         await saveDocument(env, "orders", orderId, {
           ...existingOrderFields,
           ...statusTimestamps,
@@ -1084,7 +1090,18 @@ export default {
           sellerStatus: body.status,
           updatedAt: statusTime
         });
-        return json({ success: true, orderId, status: body.status }, 200, origin);
+        // Only the farmer's successful Packed update starts automatic delivery dispatch.
+        const deliveryAssignment = body.status === "packed"
+          ? await dispatchNextDeliveryPartner(env, orderId)
+          : null;
+        return json({
+          success: true,
+          orderId,
+          status: body.status,
+          deliveryAssignment: body.status === "packed"
+            ? (deliveryAssignment?.success ? "offered" : "waiting")
+            : "not_started"
+        }, 200, origin);
       }
 
       // Shared support inbox: authenticated customers, farmers and delivery partners.
@@ -1270,8 +1287,8 @@ export default {
           await saveDocument(env,"products",deduction.id,{...deduction.product,stockQuantity:deduction.next,availableStock:deduction.next,updatedAt:new Date().toISOString()});
         }
         await saveDocument(env,"orders",id,orderData);
-        const deliveryAssignment=await dispatchNextDeliveryPartner(env,id);
-        return json({success:true,id,deliveryAssignment:deliveryAssignment.success?"offered":"waiting",storeLocation:orderData.storeLocation||null},200,origin);
+        // Delivery partners are contacted only after the farmer manually marks the order Packed.
+        return json({success:true,id,deliveryAssignment:"waiting_for_farmer_to_pack",storeLocation:orderData.storeLocation||null},200,origin);
       }
       if (path === "/orders" && request.method === "GET") {
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
