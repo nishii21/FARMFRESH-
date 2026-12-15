@@ -3,6 +3,7 @@ set -eu
 rm -rf dist
 mkdir -p dist/icons
 cp delivery/sw.js dist/sw.js
+cp delivery/install-prompt.js dist/install-prompt.js
 cp maps-config.js dist/maps-config.js
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
 cp icons/farmfresh-delivery-partner-app-192.png dist/icons/
@@ -12,6 +13,7 @@ sed \
   -e 's|/FARMFRESH-/delivery/manifest.json|/manifest.json|g' \
   -e 's|../maps-config.js|./maps-config.js|g' \
   -e 's|../farmfresh-ai-support.js|./farmfresh-ai-support.js|g' \
+  -e 's|../icons/|icons/|g' \
   -e 's|<head>|<head><script>window.FARMFRESH_APP_ROLE="Delivery Partner";</script>|' \
   delivery/index.html > dist/index.html
 sed \
