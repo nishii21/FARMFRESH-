@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+rm -rf dist
+mkdir -p dist/icons
+cp -R admin/. dist/
+cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
+cp icons/farmfresh-admin-app-192.png dist/icons/
+cp icons/farmfresh-admin-app.png dist/icons/
+sed -i 's|../farmfresh-icon.svg|icons/farmfresh-admin-app.png|g' dist/index.html
+cat > dist/manifest.json <<'JSON'
+{
+  "id": "/",
+  "name": "FarmFresh Admin App",
+  "short_name": "FarmFresh Admin",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f8f3",
+  "theme_color": "#176b3a",
+  "icons": [
+    {"src": "icons/farmfresh-admin-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/farmfresh-admin-app.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
+JSON
