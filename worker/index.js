@@ -615,7 +615,7 @@ export default {
         const current=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile));
         const farmer=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
         const updated={...farmer,name,farmName,address,category,mobile:farmer.mobile||farmerMobile,profileUpdatedAt:new Date().toISOString()};
-        if(updated.storeLocation) updated.storeLocation={...updated.storeLocation,storeName:farmName,address};
+        if(updated.storeLocation) updated.storeLocation={...updated.storeLocation,storeName:farmName,address:updated.storeLocation.address||address};
         await saveDocument(env,"farmers",farmerMobile,updated);
         return json({success:true,farmer:updated},200,origin);
       }
@@ -639,7 +639,7 @@ export default {
         const address=String(body.address||"").trim();
         if(!address) return json({success:false,error:"Enter the complete shop address before saving the map location."},400,origin);
         const storeLocation={latitude,longitude,address:address.slice(0,600),storeName:farmer.farmName||farmer.name||"FarmFresh Shop",updatedAt:new Date().toISOString()};
-        await saveDocument(env,"farmers",farmerMobile,{...farmer,address,storeLocation});
+        await saveDocument(env,"farmers",farmerMobile,{...farmer,storeLocation});
         return json({success:true,storeLocation,shopName:farmer.farmName||farmer.name||"FarmFresh Shop"},200,origin);
       }
 
