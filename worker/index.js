@@ -123,7 +123,7 @@ async function createUserSession(mobile, role, env) {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const keyBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(account.private_key));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const payload = b64url(JSON.stringify({ sub: mobile, role, exp: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60 }));
+  const payload = b64url(JSON.stringify({ sub: mobile, role, exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60 }));
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return payload + "." + b64url(new Uint8Array(signature));
 }
