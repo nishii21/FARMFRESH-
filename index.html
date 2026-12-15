@@ -210,7 +210,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
   <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
   <div id="phoneSection" class="hidden">
    <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
-   <button id="sendCustomerOtpButton" type="button" style="position:relative;z-index:100002;pointer-events:auto;touch-action:manipulation" onclick="return false;">Send OTP</button>
+   <button id="sendCustomerOtpButton" type="button" style="position:relative;z-index:100002;pointer-events:auto;touch-action:manipulation" onclick="window.sendFarmFreshOTP()">Send OTP</button>
   </div>
   <div id="otpSection" class="hidden">
    <input id="otpCode" type="text" maxlength="9" inputmode="numeric" placeholder="Enter OTP">
@@ -1296,27 +1296,6 @@ function restoreDeliveryAddress(){
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?localStorage.getItem("farmfreshCustomerLastPage")||"home":"home");
 document.addEventListener("DOMContentLoaded",()=>{if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});\n// Keep customer order status synchronized while the app is open.\nif(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&!window.farmFreshOrdersRequest)loadOrders();},10000);}\n
-</script>
-<script>
-(function(){
-  function bindFarmFreshOtpButton(){
-    const button=document.getElementById("sendCustomerOtpButton");
-    if(!button||button.dataset.ffBound==="1")return;
-    button.dataset.ffBound="1";
-    button.addEventListener("click",function(event){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const message=document.getElementById("loginMessage");
-      if(typeof window.sendFarmFreshOTP!=="function"){
-        if(message){message.textContent="Login script load కాలేదు. App close చేసి మళ్లీ open చేయండి.";message.classList.remove("hidden");}
-        return;
-      }
-      window.sendFarmFreshOTP();
-    });
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bindFarmFreshOtpButton,{once:true});
-  else bindFarmFreshOtpButton();
-})();
 </script>
 <div id="homeOrderTrackingPopup" class="hidden ff-tracking-float" role="dialog" aria-modal="false" aria-labelledby="homeOrderTrackingTitle" aria-hidden="true"><section class="ff-tracking-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="homeOrderTrackingTitle" style="margin:4px 0;color:#176b3a">📦 Your Order Tracking</h3><button type="button" class="secondary" onclick="closeFarmFreshHomeTracking()" aria-label="Close tracking">✕</button></div><p class="muted small">మీ Order status, Store, Bike location మరియు route ఇక్కడే కనిపిస్తాయి.</p><div id="homeOrderTrackingContent"></div><button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="loadOrders()">🔄 Refresh Tracking</button></section></div>
 <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">మీ ఇంటి దగ్గరికి మ్యాప్‌ను జరిపి మధ్యలోని pin‌ను సరైన చోట పెట్టండి.</p><div class="farm-map-search customer-google-search"><input id="farmMapSearchInput" type="search" placeholder="Search area, street or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><div class="farm-google-preview"><div class="farm-google-preview-head"><b>🗺️ Google Maps — Your Selected Location</b><span class="small muted">GPS location auto-updates</span></div><iframe id="farmGoogleMapPreview" title="Google Maps delivery location preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><div id="googleSelectedAddress" class="google-selected-address" aria-live="polite">ఎంచుకున్న ప్రదేశం address ఇక్కడ కనిపిస్తుంది.</div><button type="button" class="secondary" onclick="openSelectedCustomerLocationInGoogleMaps()">📍 Open in Google Maps</button><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
