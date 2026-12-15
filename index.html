@@ -210,7 +210,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
   <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
   <div id="phoneSection" class="hidden">
    <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
-   <button onclick="sendFarmFreshOTP()">Send OTP</button>
+   <button id="sendCustomerOtpButton" type="button" style="position:relative;z-index:100002;pointer-events:auto;touch-action:manipulation" onclick="window.sendFarmFreshOTP()">Send OTP</button>
   </div>
   <div id="otpSection" class="hidden">
    <input id="otpCode" type="text" maxlength="9" inputmode="numeric" placeholder="Enter OTP">
@@ -473,6 +473,7 @@ async function sendFarmFreshOTP() {
     msg("OTP sent. Enter the code.");
   } catch (e) { console.error(e); msg("Could not connect to OTP service. Check internet and retry."); }
 }
+window.sendFarmFreshOTP=sendFarmFreshOTP;
 async function resendFarmFreshOTP() {
   if (!otpRequestId) return msg("Send OTP first.");
   msg("Resending OTP...");
