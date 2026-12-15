@@ -1249,7 +1249,8 @@ export default {
       const mobile = await verifyUserSession(sessionToken, env, "customer");
       if (path === "/orders" && request.method === "POST") {
         const id=crypto.randomUUID();
-        const orderData={...body.order,customerMobile:mobile,createdAt:new Date().toISOString(),status:"placed"};
+        const orderCreatedAt=new Date().toISOString();
+        const orderData={...body.order,customerMobile:mobile,createdAt:orderCreatedAt,status:"accepted",sellerStatus:"accepted",acceptedAt:orderCreatedAt};
         const firstProduct=Array.isArray(orderData.items)?orderData.items.find(item=>item.productId):null;
         if(firstProduct?.productId){
           try{
