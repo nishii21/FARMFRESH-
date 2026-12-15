@@ -15,7 +15,7 @@ sed \
   -e 's|<head>|<head><script>window.FARMFRESH_APP_ROLE="Delivery Partner";</script>|' \
   delivery/index.html > dist/index.html
 sed \
-  -e "s|const p=location.pathname;const role=p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer';|const p=location.pathname;const role=window.FARMFRESH_APP_ROLE||(p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer');|" \
+  -e "s@const p=location.pathname;const role=p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer';@const p=location.pathname;const role=window.FARMFRESH_APP_ROLE||(p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer');@" \
   farmfresh-ai-support.js > dist/farmfresh-ai-support.js
 cat > dist/manifest.json <<'JSON'
 {
