@@ -12,7 +12,7 @@ sed \
   -e 's|/FARMFRESH-/delivery/manifest.json|/manifest.json|g' \
   -e 's|../maps-config.js|./maps-config.js|g' \
   -e 's|../farmfresh-ai-support.js|./farmfresh-ai-support.js|g' \
-  -e "s|<script src=\"./farmfresh-ai-support.js|<script>window.FARMFRESH_APP_ROLE='Delivery Partner';</script><script src=\"./farmfresh-ai-support.js|g" \
+  -e 's|<head>|<head><script>window.FARMFRESH_APP_ROLE="Delivery Partner";</script>|' \
   delivery/index.html > dist/index.html
 sed \
   -e "s|const p=location.pathname;const role=p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer';|const p=location.pathname;const role=window.FARMFRESH_APP_ROLE||(p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer');|" \
