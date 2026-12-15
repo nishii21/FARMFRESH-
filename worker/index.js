@@ -2,6 +2,7 @@
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
   "https://farmfresh.pages.dev",
+  "https://farmfresh-partner.pages.dev",
   "https://nishii21.github.io"
 ]);
 
