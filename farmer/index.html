@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FarmFresh Farmer Portal</title><link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#176b3a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="../farmfresh-icon.svg">
-<style>html.session-restoring body>header,html.session-restoring body>main{visibility:hidden}html.session-restoring body::before{content:"";position:fixed;inset:0;z-index:99999;background:#f4f8f2 url("../farmfresh-icon.svg") center center/112px 112px no-repeat}</style>
+<link rel="apple-touch-icon" href="../icons/farmfresh-farmer-seller-app-192.png?v=2">
+<style>html.session-restoring body>header,html.session-restoring body>main{visibility:hidden}html.session-restoring body::before{content:"";position:fixed;inset:0;z-index:99999;background:#f4f8f2 url("../icons/farmfresh-farmer-seller-app.png?v=2") center center/112px 112px no-repeat}</style>
 <script>try{if(localStorage.getItem("farmfreshFarmerSession"))document.documentElement.classList.add("session-restoring")}catch(e){}</script>
 </head><body><header><h1>🌿 FarmFresh Farmer / Seller</h1><p>Independent Seller Portal</p></header><main class="wrap"><section class="card"><h2>Farmer / Seller Login</h2><p class="muted">Mobile OTP verification required.</p><label>Mobile Number</label><input id="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile number"><button onclick="sendOtp()">Send OTP</button><div id="otpBox"><label>OTP</label><input id="otp" inputmode="numeric" maxlength="9" placeholder="Enter OTP"><button onclick="verifyOtp()">Verify OTP</button></div><div id="verifiedBox" class="hidden"><button onclick="loginFarmer()">Login to existing Farmer account</button><p class="muted">New seller? <a href="register.html">Register here</a></p></div><p id="message" class="status"></p></section><section class="card"><h3>New Farmer?</h3><a href="register.html">Create Farmer / Seller Account →</a></section></main><script src="app.js?v=farmer-session-restore-fix-2"></script>
 <script>if(typeof resumeFarmerSession==="function")resumeFarmerSession();</script>
