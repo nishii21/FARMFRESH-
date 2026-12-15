@@ -9,16 +9,16 @@
   "theme_color": "#176b3a",
   "icons": [
     {
-      "src": "farmfresh-icon.svg",
-      "sizes": "192x192",
+      "src": "farmfresh-icon.svg?v=2",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "farmfresh-icon.svg",
-      "sizes": "512x512",
+      "src": "farmfresh-icon.svg?v=2",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "maskable"
     }
   ],
   "description": "FarmFresh Customer App - Shop fresh farm products from local farmers and sellers."
