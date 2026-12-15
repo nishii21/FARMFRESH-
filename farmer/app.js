@@ -24,7 +24,7 @@ function updateLocationSaveButton(){const b=$("saveShopLocationButton");if(b)b.d
  const frame=$("shopMap");
  if(frame&&window.L){
   const pos=[Number(lat),Number(lng)];
-  if(!map){map=L.map(frame,{zoomControl:true,scrollWheelZoom:true}).setView(pos,zoom);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));}
+  if(!map){map=L.map(frame,{zoomControl:true,scrollWheelZoom:true}).setView(pos,zoom);const shopTiles=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).addTo(map);let shopTileFallback=false;shopTiles.on("tileerror",()=>{if(!shopTileFallback){shopTileFallback=true;map.removeLayer(shopTiles);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);}});map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));}
   if(marker)map.removeLayer(marker);
   marker=L.marker(pos,{draggable:true}).addTo(map).bindPopup("🏪 "+(farmer.farmName||farmer.name||"FarmFresh Shop")).openPopup();
   marker.on("dragend",()=>{const p=marker.getLatLng();setPin(p.lat,p.lng);});
@@ -33,7 +33,7 @@ function updateLocationSaveButton(){const b=$("saveShopLocationButton");if(b)b.d
  if($("shopLat"))$("shopLat").value=Number(lat).toFixed(6);
  if($("shopLng"))$("shopLng").value=Number(lng).toFixed(6);
 }
-function initMap(){if(!requireSession())return;const start=pin||{latitude:17.385,longitude:78.4867};updateGoogleMap(start.latitude,start.longitude,12);}
+function initMap(){if(!requireSession())return;if(!window.L){msg("mapMsg","Map library load కాలేదు. Internet connection చెక్ చేసి page మళ్లీ తెరవండి.");return;}const start=pin||{latitude:17.385,longitude:78.4867};updateGoogleMap(start.latitude,start.longitude,12);setTimeout(()=>{if(map)map.invalidateSize(true);},500);}
 function useCurrent(){const status=$("mapMsg");if(!navigator.geolocation){msg("mapMsg","ఈ browser‌లో Location support లేదు. Chrome‌లో ఓపెన్ చేసి ప్రయత్నించండి.");return;}msg("mapMsg","మీ current location తీసుకుంటున్నాం… Location permission Allow చేయండి.");navigator.geolocation.getCurrentPosition(pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude;setPin(lat,lng);msg("mapMsg","Current location selected: "+lat.toFixed(6)+", "+lng.toFixed(6)+". Save Shop Location నొక్కండి.");focusShopMap();},err=>{const messages={1:"Location permission Denied. Browser Site settings‌లో Location Allow చేసి మళ్లీ ప్రయత్నించండి.",2:"మీ location దొరకలేదు. GPS/Location ON చేసి బయట లేదా కిటికీ దగ్గర ప్రయత్నించండి.",3:"Location తీసుకోవడానికి సమయం అయింది. GPS ON చేసి మళ్లీ ప్రయత్నించండి."};msg("mapMsg",messages[err.code]||"Current location పొందలేకపోయాం. Location ON చేసి మళ్లీ ప్రయత్నించండి.");},{enableHighAccuracy:true,timeout:20000,maximumAge:0});}
 function focusShopMap(){const frame=$("shopMap");if(frame){frame.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>{if(map){map.invalidateSize(true);}},350);}}
 function setPin(lat,lng){pin={latitude:Number(lat),longitude:Number(lng)};updateGoogleMap(lat,lng,17);msg("mapMsg","Selected: "+Number(lat).toFixed(6)+", "+Number(lng).toFixed(6));updateLocationSaveButton();focusShopMap();}
