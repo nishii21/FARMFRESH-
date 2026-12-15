@@ -625,7 +625,7 @@ export default {
         const farmerMobile=await verifyFarmerSession(token,env);
         const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
         const farmer=doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-        const storeLocation=farmer.storeLocation?{...farmer.storeLocation,storeName:farmer.farmName||farmer.name||"FarmFresh Shop",address:farmer.address||farmer.storeLocation.address||""}:null;
+        const storeLocation=farmer.storeLocation?{...farmer.storeLocation,storeName:farmer.farmName||farmer.name||"FarmFresh Shop",address:farmer.storeLocation.address||farmer.address||""}:null;
         return json({success:true,storeLocation,shopName:farmer.farmName||farmer.name||"",address:farmer.address||""},200,origin);
       }
       if (path === "/seller/store-location" && request.method === "POST") {
