@@ -24,7 +24,7 @@ function updateLocationSaveButton(){const b=$("saveShopLocationButton");if(b)b.d
  const frame=$("shopMap");
  if(frame&&window.L){
   const pos=[Number(lat),Number(lng)];
-  if(!map){map=L.map(frame,{zoomControl:true,scrollWheelZoom:true}).setView(pos,zoom);const shopTiles=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).addTo(map);let shopTileFallback=false;shopTiles.on("tileerror",()=>{if(!shopTileFallback){shopTileFallback=true;map.removeLayer(shopTiles);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);}});map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));}
+  if(!map){map=L.map(frame,{zoomControl:true,scrollWheelZoom:true}).setView(pos,zoom);const shopTiles=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"Tiles © Esri"}).addTo(map);let shopTileFallback=false;shopTiles.on("tileerror",()=>{if(!shopTileFallback){shopTileFallback=true;map.removeLayer(shopTiles);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:22,keepBuffer:4,updateWhenIdle:true,attribution:"© OpenStreetMap contributors"}).addTo(map);}});map.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));}
   if(marker)map.removeLayer(marker);
   marker=L.marker(pos,{draggable:true}).addTo(map).bindPopup("🏪 "+(farmer.farmName||farmer.name||"FarmFresh Shop")).openPopup();
   marker.on("dragend",()=>{const p=marker.getLatLng();setPin(p.lat,p.lng);});
