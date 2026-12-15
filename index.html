@@ -53,11 +53,11 @@ label{display:block;text-align:left;font-weight:bold;margin:10px 0 5px}
 .row>*{flex:1}
 .hidden{display:none!important}
 .cart{background:#e8f5e9;padding:18px;border-radius:12px;margin:20px 0}
-#loginScreen{position:fixed;inset:0;z-index:2147483647!important;isolation:isolate;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;overflow:auto}
-.login-card{width:min(100%,420px);background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 20px #0001}
+#loginScreen{position:fixed;inset:0;z-index:2147483647!important;isolation:isolate;pointer-events:auto;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;overflow:auto}
+.login-card{position:relative;z-index:2147483647;pointer-events:auto;width:min(100%,420px);background:#fff;padding:22px;border-radius:16px;box-shadow:0 4px 20px #0001}
 .login-card input{margin:7px 0}
 .login-card button{width:100%;margin:6px 0}
-#loginMessage{color:var(--green);font-weight:bold;overflow-wrap:anywhere}
+body.login-active #loginScreen *{pointer-events:auto!important}body.login-active .map-picker-overlay,body.login-active .ff-tracking-float{display:none!important}#loginMessage{color:var(--green);font-weight:bold;overflow-wrap:anywhere}
 footer{background:var(--green);color:#fff;text-align:center;padding:22px;margin-top:30px}
 #mapFrame{width:100%;height:260px;border:0;border-radius:10px;background:#eee}
 .status{padding:10px;background:#f0f6ef;border-radius:8px;margin:8px 0}
@@ -210,7 +210,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
   <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
   <div id="phoneSection" class="hidden">
    <input id="mobileNumber" type="tel" maxlength="10" inputmode="numeric" placeholder="10 digit mobile number">
-   <button id="sendCustomerOtpButton" type="button" style="position:relative;z-index:100002;pointer-events:auto;touch-action:manipulation" onclick="window.sendFarmFreshOTP()">Send OTP</button>
+   <button id="sendCustomerOtpButton" type="button" style="position:relative;z-index:2147483647;pointer-events:auto;touch-action:manipulation;isolation:isolate" onclick="document.getElementById(\'loginMessage\').textContent=\'Button tapped — checking mobile number...\';document.getElementById(\'loginMessage\').classList.remove(\'hidden\');if(typeof window.sendFarmFreshOTP===\'function\'){window.sendFarmFreshOTP()}else{document.getElementById(\'loginMessage\').textContent=\'Login script not ready. Please refresh.\'}">Send OTP</button>
   </div>
   <div id="otpSection" class="hidden">
    <input id="otpCode" type="text" maxlength="9" inputmode="numeric" placeholder="Enter OTP">
