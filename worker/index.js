@@ -1289,7 +1289,7 @@ export default {
         }
         await saveDocument(env,"orders",id,orderData);
         // Delivery partners are contacted only after the farmer manually marks the order Packed.
-        return json({success:true,id,deliveryAssignment:"waiting_for_farmer_to_pack",storeLocation:orderData.storeLocation||null},200,origin);
+        return json({success:true,id,status:"accepted",sellerStatus:"accepted",acceptedAt:orderCreatedAt,deliveryAssignment:"waiting_for_farmer_to_pack",storeLocation:orderData.storeLocation||null},200,origin);
       }
       if (path === "/orders" && request.method === "GET") {
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
