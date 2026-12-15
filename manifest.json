@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "FarmFresh Delivery App",
-  "short_name": "FarmFresh Delivery",
+  "name": "FarmFresh Customer App",
+  "short_name": "FarmFresh",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,23 +9,11 @@
   "theme_color": "#176b3a",
   "icons": [
     {
-      "src": "icons/farmfresh-delivery-app-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "farmfresh-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
-    },
-    {
-      "src": "icons/farmfresh-delivery-app.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/farmfresh-delivery-app.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ],
-  "description": "FarmFresh Delivery App - Order fresh groceries, fruits, vegetables, milk and farm products from local farmers and sellers."
+  "description": "FarmFresh Customer App - Shop fresh farm products from local farmers and sellers."
 }
