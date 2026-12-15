@@ -8,6 +8,19 @@ const ALLOWED_ORIGINS = new Set([
   "https://nishii21.github.io"
 ]);
 
+// Allow only this Farmer app's own Cloudflare Pages preview deployments.
+function isAllowedOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    return ALLOWED_ORIGINS.has(origin) ||
+      (url.protocol === "https:" &&
+       (url.hostname === "farmfresh-farmer.pages.dev" ||
+        url.hostname.endsWith(".farmfresh-farmer.pages.dev")));
+  } catch {
+    return false;
+  }
+}
+
 function json(data, status = 200, origin = "") {
   return new Response(JSON.stringify(data), {
     status,
@@ -258,7 +271,7 @@ export default {
       return json({ success: true, service: "FarmFresh API" }, 200, "");
     }
     if (request.method === "OPTIONS") {
-      if (!ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
+      if (!isAllowedOrigin(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
         "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
@@ -267,7 +280,7 @@ export default {
         "Vary": "Origin"
       }});
     }
-    if (!ALLOWED_ORIGINS.has(origin)) return json({ success: false, error: "Origin not allowed" }, 403, origin);
+    if (!isAllowedOrigin(origin)) return json({ success: false, error: "Origin not allowed" }, 403, origin);
     if (request.method !== "POST" && request.method !== "GET") {
       return json({ success: false, error: "Method not allowed" }, 405, origin);
     }
