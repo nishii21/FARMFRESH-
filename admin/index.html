@@ -18,6 +18,8 @@ button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.se
 /* FarmFresh: prevent long-press text selection/copy; keep form entry and OTP paste usable */
 html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+/* Allow admins to long-press and copy only the Order ID */
+.order-id-copy{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;cursor:text}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#176b3a">
@@ -149,7 +151,7 @@ function renderOrders(orders){
    return "<div class='order-item'>"+visual+"<span><b>"+esc(i.name||"Product")+"</b><br><small>Quantity: "+esc(i.quantity||1)+"</small></span></div>";
   }).join("");
   const location=o.customerLocation&&Number.isFinite(Number(o.customerLocation.latitude))&&Number.isFinite(Number(o.customerLocation.longitude))?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+Number(o.customerLocation.latitude)+","+Number(o.customerLocation.longitude)+"'>📍 Open Customer Location in Google Maps</a></p>":o.address?"<p><a target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(o.address)+"'>📍 Search Customer Address in Google Maps</a></p>":"";
-  return "<article class='order'><h3>Order "+esc(o.id)+"</h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p>"+location+"<b>Products</b>"+products+"<p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Order Time:</b> "+esc(adminDateTime(o.createdAt||o.orderCreatedAt))+"</p><p><b>Status:</b> <span class='status'>"+esc(status)+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":offered?"Offer sent · "+esc(o.deliveryOfferMobile||""):"Not assigned")+"</p>"+assignment+"</article>";
+  return "<article class='order'><h3>Order <span class='order-id-copy'>"+esc(o.id)+"</span></h3><p><b>Customer:</b> "+esc(o.customerName||"—")+" · "+esc(o.customerMobile||"")+"</p><p><b>Address:</b> "+esc(o.address||"—")+"</p>"+location+"<b>Products</b>"+products+"<p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Order Time:</b> "+esc(adminDateTime(o.createdAt||o.orderCreatedAt))+"</p><p><b>Status:</b> <span class='status'>"+esc(status)+"</span></p><p><b>Delivery partner:</b> "+(o.deliveryName?esc(o.deliveryName)+" ("+esc(o.deliveryMobile)+")":offered?"Offer sent · "+esc(o.deliveryOfferMobile||""):"Not assigned")+"</p>"+assignment+"</article>";
  }).join("");
 }
 
