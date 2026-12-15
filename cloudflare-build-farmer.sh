@@ -7,7 +7,7 @@ cp maps-config.js dist/maps-config.js
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
 cp icons/farmfresh-farmer-seller-app-192.png dist/icons/
 cp icons/farmfresh-farmer-seller-app.png dist/icons/
-sed -i 's|../farmfresh-icon.svg|icons/farmfresh-farmer-seller-app.png|g' dist/index.html
+sed -i 's|../farmfresh-icon.svg|icons/farmfresh-farmer-seller-app.png?v=2|g' dist/index.html
 cat > dist/manifest.json <<'JSON'
 {
   "id": "/",
