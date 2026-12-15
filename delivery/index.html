@@ -44,6 +44,10 @@
 textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px;padding:13px;font:inherit}
 @media(min-width:700px){.drawer-panel{width:340px}}
 
+
+/* FarmFresh: prevent long-press text selection/copy; keep form entry and OTP paste usable */
+html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 </style>
 </head>
 <script>try{if(localStorage.getItem('farmfreshDeliverySession')||sessionStorage.getItem('farmfreshDeliverySession'))document.documentElement.classList.add('session-restoring')}catch(e){}</script>
