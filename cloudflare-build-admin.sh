@@ -6,7 +6,7 @@ cp -R admin/. dist/
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
 cp icons/farmfresh-admin-app-192.png dist/icons/
 cp icons/farmfresh-admin-app.png dist/icons/
-sed -i 's|../farmfresh-icon.svg|icons/farmfresh-admin-app.png|g' dist/index.html
+sed -i 's|../farmfresh-icon.svg|icons/farmfresh-admin-app.png?v=2|g' dist/index.html
 cat > dist/manifest.json <<'JSON'
 {
   "id": "/",
