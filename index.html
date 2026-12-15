@@ -203,8 +203,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
   <div id="roleSelection">
    <h2>Welcome to FarmFresh!</h2>
    <p>మీరు ఎలా కొనసాగాలనుకుంటున్నారు?</p>
-   <button type="button" style="position:relative;z-index:100001;pointer-events:auto" onclick="showCustomerLogin()">Customer Login</button>
-   <button class="secondary" onclick="location.href='farmer/index.html'">Farmer / Seller App</button>
+   <button id="customerLoginStartButton" type="button" style="position:relative;z-index:100001;pointer-events:auto" onclick="window.showCustomerLogin()">Customer Login</button>
   </div>
   <h2 id="loginTitle" class="hidden">Customer Login</h2>
   <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
@@ -456,7 +455,7 @@ function openFarmFreshFeature(feature){
 }
 function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";if(currentUser?.mobile&&page!=="seller")localStorage.setItem("farmfreshCustomerLastPage",page);pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const cartDock=$("cartBottomDock");if(cartDock)cartDock.style.display=page==="seller"?"none":"flex";if(page!=="home"){const extra=$("homeProductsVoiceRow");if(extra)extra.style.display="none";farmVoiceProductsMicArmed=false;}window.scrollTo({top:0,behavior:"smooth"});if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken){loadFarmerProducts();loadSellerOrders();}if(page==="shop"||page==="search")renderProducts()}
 function msg(text){const el=$("loginMessage");el.textContent=text;el.classList.remove("hidden")}
-function showCustomerLogin(){$("roleSelection").classList.add("hidden");$("loginTitle").classList.remove("hidden");$("loginDescription").classList.remove("hidden");$("phoneSection").classList.remove("hidden");$("otpSection").classList.add("hidden");$("detailsSection").classList.add("hidden");$("loginTitle").textContent="Customer Login";$("loginDescription").textContent="Login with your mobile number";msg("Enter your mobile number.")}
+window.showCustomerLogin=function(){const role=$("roleSelection"),title=$("loginTitle"),description=$("loginDescription"),phone=$("phoneSection"),otp=$("otpSection"),details=$("detailsSection");if(!role||!title||!description||!phone||!otp||!details){console.error("FarmFresh customer login elements are missing");return;}role.classList.add("hidden");title.classList.remove("hidden");description.classList.remove("hidden");phone.classList.remove("hidden");otp.classList.add("hidden");details.classList.add("hidden");title.textContent="Customer Login";description.textContent="Login with your mobile number";msg("Enter your mobile number.");}
 function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";window.scrollTo({top:0,behavior:"instant"});}
 async function sendFarmFreshOTP() {
   const mobile = $("mobileNumber").value.trim();
