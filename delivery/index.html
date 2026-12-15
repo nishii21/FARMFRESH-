@@ -723,4 +723,4 @@ let deliverySettingsPollTick=0;
 document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();deliverySettingsPollTick++;if(deliverySettingsPollTick%4===0)loadDeliverySettings()}},15000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
-<script src="../farmfresh-ai-support.js?v=5"></script></body></html>
+<script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
