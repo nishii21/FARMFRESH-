@@ -28,7 +28,7 @@ function show(){
  `;
  document.head.appendChild(style);
  const el=document.createElement("section");el.id="ffInstallOverlay";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby","ffInstallTitle");
- el.innerHTML='<div id="ffInstallDialog"><img class="ff-install-icon" src="farmfresh-icon.svg" alt="FarmFresh" width="76" height="76" style="display:block;margin:0 auto 8px;border-radius:18px"><h2 id="ffInstallTitle">Install FarmFresh</h2><p>FarmFresh App ను మీ మొబైల్‌లో ఇన్‌స్టాల్ చేసుకోండి. ఒక్క టచ్‌తో తెరవండి!</p><button type="button" id="ffInstallNow">Install App</button><div id="ffInstallHelp" hidden>Chrome లో పై మూడు చుక్కలు (⋮) నొక్కి <b>Install app</b> లేదా <b>Add to Home screen</b> ఎంచుకోండి.</div><button type="button" id="ffInstallClose">తర్వాత చూద్దాం</button></div>';
+ el.innerHTML='<div id="ffInstallDialog"><img class="ff-install-icon" src="farmfresh-icon.svg?v=2" alt="FarmFresh" width="76" height="76" style="display:block;margin:0 auto 8px;border-radius:18px"><h2 id="ffInstallTitle">Install FarmFresh</h2><p>FarmFresh App ను మీ మొబైల్‌లో ఇన్‌స్టాల్ చేసుకోండి. ఒక్క టచ్‌తో తెరవండి!</p><button type="button" id="ffInstallNow">Install App</button><div id="ffInstallHelp" hidden>Chrome లో పై మూడు చుక్కలు (⋮) నొక్కి <b>Install app</b> లేదా <b>Add to Home screen</b> ఎంచుకోండి.</div><button type="button" id="ffInstallClose">తర్వాత చూద్దాం</button></div>';
  document.body.appendChild(el);
  document.getElementById("ffInstallNow").addEventListener("click",async()=>{
    if(deferredPrompt){
