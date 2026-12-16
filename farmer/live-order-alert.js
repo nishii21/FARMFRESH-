@@ -3,7 +3,7 @@
 if(window.__ffFarmerLiveOrderAlerts)return;
 window.__ffFarmerLiveOrderAlerts=true;
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
-let knownIds=null,checking=false,audio=null;
+let knownIds=null,lastSnapshot="",checking=false,audio=null;
 function getToken(){try{return localStorage.getItem("farmfreshFarmerSession")||""}catch(e){return""}}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function unlockSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audio)audio=new C();if(audio.state==="suspended")audio.resume().catch(()=>{});}catch(e){}}
@@ -28,7 +28,7 @@ function showOrder(order){
 }
 async function checkOrders(){
  if(checking)return;
- if(document.visibilityState!=="visible"){setTimeout(checkOrders,7000);return;}
+ if(document.visibilityState!=="visible"){setTimeout(checkOrders,3000);return;}
  const token=getToken();if(!token)return;
  checking=true;
  try{
@@ -37,15 +37,18 @@ async function checkOrders(){
   if(!response.ok||!data.success)throw new Error(data.error||"Orders check failed");
   const orders=Array.isArray(data.orders)?data.orders:[];
   const current=new Set(orders.map(o=>String(o.id||"")).filter(Boolean));
-  if(knownIds===null)knownIds=current;
+  const snapshot=orders.map(o=>[o.id,o.status,o.sellerStatus,o.updatedAt,o.packedAt,o.deliveryAssignedAt].map(v=>String(v??"")).join("|")).join("||");
+  if(knownIds===null){knownIds=current;lastSnapshot=snapshot;if(document.body.dataset.orderPage&&typeof window.loadOrders==="function")window.loadOrders();}
   else{
    const fresh=orders.filter(o=>o.id&&!knownIds.has(String(o.id)));
    current.forEach(id=>knownIds.add(id));
+   if(snapshot!==lastSnapshot&&document.body.dataset.orderPage&&typeof window.loadOrders==="function")window.loadOrders();
+   lastSnapshot=snapshot;
    fresh.forEach(showOrder);
   }
  }catch(e){console.warn("FarmFresh new order alert check:",e.message);}
  finally{checking=false;if(getToken())setTimeout(checkOrders,7000);}
 }
-setTimeout(checkOrders,1200);
+setTimeout(checkOrders,500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(checkOrders,250);});
 })();
