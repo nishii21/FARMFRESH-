@@ -25,3 +25,6 @@ cat > dist/manifest.json <<'JSON'
   ]
 }
 JSON
+
+# Add the in-app new-order alert to every Farmer screen.
+find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|</body>|<script src="live-order-alert.js?v=1"></script></body>|' {} +
