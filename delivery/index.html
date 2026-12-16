@@ -682,12 +682,11 @@ async function confirmPickup(orderId){
  try{
   const r=await fetch(API+"/delivery/pickup",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Pickup confirmation failed");
-  showView("orders");await loadOrders();
+  showView("orders");speakRoadSafetyAlert();await loadOrders();
   const safeOrderId=String(orderId).replace(/[^a-zA-Z0-9_-]/g,"");
   const card=document.getElementById("ff-delivery-order-card-"+safeOrderId);
   if(card){card.scrollIntoView({behavior:"smooth",block:"start"});const map=window.ffDeliveryOrderMaps?.["ff-delivery-map-"+safeOrderId]?.map;if(map)setTimeout(()=>map.invalidateSize(true),250);}
   message("orders","✓ Pickup confirmed. Live dotted road route now shows your current GPS → Customer Home. Delivered చేసిన తర్వాత Mark as Delivered నొక్కండి.");
-  setTimeout(speakRoadSafetyAlert,800);
  }catch(e){showView("orders");message("orders",e.message)}
 }
 function speakRoadSafetyAlert(){
@@ -720,7 +719,7 @@ async function restoreDeliverySession(){
  }
 }
 let deliverySettingsPollTick=0;
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){if(document.getElementById("view-orders")?.classList.contains("active"))loadOrders();loadDeliveryOffers();deliverySettingsPollTick++;if(deliverySettingsPollTick%4===0)loadDeliverySettings()}},15000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%3===0)loadOrders();if(deliverySettingsPollTick%20===0)loadDeliverySettings()}},3000)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
