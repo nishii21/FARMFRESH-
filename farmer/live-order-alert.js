@@ -47,7 +47,7 @@ async function checkOrders(){
    fresh.forEach(showOrder);
   }
  }catch(e){console.warn("FarmFresh new order alert check:",e.message);}
- finally{checking=false;if(getToken())setTimeout(checkOrders,7000);}
+ finally{checking=false;if(getToken())setTimeout(checkOrders,3000);}
 }
 setTimeout(checkOrders,500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(checkOrders,250);});
