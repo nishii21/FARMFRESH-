@@ -1297,8 +1297,11 @@ function restoreDeliveryAddress(){
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?localStorage.getItem("farmfreshCustomerLastPage")||"home":"home");
 document.addEventListener("DOMContentLoaded",()=>{if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});
-// Keep customer order status synchronized while the app is open.
-if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&!window.farmFreshOrdersRequest)loadOrders();},10000);}
+// Keep customer order status near-real-time while the customer app is open.
+// Delivery completion is written by the Worker immediately; poll frequently so Delivered appears within a few seconds.
+if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&!window.farmFreshOrdersRequest)loadOrders();},3000);}
+// Refresh immediately when the customer returns to the app, instead of waiting for the next poll.
+if(!window.ffCustomerOrderVisibilityHandler){window.ffCustomerOrderVisibilityHandler=true;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser?.mobile&&!window.farmFreshOrdersRequest)loadOrders();});}
 
 </script>
 <div id="homeOrderTrackingPopup" class="hidden ff-tracking-float" role="dialog" aria-modal="false" aria-labelledby="homeOrderTrackingTitle" aria-hidden="true"><section class="ff-tracking-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="homeOrderTrackingTitle" style="margin:4px 0;color:#176b3a">📦 Your Order Tracking</h3><button type="button" class="secondary" onclick="closeFarmFreshHomeTracking()" aria-label="Close tracking">✕</button></div><p class="muted small">మీ Order status, Store, Bike location మరియు route ఇక్కడే కనిపిస్తాయి.</p><div id="homeOrderTrackingContent"></div><button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="loadOrders()">🔄 Refresh Tracking</button></section></div>
