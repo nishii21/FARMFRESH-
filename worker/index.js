@@ -1323,6 +1323,8 @@ export default {
           catch { return json({ success: false, error: "Order not found." }, 404, origin); }
           const order = current.data;
           if (order.deliveryMobile || order.deliveryOfferStatus === "offered") return json({ success: false, error: "This order already has an active assignment or offer." }, 409, origin);
+          const unpaidCod=await readCollectionByField(env,"codCollections","deliveryMobile",deliveryMobile);
+          if(unpaidCod.some(x=>["pending","submitted"].includes(String(x.status||"pending"))))return json({success:false,error:"ఈ Delivery Partner COD బకాయి settle చేయలేదు. ముందుగా COD payment confirm చేయండి."},409,origin);
           const driver = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(deliveryMobile)).catch(() => null);
           if (!driver?.fields?.name?.stringValue) return json({ success: false, error: "Delivery partner is not registered." }, 404, origin);
           if (driver.fields.isOnline?.booleanValue !== true) return json({ success: false, error: "This delivery partner is Offline. Select an Online partner." }, 409, origin);
