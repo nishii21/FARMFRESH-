@@ -1051,7 +1051,7 @@ export default {
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const bank = driverDoc?.fields?.bankDetails ? fromFirestore(driverDoc.fields.bankDetails) : null;
         const codCollections=(await readCollectionByField(env,"codCollections","deliveryMobile",mobile)).sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||"")));
-        const codPending=codCollections.filter(x=>String(x.status||"pending")==="submitted");
+        const codPending=codCollections.filter(x=>["pending","submitted"].includes(String(x.status||"pending")));
         const codPendingAmount=codPending.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         const remittances=(await readCollectionByField(env,"codRemittances","deliveryMobile",mobile)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions, withdrawals, bank, baseFee:25,
