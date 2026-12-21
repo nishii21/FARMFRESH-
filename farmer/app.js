@@ -87,6 +87,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
    return `<div class="item">
     <b>Order #${safeId}</b>
     <p>${esc(o.customerName||"Customer")} · ${esc(o.address||"")}</p>
+    ${o.cancellationRequest?.status==="pending" ? '<div style="background:#fff8e8;border:1px solid #e7c66a;border-radius:10px;padding:12px;margin:10px 0"><b>⚠️ Customer Cancellation Request</b><p>Reason: '+esc(o.cancellationRequest.reason||"Not specified")+'</p><p>Status: Waiting for your decision</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="reviewCancellationRequest(\''+safeId+\'\',\'accept\')">Accept Cancellation</button><button type="button" class="secondary" onclick="reviewCancellationRequest(\''+safeId+\'\',\'reject\')">Reject Request</button></div></div>' : o.cancellationRequest?.status ? '<p style="padding:8px;background:#f2f8ef;border-radius:8px">Cancellation request: <b>'+esc(o.cancellationRequest.status)+'</b></p>' : ""}
     <div class="ff-farmer-order-items" style="background:#f2f8ef;border:1px solid #dcebd8;border-radius:10px;padding:12px;margin:10px 0">
      <b>🛒 Ordered Items</b>
      ${(Array.isArray(o.items)?o.items:[]).map(item=>{const quantity=Number(item.quantity||1),price=Number(item.price||0),unit=String(item.unit||"").trim(),match=unit.match(/^1\s*(kg|g|gram|grams|l|ml|piece|pieces|pcs)$/i),displayUnit=match?match[1]:unit,displayQuantity=match?quantity:quantity;return "<p style=\"margin:8px 0;border-bottom:1px solid #dcebd8;padding-bottom:7px\"><b>"+esc(item.name||"Product")+"</b><br>Quantity: "+esc(displayQuantity)+" "+esc(displayUnit)+"<br>Price: ₹"+price.toFixed(2)+" × "+quantity+" = <b>₹"+(price*quantity).toFixed(2)+"</b></p>";}).join("")||"<p>Item details are not available for this order.</p>"}
@@ -100,7 +101,6 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
     <select id="status-${safeId}">
      <option value="accepted" ${farmerStatus==="accepted"?"selected":""}>Accepted</option>
      <option value="packed" ${farmerStatus==="packed"?"selected":""}>Packed</option>
-     <option value="cancelled" ${farmerStatus==="cancelled"?"selected":""}>Cancelled</option>
     </select>
     <button type="button" onclick="updateOrderStatus('${safeId}')">Save Status</button>
     ${customerRoute}
@@ -114,6 +114,8 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
  }finally{window.__ffFarmerOrdersLoading=false;}
 }
 window.loadOrders=loadOrders;
+async function reviewCancellationRequest(id,decision){if(!confirm(decision==="accept"?"Accept this cancellation? Stock will be returned and the order will be cancelled.":"Reject the customer cancellation request?"))return;try{await api("/seller/orders/cancel-decision",{method:"POST",body:JSON.stringify({orderId:id,decision})});msg("ordersMsg",decision==="accept"?"✅ Cancellation accepted. Order cancelled and stock restored.":"Cancellation request rejected. Order continues.");await loadOrders();}catch(e){msg("ordersMsg","Cancellation review failed: "+e.message);}}
+window.reviewCancellationRequest=reviewCancellationRequest;
 async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;await api("/orders/status",{method:"POST",body:JSON.stringify({orderId:id,status:nextStatus})});if(nextStatus==="packed"){msg("ordersMsg","✅ Order packed. Opening Packed Orders…");location.href="packed.html";return;}if(nextStatus==="cancelled"){msg("ordersMsg","Order cancelled and saved. Opening Cancelled Orders…");location.href="cancelled.html";return;}msg("ordersMsg","Order status updated and saved.");loadOrders()}catch(e){msg("ordersMsg",e.message)}}function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function renderFarmerOrderMaps(orders){
  if(!window.L){console.warn("Leaflet is not loaded");return;}
  window.ffFarmerOrderMaps=window.ffFarmerOrderMaps||{};
