@@ -731,6 +731,6 @@ async function restoreDeliverySession(){
 }
 let deliverySettingsPollTick=0;
 document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%3===0)loadOrders();if(deliverySettingsPollTick%20===0)loadDeliverySettings()}},3000)});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=59").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
