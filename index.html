@@ -11,8 +11,7 @@
 :root{--green:#176b3a;--green2:#198447;--pale:#e8f5e9;--bg:#f7faf5;--ink:#243b2b}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
-#cartBottomDock{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex;justify-content:center;padding:9px 14px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#f7faf5 28%);pointer-events:none}#cartBottomButton{pointer-events:auto;min-width:180px;max-width:320px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:28px;padding:13px 20px;background:#176b3a;color:#fff;box-shadow:0 4px 16px #123d2470;font-size:16px}#cartBottomButton span{display:inline-flex;min-width:25px;height:25px;align-items:center;justify-content:center;padding:0 7px;border-radius:20px;background:#fff;color:#176b3a;font-size:13px}#cartBottomButton.active{background:#0d4d28;outline:3px solid #a8d5a7}body{padding-bottom:76px}body.login-active #cartBottomDock{display:none!important}
-body.login-active{overflow:hidden}
+#cartBottomDock{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,#f7faf5 24%);pointer-events:none}#cartBottomMinimum{pointer-events:none;display:block;width:min(100%,320px);padding:7px 12px;border:1px solid #cfe4d0;border-radius:14px;background:#fff;color:#b42318;text-align:center;font-size:12px;font-weight:700;line-height:1.3;box-shadow:0 2px 8px #123d2418}#cartBottomMinimum.reached{background:#e8f5e9;color:#176b3a;border-color:#b9d9bb}#cartBottomButton{pointer-events:auto;min-width:180px;max-width:320px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:28px;padding:13px 20px;background:#176b3a;color:#fff;box-shadow:0 4px 16px #123d2470;font-size:16px}#cartBottomButton span{display:inline-flex;min-width:25px;height:25px;align-items:center;justify-content:center;padding:0 7px;border-radius:20px;background:#fff;color:#176b3a;font-size:13px}#cartBottomButton.active{background:#0d4d28;outline:3px solid #a8d5a7}body{padding-bottom:104px}body.login-active{overflow:hidden}
 header{background:var(--green);color:#fff;padding:10px;text-align:center}
 header h1{margin:0;font-size:23px}
 header p{margin:4px 0 0;font-size:13px}
@@ -236,7 +235,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <button type="button" onclick="openCustomerSupport()">🎧 Contact Support</button>
 
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
-</nav><div id="cartBottomDock"><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
+</nav><div id="cartBottomDock"><div id="cartBottomMinimum" role="status" aria-live="polite">Minimum order ₹100 · Add items worth ₹100</div><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
 
 <div id="page-home" class="app-page active">
  <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
@@ -591,8 +590,11 @@ const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
 $("total").textContent="Total: ₹"+cartTotal;
+const remaining=Math.max(0,100-cartTotal);
+const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹100 · Add items worth ₹100";
+const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
 const minimumNotice=$("minimumOrderNotice");
-if(minimumNotice){const remaining=Math.max(0,100-cartTotal);minimumNotice.textContent=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more to reach the ₹100 minimum order.":"Minimum order reached! You can place your COD order."):"Minimum order ₹100. Add items worth ₹100 to continue.";minimumNotice.style.color=remaining>0?"#b42318":"#176b3a";}
+if(minimumNotice){minimumNotice.textContent=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more to reach the ₹100 minimum order.":"Minimum order reached! You can place your COD order."):"Minimum order ₹100. Add items worth ₹100 to continue.";minimumNotice.style.color=remaining>0?"#b42318":"#176b3a";}
 }
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
