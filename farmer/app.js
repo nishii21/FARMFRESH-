@@ -73,7 +73,8 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
    const seller=String(o.sellerStatus||"").toLowerCase();
    const isPacked=seller==="packed"||raw==="packed"||!!o.packedAt;
    const isAccepted=seller==="accepted"||raw==="accepted"||!!o.acceptedAt||(!seller&&!["placed","pending","new",""].includes(raw));
-   if(o.cancellationRequest?.status==="pending")return true;
+   const cancel=o.cancellationRequest||o.cancellation_request||o.cancelRequest||{};const cancelStatus=String(cancel.status||"").trim().toLowerCase();
+   if(cancelStatus==="pending")return true;
    if(pageMode==="packed")return isPacked&&raw!=="cancelled"&&seller!=="cancelled";
    if(pageMode==="cancelled")return raw==="cancelled"||seller==="cancelled"||!!o.cancelledAt;
    if(pageMode==="topack")return isAccepted&&!isPacked&&raw!=="cancelled"&&seller!=="cancelled";
@@ -88,7 +89,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
    return `<div class="item">
     <b>Order #${safeId}</b>
     <p>${esc(o.customerName||"Customer")} · ${esc(o.address||"")}</p>
-    ${o.cancellationRequest?.status==="pending" ? '<div style="background:#fff8e8;border:1px solid #e7c66a;border-radius:10px;padding:12px;margin:10px 0"><b>⚠️ Customer Cancellation Request</b><p>Reason: '+esc(o.cancellationRequest.reason||"Not specified")+'</p><p>Status: Waiting for your decision</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="reviewCancellationRequest(&quot;${safeId}&quot;,&quot;accept&quot;)">Accept Cancellation</button><button type="button" class="secondary" onclick="reviewCancellationRequest(&quot;${safeId}&quot;,&quot;reject&quot;)">Reject Request</button></div></div>' : o.cancellationRequest?.status ? '<p style="padding:8px;background:#f2f8ef;border-radius:8px">Cancellation request: <b>'+esc(o.cancellationRequest.status)+'</b></p>' : ""}
+    ${(()=>{const c=o.cancellationRequest||o.cancellation_request||o.cancelRequest||{};const st=String(c.status||"").trim().toLowerCase();return st==="pending"?'<div style="background:#fff8e8;border:2px solid #d9a52b;border-radius:12px;padding:14px;margin:12px 0"><b>⚠️ CUSTOMER CANCELLATION REQUEST</b><p>Reason: '+esc(c.reason||"Not specified")+'</p><p>Status: Waiting for your decision</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" onclick="reviewCancellationRequest(&quot;${safeId}&quot;,&quot;accept&quot;)">Accept Cancellation</button><button type="button" class="secondary" onclick="reviewCancellationRequest(&quot;${safeId}&quot;,&quot;reject&quot;)">Reject Request</button></div></div>':st?'<p style="padding:8px;background:#f2f8ef;border-radius:8px">Cancellation request: <b>'+esc(c.status)+'</b></p>':""})()}
     <div class="ff-farmer-order-items" style="background:#f2f8ef;border:1px solid #dcebd8;border-radius:10px;padding:12px;margin:10px 0">
      <b>🛒 Ordered Items</b>
      ${(Array.isArray(o.items)?o.items:[]).map(item=>{const quantity=Number(item.quantity||1),price=Number(item.price||0),unit=String(item.unit||"").trim(),match=unit.match(/^1\s*(kg|g|gram|grams|l|ml|piece|pieces|pcs)$/i),displayUnit=match?match[1]:unit,displayQuantity=match?quantity:quantity;return "<p style=\"margin:8px 0;border-bottom:1px solid #dcebd8;padding-bottom:7px\"><b>"+esc(item.name||"Product")+"</b><br>Quantity: "+esc(displayQuantity)+" "+esc(displayUnit)+"<br>Price: ₹"+price.toFixed(2)+" × "+quantity+" = <b>₹"+(price*quantity).toFixed(2)+"</b></p>";}).join("")||"<p>Item details are not available for this order.</p>"}
