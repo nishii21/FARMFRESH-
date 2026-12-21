@@ -39,7 +39,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="#ordersPanel"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">💳</span><span>Withdrawals</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><button class="quick-card support-shortcut" id="supportShortcut" type="button" onclick="openSupportInbox()"><span class="qicon">🎧</span><span>Contact Support <span id="supportRedDot" class="support-red-dot hidden" aria-label="New support messages"></span></span></button></nav>
-<section class="panel" id="walletSettlement"><div class="dashboard-head"><h2>💰 Wallet & Settlement</h2><span class="status">Starter preview</span></div><p class="muted">ప్రారంభ లెక్కలు మాత్రమే. Customer checkout‌లో delivery/platform charges ఇంకా అమల్లో లేవు. కాబట్టి ఇవి actual collection లేదా payout కాదు.</p><div class="stats-grid"><div class="stat-card"><span class="stat-icon">🌾</span><strong id="settleFarmer">₹0</strong><small>Farmer amount</small></div><div class="stat-card"><span class="stat-icon">🛵</span><strong id="settlePartner">₹0</strong><small>Partner share</small></div><div class="stat-card"><span class="stat-icon">🌿</span><strong id="settleFarmFresh">₹0</strong><small>FarmFresh share</small></div><div class="stat-card"><span class="stat-icon">🧾</span><strong id="settleCustomer">₹0</strong><small>Proposed customer total</small></div></div><p class="muted" id="settleNote">Order details will appear after orders load.</p><div id="settlementRows"></div></section>
+<section class="panel" id="walletSettlement"><div class="dashboard-head"><h2>💰 COD Wallet & Daily Settlement</h2><button class="secondary" style="max-width:110px" onclick="loadCodSettlements()">↻ Refresh</button></div><p class="muted">Delivery Partner పంపిన UPI / UTR వివరాలు ఇక్కడ కనిపిస్తాయి. డబ్బు నిజంగా మీ ఖాతాలో అందిన తర్వాత మాత్రమే Confirm చేయండి.</p><div class="stats-grid"><div class="stat-card"><span class="stat-icon">⏳</span><strong id="codPendingTotal">₹0</strong><small>Partner COD pending</small></div><div class="stat-card"><span class="stat-icon">📨</span><strong id="codSubmittedTotal">₹0</strong><small>Awaiting confirmation</small></div><div class="stat-card"><span class="stat-icon">✅</span><strong id="codReceivedTotal">₹0</strong><small>COD received</small></div></div><p id="codAdminMsg" class="muted">COD remittance details will appear here.</p><div id="codRemittanceRows"></div></section>
 <section class="panel hidden" id="supportInbox"><div class="dashboard-head"><h2>🎧 Support Inbox</h2><div class="row"><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button><button class="secondary" style="max-width:42px;min-width:42px;font-size:22px;padding:6px" aria-label="Close Support Inbox" title="Close" onclick="closeSupportInbox()">×</button></div></div><div class="filter-row"><button class="filter-btn active" onclick="filterSupport('active')">📥 Customer Support</button><button class="filter-btn" onclick="filterSupport('pending')">Pending</button><button class="filter-btn" onclick="filterSupport('replied')">Replied</button><button class="filter-btn" onclick="filterSupport('solved')">✅ Solved</button></div><div id="supportMessages"><p class="muted">Login to view Customer, Farmer and Delivery Partner messages.</p></div></section>
 <div class="stats-grid" id="orderStats">
 <div class="stat-card"><span class="stat-icon">📦</span><strong id="countAll">0</strong><small>All Orders</small></div>
@@ -124,20 +124,23 @@ function renderSupportInbox(){
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;try{await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("message").textContent="Reply sent.";await loadSupportInbox();}catch(e){$("message").textContent=e.message;}}
 async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved")supportFilter="active";await loadSupportInbox();await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
 async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];renderWalletSettlement();const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
-function renderWalletSettlement(){
- const amount=o=>Math.max(0,Number(o.total)||0);
- const farmer=allOrders.reduce((s,o)=>s+amount(o),0);
- const partner=allOrders.length*25,platform=allOrders.length*5,customer=farmer+partner+platform;
- $("settleFarmer").textContent="₹"+farmer.toFixed(2);
- $("settlePartner").textContent="₹"+partner.toFixed(2);
- $("settleFarmFresh").textContent="₹"+platform.toFixed(2);
- $("settleCustomer").textContent="₹"+customer.toFixed(2);
- $("settleNote").textContent="లెక్కించిన orders: "+allOrders.length+" · ఒక్కో order‌కు proposed delivery ₹25 + FarmFresh ₹5. ఇవి preview మాత్రమే; actual COD received / payout status కాదు.";
- const rows=allOrders.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,30);
- $("settlementRows").innerHTML=rows.length?rows.map(o=>{
-  const product=amount(o),total=product+30;
-  return "<article class='order'><h3>Order <span class='order-id-copy'>"+esc(o.id)+"</span></h3><p>Product amount / Farmer share: <b>₹"+product.toFixed(2)+"</b></p><p>Partner proposed share: <b>₹25.00</b></p><p>FarmFresh proposed share: <b>₹5.00</b></p><p>Proposed customer total: <b>₹"+total.toFixed(2)+"</b></p><p><b>Order status:</b> "+esc(o.status||"placed")+" · <b>Settlement:</b> Not recorded</p></article>";
- }).join(""):"<p class='muted'>No orders available.</p>";
+async function renderWalletSettlement(){await loadCodSettlements();}
+async function loadCodSettlements(){
+ if(!adminKey)return;
+ $("codAdminMsg").textContent="Loading COD settlements…";
+ try{
+  const d=await api("/admin/cod-settlements"),records=d.records||[],remittances=d.remittances||[];
+  const pending=records.filter(x=>x.status==="pending").reduce((n,x)=>n+Number(x.amount||0),0);
+  const submitted=records.filter(x=>x.status==="submitted").reduce((n,x)=>n+Number(x.amount||0),0);
+  const received=records.filter(x=>x.status==="received").reduce((n,x)=>n+Number(x.amount||0),0);
+  $("codPendingTotal").textContent="₹"+pending.toFixed(2);$("codSubmittedTotal").textContent="₹"+submitted.toFixed(2);$("codReceivedTotal").textContent="₹"+received.toFixed(2);
+  $("codAdminMsg").textContent="COD orders: "+records.length+" · Remittance requests: "+remittances.length+". Farmer / Partner payout records ఇంకా వేరుగా నమోదు చేయాలి.";
+  $("codRemittanceRows").innerHTML=remittances.length?remittances.map(x=>"<article class='order'><h3>Delivery Partner · "+esc(x.deliveryMobile||"")+"</h3><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>UPI reference / UTR:</b> "+esc(x.reference||"Not provided")+"</p><p><b>Status:</b> "+esc(x.status||"submitted")+"</p><p><b>Submitted:</b> "+esc(adminDateTime(x.createdAt))+"</p>"+(x.status==="submitted"?"<button onclick=\\"confirmCodRemittance('"+esc(x.id)+"')\\">Confirm Money Received</button>":"<p class='status'>✓ Received · "+esc(adminDateTime(x.receivedAt))+"</p>")+"</article>").join(""):"<p class='muted'>No COD remittance submitted yet.</p>";
+ }catch(e){$("codAdminMsg").textContent=e.message;}
+}
+async function confirmCodRemittance(id){
+ if(!confirm("ఈ UPI / bank transfer నిజంగా అందిందని నిర్ధారించారా?"))return;
+ try{await api("/admin/cod-settlement-status",{method:"POST",body:JSON.stringify({id,status:"received"})});$("codAdminMsg").textContent="COD remittance confirmed.";await loadCodSettlements();}catch(e){$("codAdminMsg").textContent=e.message;}
 }
 function setOrderFilter(filter){
  orderFilter=filter;
