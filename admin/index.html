@@ -202,5 +202,5 @@ async function restoreAdminSession(){const saved=localStorage.getItem("farmfresh
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="install-prompt.js?v=1"></script><script src="../farmfresh-ai-support.js?v=5"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=3").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
