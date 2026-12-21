@@ -1133,7 +1133,9 @@ new MutationObserver(()=>moveFarmVoiceToActiveSearch()).observe(document.body,{s
 function startVoiceSearch(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){speakFarmFresh("మీ browser లో voice control support లేదు. Chrome browser లో ప్రయత్నించండి.");return;}
- if(farmVoiceBusy){try{farmVoiceRecognition.stop()}catch(e){}farmVoiceBusy=false;}
+ // A fresh mic tap interrupts assistant speech and starts a new listening turn.
+ if("speechSynthesis" in window)window.speechSynthesis.cancel();
+ if(farmVoiceBusy&&farmVoiceRecognition){try{farmVoiceRecognition.onend=null;farmVoiceRecognition.abort();}catch(e){}farmVoiceBusy=false;}
  const langMap={te:"te-IN",en:"en-IN",hi:"hi-IN"};
  const r=new SR();farmVoiceRecognition=r;farmVoiceBusy=true;r.lang=langMap[$("language")?.value]||"te-IN";r.interimResults=false;r.maxAlternatives=5;
  voiceStatus("🎙️ వింటున్నాను… మీ command చెప్పండి.");
