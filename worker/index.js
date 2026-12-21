@@ -219,7 +219,7 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     const drivers=[];
     for(const d of onlineDrivers){
       const cod=await readCollectionByField(env,"codCollections","deliveryMobile",d.mobile);
-      if(!cod.some(x=>["pending","submitted"].includes(String(x.status||"pending"))))drivers.push(d);
+      if(!cod.some(x=>String(x.status||"pending")==="submitted"))drivers.push(d);
     }
     drivers.sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
     if (!drivers.length) {
@@ -930,7 +930,7 @@ export default {
         if(!partnerDoc?.fields || partnerDoc.fields.selfieApprovedDate?.stringValue!==indiaDateNow) return json({success:false,error:"Today's selfie approval is required before accepting orders."},403,origin);
         if(isOwnLiveOffer && Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
         const unpaidCod=await readCollectionByField(env,"codCollections","deliveryMobile",mobile);
-        if(unpaidCod.some(x=>["pending","submitted"].includes(String(x.status||"pending")))) return json({success:false,error:"మీ COD బకాయి Admin‌కు settle అయ్యే వరకు కొత్త order accept చేయలేరు."},409,origin);
+        if(unpaidCod.some(x=>String(x.status||"pending")==="submitted")) return json({success:false,error:"మీ COD బకాయి Admin‌కు settle అయ్యే వరకు కొత్త order accept చేయలేరు."},409,origin);
         const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
         if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
         if(decision==="reject") {
@@ -1051,7 +1051,7 @@ export default {
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const bank = driverDoc?.fields?.bankDetails ? fromFirestore(driverDoc.fields.bankDetails) : null;
         const codCollections=(await readCollectionByField(env,"codCollections","deliveryMobile",mobile)).sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||"")));
-        const codPending=codCollections.filter(x=>["pending","submitted"].includes(String(x.status||"pending")));
+        const codPending=codCollections.filter(x=>String(x.status||"pending")==="submitted");
         const codPendingAmount=codPending.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         const remittances=(await readCollectionByField(env,"codRemittances","deliveryMobile",mobile)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions, withdrawals, bank, baseFee:25,
