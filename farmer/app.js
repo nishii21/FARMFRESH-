@@ -73,6 +73,7 @@ function ffShowDeleteConfirm(productName){return new Promise(resolve=>{const ove
    const seller=String(o.sellerStatus||"").toLowerCase();
    const isPacked=seller==="packed"||raw==="packed"||!!o.packedAt;
    const isAccepted=seller==="accepted"||raw==="accepted"||!!o.acceptedAt||(!seller&&!["placed","pending","new",""].includes(raw));
+   if(o.cancellationRequest?.status==="pending")return true;
    if(pageMode==="packed")return isPacked&&raw!=="cancelled"&&seller!=="cancelled";
    if(pageMode==="cancelled")return raw==="cancelled"||seller==="cancelled"||!!o.cancelledAt;
    if(pageMode==="topack")return isAccepted&&!isPacked&&raw!=="cancelled"&&seller!=="cancelled";
