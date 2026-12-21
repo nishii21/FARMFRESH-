@@ -214,9 +214,14 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     const order=current.data;
     if (order.deliveryMobile || ["delivered","cancelled"].includes(order.status) || String(order.sellerStatus || "") !== "packed") return {success:false,reason:order.sellerStatus === "packed" ? "already_assigned_or_closed" : "waiting_for_farmer_to_pack"};
     const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
-    const drivers=(await readCollectionByField(env,"deliveryDrivers","isOnline",true))
-      .filter(d=>d.active!==false && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile))
-      .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
+    const onlineDrivers=(await readCollectionByField(env,"deliveryDrivers","isOnline",true))
+      .filter(d=>d.active!==false && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile));
+    const drivers=[];
+    for(const d of onlineDrivers){
+      const cod=await readCollectionByField(env,"codCollections","deliveryMobile",d.mobile);
+      if(!cod.some(x=>["pending","submitted"].includes(String(x.status||"pending"))))drivers.push(d);
+    }
+    drivers.sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
     if (!drivers.length) {
       const next={...order,deliveryOfferStatus:"waiting",deliveryOfferMobile:"",deliveryOfferExpiresAt:null,deliveryOfferUpdatedAt:new Date().toISOString()};
       try { await saveDocumentIfUnchanged(env,"orders",orderId,next,current.updateTime); return {success:false,reason:"no_online_partner"}; }
@@ -916,6 +921,8 @@ export default {
         const indiaDateNow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(!partnerDoc?.fields || partnerDoc.fields.selfieApprovedDate?.stringValue!==indiaDateNow) return json({success:false,error:"Today's selfie approval is required before accepting orders."},403,origin);
         if(isOwnLiveOffer && Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
+        const unpaidCod=await readCollectionByField(env,"codCollections","deliveryMobile",mobile);
+        if(unpaidCod.some(x=>["pending","submitted"].includes(String(x.status||"pending")))) return json({success:false,error:"మీ COD బకాయి Admin‌కు settle అయ్యే వరకు కొత్త order accept చేయలేరు."},409,origin);
         const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
         if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
         if(decision==="reject") {
@@ -988,6 +995,16 @@ export default {
         const { id: ignoredOrderId, ...existingOrderFields } = order;
         const deliveredAt = new Date().toISOString();
         await saveDocument(env, "orders", orderId, { ...existingOrderFields, status: "delivered", deliveredAt, updatedAt: deliveredAt });
+        const paymentMethod=String(order.paymentMethod||order.paymentMode||"cod").toLowerCase();
+        if(paymentMethod==="cod"){
+          const codId=orderId;
+          const existingCod=await firestoreRequest(env,"codCollections/"+encodeURIComponent(codId)).catch(()=>null);
+          if(!existingCod?.fields){
+            const amount=Math.max(0,Number(order.total)||0);
+            const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(deliveredAt));
+            await saveDocument(env,"codCollections",codId,{id:codId,orderId,deliveryMobile,deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"pending",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt});
+          }
+        }
         const baseFee = 25;
         const baseTxnId = deliveryMobile + "_" + orderId + "_base";
         const existingBase = await firestoreRequest(env, "deliveryWalletTransactions/" + encodeURIComponent(baseTxnId)).catch(() => null);
@@ -1025,8 +1042,28 @@ export default {
         const reserved = withdrawals.filter(x => ["pending","approved","paid"].includes(x.status)).reduce((sum,x) => sum + (Number(x.amount)||0), 0);
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const bank = driverDoc?.fields?.bankDetails ? fromFirestore(driverDoc.fields.bankDetails) : null;
+        const codCollections=(await readCollectionByField(env,"codCollections","deliveryMobile",mobile)).sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||"")));
+        const codPending=codCollections.filter(x=>["pending","submitted"].includes(String(x.status||"pending")));
+        const codPendingAmount=codPending.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        const remittances=(await readCollectionByField(env,"codRemittances","deliveryMobile",mobile)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions, withdrawals, bank, baseFee:25,
+          codCollections,codPending,codPendingAmount,remittances,
           offers:[{title:"Complete 5 deliveries",reward:50,description:"5 completed orders bonus"},{title:"Complete 10 deliveries",reward:120,description:"10 completed orders bonus"}] },200,origin);
+      }
+
+      if (path === "/delivery/cod-remittance" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env);
+        const reference=String(body.reference||"").trim().slice(0,80);
+        if(!reference)return json({success:false,error:"UPI transaction reference / UTR నమోదు చేయండి."},400,origin);
+        const records=(await readCollectionByField(env,"codCollections","deliveryMobile",mobile)).filter(x=>String(x.status||"pending")==="pending");
+        if(!records.length)return json({success:false,error:"చెల్లించాల్సిన COD బకాయి లేదు."},409,origin);
+        const amount=records.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+        const remittance={id,deliveryMobile:mobile,amount,reference,status:"submitted",collectionIds:records.map(x=>x.id),createdAt};
+        await saveDocument(env,"codRemittances",id,remittance);
+        for(const item of records){const current=await readDocumentWithVersion(env,"codCollections",item.id);if(current.data.status==="pending")await saveDocumentIfUnchanged(env,"codCollections",item.id,{...current.data,status:"submitted",remittanceId:id,remittanceReference:reference,submittedAt:createdAt},current.updateTime);}
+        return json({success:true,id,amount,status:"submitted",message:"COD చెల్లింపు వివరాలు Admin‌కు పంపబడ్డాయి. Admin confirm చేసే వరకు బకాయి pendingగానే ఉంటుంది."},200,origin);
       }
 
       if (path === "/delivery/bank" && request.method === "POST") {
@@ -1202,6 +1239,26 @@ export default {
           if(!current?.data)return json({success:false,error:"Support message not found."},404,origin);
           await saveDocument(env,"supportMessages",id,{...current.data,status,updatedAt:new Date().toISOString()});
           return json({success:true,id,status},200,origin);
+        }
+        if(path==="/admin/cod-settlements" && request.method==="GET"){
+          const records=await readCollection(env,"codCollections");
+          const remittances=await readCollection(env,"codRemittances");
+          return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
+        }
+        if(path==="/admin/cod-settlement-status" && request.method==="POST"){
+          const id=String(body.id||"").trim(),status=String(body.status||"");
+          if(!id||status!=="received")return json({success:false,error:"Valid COD remittance and received status required."},400,origin);
+          const current=await readDocumentWithVersion(env,"codRemittances",id).catch(()=>null);
+          if(!current?.data)return json({success:false,error:"COD remittance not found."},404,origin);
+          if(current.data.status==="received")return json({success:true,id,status:"received",alreadyConfirmed:true},200,origin);
+          if(current.data.status!=="submitted")return json({success:false,error:"Only submitted remittances can be confirmed."},409,origin);
+          const receivedAt=new Date().toISOString();
+          await saveDocumentIfUnchanged(env,"codRemittances",id,{...current.data,status:"received",receivedAt},current.updateTime);
+          for(const collectionId of (current.data.collectionIds||[])){
+            const item=await readDocumentWithVersion(env,"codCollections",collectionId).catch(()=>null);
+            if(item?.data&&item.data.remittanceId===id)await saveDocumentIfUnchanged(env,"codCollections",collectionId,{...item.data,status:"received",receivedAt},item.updateTime);
+          }
+          return json({success:true,id,status:"received",receivedAt},200,origin);
         }
         if (path === "/admin/orders" && request.method === "GET") {
           const orders = await readCollection(env, "orders");
