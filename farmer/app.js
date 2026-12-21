@@ -196,3 +196,15 @@ async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;
  });
 }
 document.addEventListener("DOMContentLoaded",()=>{if(location.pathname.endsWith("dashboard.html"))loadProfile();if(location.pathname.endsWith("location.html")){initMap();loadProfile();$("shopAddress")?.addEventListener("input",updateLocationSaveButton)}if(location.pathname.endsWith("products.html")){loadProducts();window.addEventListener("focus",()=>loadProducts());window.addEventListener("pageshow",()=>loadProducts());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadProducts();});}if(["orders.html","to-pack.html","packed.html","cancelled.html"].some(p=>location.pathname.endsWith(p))){loadOrders();setInterval(()=>{if(document.visibilityState==="visible")loadOrders();},5000);}if((location.pathname.endsWith("/farmer/")||location.pathname.endsWith("/farmer/index.html")||location.pathname.endsWith("index.html"))&&sessionToken){location.replace("dashboard.html");}});
+async function loadFarmerSettlements(){
+ const target=$("farmerSettlementHistory");if(!target||!sessionToken)return;
+ target.textContent="Loading settlement history…";
+ try{
+  const d=await api("/seller/settlements");
+  $("farmerEarnedTotal").textContent="₹"+Number(d.total||0).toFixed(2);
+  $("farmerPendingTotal").textContent="₹"+Number(d.pending||0).toFixed(2);
+  $("farmerPaidTotal").textContent="₹"+Number(d.paid||0).toFixed(2);
+  const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  target.innerHTML=(d.orders||[]).length?d.orders.map(x=>"<div class='profile-details' style='border-top:1px solid #e5eee7;padding:10px 0'><p><b>Order:</b> "+safe(x.orderId)+"</p><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>Status:</b> "+safe(x.status||"pending")+"</p>"+(x.status==="paid"?"<p>✓ Paid · "+safe(x.reference||"")+"</p>":"<p class='muted'>Admin payout pending</p>")+"</div>").join(""):"<p class='muted'>Delivered orders ఇంకా లేవు.</p>";
+ }catch(e){target.textContent=e.message;}
+}
