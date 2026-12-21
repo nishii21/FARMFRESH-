@@ -147,7 +147,7 @@ async function loadCodSettlements(){
   const submitted=records.filter(x=>x.status==="submitted").reduce((n,x)=>n+Number(x.amount||0),0);
   const received=records.filter(x=>x.status==="received").reduce((n,x)=>n+Number(x.amount||0),0);
   $("codPendingTotal").textContent="₹"+pending.toFixed(2);$("codSubmittedTotal").textContent="₹"+submitted.toFixed(2);$("codReceivedTotal").textContent="₹"+received.toFixed(2);
-  $("codAdminMsg").textContent="COD orders: "+records.length+" · Remittance requests: "+remittances.length+". Farmer / Partner payout records ఇంకా వేరుగా నమోదు చేయాలి.";
+  $("codAdminMsg").textContent="COD orders: "+records.length+" · Remittance requests: "+remittances.length+". Farmer payouts క్రింద; Partner earnings payouts Withdrawals pageలో ఉన్నాయి.";
   $("codRemittanceRows").innerHTML=remittances.length?remittances.map(x=>"<article class='order'><h3>Delivery Partner · "+esc(x.deliveryMobile||"")+"</h3><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>UPI reference / UTR:</b> "+esc(x.reference||"Not provided")+"</p><p><b>Status:</b> "+esc(x.status||"submitted")+"</p><p><b>Submitted:</b> "+esc(adminDateTime(x.createdAt))+"</p>"+(x.status==="submitted"?"<button onclick=\"confirmCodRemittance('"+esc(x.id)+"')\">Confirm Money Received</button>":"<p class='status'>✓ Received · "+esc(adminDateTime(x.receivedAt))+"</p>")+"</article>").join(""):"<p class='muted'>No COD remittance submitted yet.</p>";
  }catch(e){$("codAdminMsg").textContent=e.message;}
 }
