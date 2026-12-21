@@ -690,6 +690,37 @@ export default {
         return json({ success: true, products: farmerProducts }, 200, origin);
       }
 
+      if (path === "/seller/orders/cancel-decision" && request.method === "POST") {
+        const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
+        const farmerMobile = await verifyFarmerSession(farmerToken, env);
+        const orderId = String(body.orderId || "").trim();
+        const decision = String(body.decision || "").toLowerCase();
+        if (!orderId || !["accept","reject"].includes(decision)) return json({success:false,error:"Order ID and valid decision are required."},400,origin);
+        const current = await readDocumentWithVersion(env,"orders",orderId);
+        if (!current?.data) return json({success:false,error:"Order not found."},404,origin);
+        const order = current.data;
+        if (String(order.farmerMobile || "") !== String(farmerMobile)) return json({success:false,error:"This order is not assigned to your shop."},403,origin);
+        if (order.cancellationRequest?.status !== "pending") return json({success:false,error:"No pending cancellation request for this order."},409,origin);
+        const now = new Date().toISOString();
+        if (decision === "accept") {
+          if (["packed","out_for_delivery","delivered","cancelled"].includes(String(order.status||"").toLowerCase()) || order.packedAt || order.deliveryMobile || order.pickupConfirmedAt) {
+            return json({success:false,error:"This order has already moved to packing or delivery. Please reject the cancellation request and contact the customer."},409,origin);
+          }
+          for (const item of (Array.isArray(order.items)?order.items:[])) {
+            if (!item.productId) continue;
+            const productDoc = await firestoreRequest(env,"products/"+encodeURIComponent(item.productId)).catch(()=>null);
+            if (!productDoc?.fields) continue;
+            const product = Object.fromEntries(Object.entries(productDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
+            const stock = Number(product.stockQuantity ?? product.availableStock);
+            const qty = Number(item.quantity || 1);
+            if (Number.isFinite(stock) && Number.isFinite(qty) && qty > 0) await saveDocument(env,"products",item.productId,{...product,stockQuantity:stock+qty,availableStock:stock+qty,updatedAt:now});
+          }
+        }
+        const cancellationRequest = {...order.cancellationRequest,status:decision==="accept"?"accepted":"rejected",reviewedAt:now,reviewedBy:farmerMobile};
+        await saveDocument(env,"orders",orderId,{...order,cancellationRequest,...(decision==="accept"?{status:"cancelled",sellerStatus:"cancelled",cancelledAt:now}:{}),updatedAt:now});
+        return json({success:true,orderId,status:cancellationRequest.status,orderStatus:decision==="accept"?"cancelled":order.status},200,origin);
+      }
+
       if (path === "/seller/orders" && request.method === "GET") {
         const farmerToken = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "") || body.sessionToken;
         const farmerMobile = await verifyFarmerSession(farmerToken, env);
@@ -1038,6 +1069,7 @@ export default {
         if (!orderId || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
           return json({ success: false, error: "Order ID and valid coordinates are required" }, 400, origin);
         }
+        if (body.status === "cancelled") return json({success:false,error:"Customer cancellation must be reviewed through the cancellation request."},409,origin);
         const currentOrder = await readDocumentWithVersion(env, "orders", orderId);
         const order = currentOrder?.data ? { id: orderId, ...currentOrder.data } : null;
         if (!order || order.deliveryMobile !== deliveryMobile) {
@@ -1290,6 +1322,22 @@ export default {
         await saveDocument(env,"orders",id,orderData);
         // Delivery partners are contacted only after the farmer manually marks the order Packed.
         return json({success:true,id,status:"accepted",sellerStatus:"accepted",acceptedAt:orderCreatedAt,deliveryAssignment:"waiting_for_farmer_to_pack",storeLocation:orderData.storeLocation||null},200,origin);
+      }
+      if (path === "/orders/cancel-request" && request.method === "POST") {
+        const orderId = String(body.orderId || "").trim();
+        const reason = String(body.reason || "").trim().slice(0,500);
+        if (!orderId) return json({success:false,error:"Please select an order."},400,origin);
+        const current = await readDocumentWithVersion(env,"orders",orderId);
+        if (!current?.data) return json({success:false,error:"Order not found."},404,origin);
+        const order = current.data;
+        const normalizeMobile = value => String(value||"").replace(/\D/g,"").slice(-10);
+        if (normalizeMobile(order.customerMobile) !== normalizeMobile(mobile)) return json({success:false,error:"You can request cancellation only for your own order."},403,origin);
+        if (["cancelled","delivered"].includes(String(order.status||"").toLowerCase())) return json({success:false,error:"This order is already completed or cancelled."},409,origin);
+        if (order.cancellationRequest?.status === "pending") return json({success:true,status:"pending",message:"Your cancellation request is already waiting for the farmer."},200,origin);
+        const now = new Date().toISOString();
+        const cancellationRequest = {status:"pending",reason,requestedAt:now};
+        await saveDocument(env,"orders",orderId,{...order,cancellationRequest,updatedAt:now});
+        return json({success:true,status:"pending",orderId},200,origin);
       }
       if (path === "/orders" && request.method === "GET") {
         const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
