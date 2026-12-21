@@ -149,11 +149,19 @@ async function loadCodSettlements(){
   $("codPendingTotal").textContent="₹"+pending.toFixed(2);$("codSubmittedTotal").textContent="₹"+submitted.toFixed(2);$("codReceivedTotal").textContent="₹"+received.toFixed(2);
   $("codAdminMsg").textContent="COD orders: "+records.length+" · Remittance requests: "+remittances.length+". Farmer payouts క్రింద; Partner earnings payouts Withdrawals pageలో ఉన్నాయి.";
   $("codRemittanceRows").innerHTML=remittances.length?remittances.map(x=>"<article class='order'><h3>Delivery Partner · "+esc(x.deliveryMobile||"")+"</h3><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>UPI reference / UTR:</b> "+esc(x.reference||"Not provided")+"</p><p><b>Status:</b> "+esc(x.status||"submitted")+"</p><p><b>Submitted:</b> "+esc(adminDateTime(x.createdAt))+"</p>"+(x.status==="submitted"?"<button onclick=\"confirmCodRemittance('"+esc(x.id)+"')\">Confirm Money Received</button>":"<p class='status'>✓ Received · "+esc(adminDateTime(x.receivedAt))+"</p>")+"</article>").join(""):"<p class='muted'>No COD remittance submitted yet.</p>";
+  const pendingTest=records.filter(x=>String(x.status||"pending")==="pending");
+  const archived=records.filter(x=>x.status==="archived");
+  const testRows=pendingTest.length?pendingTest.map(x=>"<article class='order'><h3>Pending COD · "+esc(x.orderId||x.id)+"</h3><p>Partner: "+esc(x.deliveryMobile||"")+"</p><p>Amount: <b>₹"+Number(x.amount||0).toFixed(2)+"</b></p><p class='muted'>Delivered: "+esc(adminDateTime(x.collectedAt))+"</p><button class='secondary' onclick=\"archiveTestCod('"+esc(x.id)+"')\">Archive Test COD (Keep Order History)</button></article>").join(""):"<p class='muted'>No pending COD records to archive.</p>";
+  $("codRemittanceRows").innerHTML += "<hr><h3>🧪 Pending / Test COD Records</h3><p class='muted'>Archive only test entries; this does not delete orders or mark money received.</p>"+testRows+"<p class='muted'>Archived test COD: "+archived.length+" records · ₹"+archived.reduce((n,x)=>n+Number(x.amount||0),0).toFixed(2)+" (excluded from pending).</p>";
  }catch(e){$("codAdminMsg").textContent=e.message;}
 }
 async function confirmCodRemittance(id){
  if(!confirm("ఈ UPI / bank transfer నిజంగా అందిందని నిర్ధారించారా?"))return;
  try{await api("/admin/cod-settlement-status",{method:"POST",body:JSON.stringify({id,status:"received"})});$("codAdminMsg").textContent="COD remittance confirmed.";await loadCodSettlements();}catch(e){$("codAdminMsg").textContent=e.message;}
+}
+async function archiveTestCod(id){
+ if(!confirm("ఈ COD test entry మాత్రమే archive చేయాలా? Order History అలాగే ఉంటుంది; డబ్బు Received గా mark కాదు."))return;
+ try{const d=await api("/admin/cod-archive-test",{method:"POST",body:JSON.stringify({ids:[id]})});$("codAdminMsg").textContent="Archived "+(d.archivedCount||1)+" test COD record. Order history preserved.";await loadCodSettlements();}catch(e){$("codAdminMsg").textContent=e.message;}
 }
 function setOrderFilter(filter){
  orderFilter=filter;
