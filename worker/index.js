@@ -607,7 +607,7 @@ export default {
       }
 
       if(path==="/seller/settlements" && request.method==="GET"){
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const farmerMobile=await verifyFarmerSession(token,env);
         const orders=(await readCollectionByField(env,"orders","farmerMobile",farmerMobile)).filter(o=>String(o.status||"").toLowerCase()==="delivered");
         const settlements=await readCollection(env,"farmerSettlements");
@@ -1060,7 +1060,7 @@ export default {
       }
 
       if (path === "/delivery/cod-remittance" && request.method === "POST") {
-        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env);
         const reference=String(body.reference||"").trim().slice(0,80);
         if(!reference)return json({success:false,error:"UPI transaction reference / UTR నమోదు చేయండి."},400,origin);
