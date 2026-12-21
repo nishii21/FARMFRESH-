@@ -1279,6 +1279,20 @@ export default {
           const remittances=await readCollection(env,"codRemittances");
           return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
         }
+        if(path==="/admin/cod-archive-test" && request.method==="POST"){
+          const ids=Array.isArray(body.ids)?[...new Set(body.ids.map(x=>String(x||"").trim()).filter(Boolean))]:[];
+          if(!ids.length||ids.length>50)return json({success:false,error:"Select 1 to 50 COD test orders."},400,origin);
+          const currentRows=[];
+          for(const id of ids){
+            const current=await readDocumentWithVersion(env,"codCollections",id).catch(()=>null);
+            if(!current?.data)return json({success:false,error:"COD record not found: "+id},404,origin);
+            if(String(current.data.status||"pending")!=="pending"||current.data.remittanceId)return json({success:false,error:"Only unsubmitted pending COD records can be archived: "+id},409,origin);
+            currentRows.push({id,current});
+          }
+          const archivedAt=new Date().toISOString();
+          for(const row of currentRows)await saveDocumentIfUnchanged(env,"codCollections",row.id,{...row.current.data,status:"archived",archivedAt,archiveReason:"test_trial"},row.current.updateTime);
+          return json({success:true,archivedIds:ids,archivedCount:ids.length,archivedAt,message:"Selected COD test records archived; order history remains unchanged."},200,origin);
+        }
         if(path==="/admin/cod-settlement-status" && request.method==="POST"){
           const id=String(body.id||"").trim(),status=String(body.status||"");
           if(!id||status!=="received")return json({success:false,error:"Valid COD remittance and received status required."},400,origin);
