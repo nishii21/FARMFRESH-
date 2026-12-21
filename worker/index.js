@@ -606,6 +606,14 @@ export default {
         return json({success:true,id,updated:false,product:{id,...product}},200,origin);
       }
 
+      if(path==="/seller/settlements" && request.method==="GET"){
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+        const farmerMobile=await verifyFarmerSession(token,env);
+        const orders=(await readCollectionByField(env,"orders","farmerMobile",farmerMobile)).filter(o=>String(o.status||"").toLowerCase()==="delivered");
+        const settlements=await readCollection(env,"farmerSettlements");
+        const rows=orders.map(o=>{const record=settlements.find(x=>x.orderId===o.id);return {orderId:o.id,amount:Math.max(0,Number(o.total)||0),deliveredAt:o.deliveredAt||null,status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""};}).sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")));
+        return json({success:true,orders:rows,total:rows.reduce((n,x)=>n+x.amount,0),pending:rows.filter(x=>x.status!=="paid").reduce((n,x)=>n+x.amount,0),paid:rows.filter(x=>x.status==="paid").reduce((n,x)=>n+x.amount,0)},200,origin);
+      }
       if (path === "/seller/profile" && request.method === "GET") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const farmerMobile=await verifyFarmerSession(token,env);
@@ -1239,6 +1247,32 @@ export default {
           if(!current?.data)return json({success:false,error:"Support message not found."},404,origin);
           await saveDocument(env,"supportMessages",id,{...current.data,status,updatedAt:new Date().toISOString()});
           return json({success:true,id,status},200,origin);
+        }
+        if(path==="/admin/farmer-settlements" && request.method==="GET"){
+          const orders=(await readCollection(env,"orders")).filter(o=>String(o.status||"").toLowerCase()==="delivered"&&o.farmerMobile);
+          const ledger=await readCollection(env,"farmerSettlements");
+          const cod=await readCollection(env,"codCollections");
+          const rows=[];
+          for(const o of orders){
+            const record=ledger.find(x=>x.orderId===o.id),collection=cod.find(x=>x.orderId===o.id);
+            const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(o.farmerMobile)).catch(()=>null);
+            const farmer=farmerDoc?.fields?Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+            rows.push({orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",amount:Math.max(0,Number(o.total)||0),deliveredAt:o.deliveredAt||null,codReceived:collection?.status==="received",status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""});
+          }
+          return json({success:true,settlements:rows.sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")))},200,origin);
+        }
+        if(path==="/admin/farmer-settlement-status" && request.method==="POST"){
+          const orderId=String(body.orderId||"").trim(),reference=String(body.reference||"").trim().slice(0,80);
+          if(!orderId||!reference)return json({success:false,error:"Order ID and payout UTR / reference are required."},400,origin);
+          const order=await readDocumentWithVersion(env,"orders",orderId).catch(()=>null);
+          if(!order?.data||String(order.data.status||"").toLowerCase()!=="delivered"||!order.data.farmerMobile)return json({success:false,error:"Delivered farmer order not found."},404,origin);
+          const codDoc=await firestoreRequest(env,"codCollections/"+encodeURIComponent(orderId)).catch(()=>null);
+          if(codDoc?.fields?.status?.stringValue!=="received")return json({success:false,error:"Admin COD receipt must be confirmed before farmer payout."},409,origin);
+          const current=await readDocumentWithVersion(env,"farmerSettlements",orderId).catch(()=>null);
+          if(current?.data?.status==="paid")return json({success:true,orderId,status:"paid",alreadyPaid:true},200,origin);
+          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,Number(order.data.total)||0),status:"paid",reference,paidAt,updatedAt:paidAt};
+          await saveDocument(env,"farmerSettlements",orderId,record);
+          return json({success:true,orderId,status:"paid",paidAt},200,origin);
         }
         if(path==="/admin/cod-settlements" && request.method==="GET"){
           const records=await readCollection(env,"codCollections");
