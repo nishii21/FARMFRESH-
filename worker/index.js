@@ -741,7 +741,8 @@ export default {
           ? Object.fromEntries(Object.entries(farmerDoc.fields).map(([k, v]) => [k, fromFirestore(v)]))
           : {};
         const filteredOrders = sellerOrders.filter(order =>
-          Array.isArray(order.items) && order.items.some(item => item.productId && farmerProductIds.has(item.productId))
+          order.cancellationRequest?.status === "pending" ||
+          (Array.isArray(order.items) && order.items.some(item => item.productId && farmerProductIds.has(item.productId)))
         ).map(order => {
           const enrichedOrder = { ...order, farmerMobile };
           enrichedOrder.shopName = farmerData.farmName || farmerData.name || "FarmFresh Shop";
