@@ -722,6 +722,9 @@ async function placeOrder(){
  if(!address)return showOrderMessage("Please enter your delivery address.",true);
  if(!currentUser.name)return showOrderMessage("Please login first.",true);
  if(!window.farmFreshCustomerSessionToken)return showOrderMessage("Your secure login session expired. Please login again with OTP.",true);
+ const minimumOrderAmount=100;
+ const cartTotal=cart.reduce((sum,p)=>sum+Number(p.price)*Number(p.count),0);
+ if(cartTotal<minimumOrderAmount)return showOrderMessage("Minimum order is ₹100. Please add ₹"+(minimumOrderAmount-cartTotal).toFixed(2)+" more to place your COD order.",true);
  const order={
   customerName:currentUser.name,
   address,
