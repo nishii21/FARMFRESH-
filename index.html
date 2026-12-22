@@ -1350,7 +1350,7 @@ function restoreDeliveryAddress(){
  }catch(e){console.warn("Saved delivery address could not be restored:",e);}
 }
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
-showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?localStorage.getItem("farmfreshCustomerLastPage")||"home":"home");
+showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 document.addEventListener("DOMContentLoaded",()=>{if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});
 // Keep customer order status near-real-time while the customer app is open.
 // Delivery completion is written by the Worker immediately; poll frequently so Delivered appears within a few seconds.
