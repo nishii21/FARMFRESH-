@@ -490,7 +490,7 @@ async function previewCodProof(input){
 async function submitCodProof(){
  if(!codProofBlob)return message("codRemittanceMsg","ముందుగా payment screenshot ఎంచుకోండి.");
  if(!confirm("ఈ screenshot నిజమైన UPI payment proof అని Admin‌కు పంపాలా? Admin verify చేసే వరకు COD pendingగానే ఉంటుంది."))return;
- try{const response=await fetch(API+"/delivery/cod-remittance-photo",{method:"POST",headers:{"Content-Type":"image/jpeg",Authorization:"Bearer "+sessionToken},body:codProofBlob});const d=await response.json().catch(()=>({}));if(!response.ok||!d.success)throw Error(d.error||"Screenshot upload failed");message("codRemittanceMsg",d.message);clearCodProof();await loadWallet();}
+ try{const response=await fetch(API+"/delivery/cod-remittance-photo",{method:"POST",headers:{"Content-Type":codProofBlob.type||"image/jpeg",Authorization:"Bearer "+sessionToken},body:codProofBlob});const d=await response.json().catch(()=>({}));if(!response.ok||!d.success)throw Error(d.error||"Screenshot upload failed");message("codRemittanceMsg",d.message);clearCodProof();await loadWallet();}
  catch(e){message("codRemittanceMsg",e.message);}
 }
 async function submitCodRemittance(){
