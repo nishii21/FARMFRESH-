@@ -299,7 +299,7 @@ export default {
         return json({ success: true, service: "FarmFresh API" }, 200, origin);
       }
 
-      const body = request.method === "POST" && requestUrl.pathname !== "/delivery/verification-photo" ? await request.json() : {};
+      const body = request.method === "POST" && !["/delivery/verification-photo","/delivery/cod-remittance-photo"].includes(requestUrl.pathname) ? await request.json() : {};
 
       // Multilingual voice-command normalization. AI only interprets speech; it never places orders.
       if (path === "/assistant/interpret" && request.method === "POST") {
@@ -1072,6 +1072,24 @@ export default {
         await saveDocument(env,"codRemittances",id,remittance);
         for(const item of records){const current=await readDocumentWithVersion(env,"codCollections",item.id);if(current.data.status==="pending")await saveDocumentIfUnchanged(env,"codCollections",item.id,{...current.data,status:"submitted",remittanceId:id,remittanceReference:reference,submittedAt:createdAt},current.updateTime);}
         return json({success:true,id,amount,status:"submitted",message:"COD చెల్లింపు వివరాలు Admin‌కు పంపబడ్డాయి. Admin confirm చేసే వరకు బకాయి pendingగానే ఉంటుంది."},200,origin);
+      }
+
+      if (path === "/delivery/cod-remittance-photo" && request.method === "POST") {
+        const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
+        const mobile=await verifyDeliverySession(token,env);
+        const type=request.headers.get("Content-Type")||"";
+        if(!/^image\/(jpeg|png|webp)$/.test(type))return json({success:false,error:"JPG, PNG లేదా WEBP screenshot మాత్రమే పంపండి."},400,origin);
+        const bytes=new Uint8Array(await request.arrayBuffer());
+        if(!bytes.byteLength||bytes.byteLength>500*1024)return json({success:false,error:"Screenshot 500 KB లోపు ఉండాలి."},400,origin);
+        const records=(await readCollectionByField(env,"codCollections","deliveryMobile",mobile)).filter(x=>String(x.status||"pending")==="pending");
+        if(!records.length)return json({success:false,error:"చెల్లించాల్సిన COD బకాయి లేదు."},409,origin);
+        const amount=records.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        let binary="";for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+        const id=crypto.randomUUID(),createdAt=new Date().toISOString();
+        const remittance={id,deliveryMobile:mobile,amount,reference:"Screenshot proof",proofData:btoa(binary),proofContentType:type,status:"submitted",collectionIds:records.map(x=>x.id),createdAt};
+        await saveDocument(env,"codRemittances",id,remittance);
+        for(const item of records){const current=await readDocumentWithVersion(env,"codCollections",item.id);if(current.data.status==="pending")await saveDocumentIfUnchanged(env,"codCollections",item.id,{...current.data,status:"submitted",remittanceId:id,remittanceReference:"Screenshot proof",submittedAt:createdAt},current.updateTime);}
+        return json({success:true,id,amount,status:"submitted",message:"Payment screenshot Admin‌కు పంపించాం. Admin verify చేసి confirm చేసే వరకు COD pendingగానే ఉంటుంది."},200,origin);
       }
 
       if (path === "/delivery/bank" && request.method === "POST") {
