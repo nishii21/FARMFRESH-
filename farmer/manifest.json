@@ -2,7 +2,7 @@
   "id": "/FARMFRESH-/farmer/",
   "name": "FarmFresh Farmer Seller App",
   "short_name": "FarmFresh Farmer",
-  "start_url": "./",
+  "start_url": "dashboard.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7faf5",
