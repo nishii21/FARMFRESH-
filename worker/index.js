@@ -1363,6 +1363,30 @@ export default {
           if(driverDoc?.fields){const data=Object.fromEntries(Object.entries(driverDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));await saveDocument(env,"deliveryDrivers",mobile,{...data,isOnline:false,selfieApprovedDate:status==="approved"?date:""});}
           return json({success:true,status},200,origin);
         }
+        if (path === "/admin/partner-earnings" && request.method === "GET") {
+          const [transactions,withdrawals,drivers]=await Promise.all([
+            readCollection(env,"deliveryWalletTransactions"),
+            readCollection(env,"deliveryWithdrawals"),
+            readCollection(env,"deliveryDrivers")
+          ]);
+          const grouped=new Map();
+          for(const tx of transactions){
+            const mobile=String(tx.mobile||"");if(!mobile)continue;
+            const row=grouped.get(mobile)||{mobile,totalEarned:0,transactions:0};
+            row.totalEarned+=Number(tx.amount)||0;row.transactions++;grouped.set(mobile,row);
+          }
+          for(const wd of withdrawals){
+            const mobile=String(wd.mobile||"");if(!mobile)continue;
+            const row=grouped.get(mobile)||{mobile,totalEarned:0,transactions:0};
+            row.withdrawalReserved=(row.withdrawalReserved||0)+(["pending","approved","paid"].includes(String(wd.status||""))?(Number(wd.amount)||0):0);
+            row.totalPaid=(row.totalPaid||0)+(wd.status==="paid"?(Number(wd.amount)||0):0);
+            grouped.set(mobile,row);
+          }
+          const names=new Map(drivers.map(x=>[String(x.mobile||""),String(x.name||"")]));
+          const rows=[...grouped.values()].map(x=>({...x,name:names.get(x.mobile)||"",availableBalance:Math.max(0,x.totalEarned-(x.withdrawalReserved||0))}))
+            .sort((x,y)=>y.totalEarned-x.totalEarned);
+          return json({success:true,partners:rows},200,origin);
+        }
         if (path === "/admin/withdrawals" && request.method === "GET") {
           const withdrawals = await readCollection(env,"deliveryWithdrawals");
           return json({success:true,withdrawals:withdrawals.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
