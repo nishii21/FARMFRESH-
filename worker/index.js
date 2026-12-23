@@ -611,7 +611,7 @@ export default {
         const farmerMobile=await verifyFarmerSession(token,env);
         const orders=(await readCollectionByField(env,"orders","farmerMobile",farmerMobile)).filter(o=>String(o.status||"").toLowerCase()==="delivered");
         const settlements=await readCollection(env,"farmerSettlements");
-        const rows=orders.map(o=>{const record=settlements.find(x=>x.orderId===o.id);return {orderId:o.id,amount:Math.max(0,Number(o.total)||0),deliveredAt:o.deliveredAt||null,status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""};}).sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")));
+        const rows=orders.map(o=>{const record=settlements.find(x=>x.orderId===o.id);return {orderId:o.id,amount:Math.max(0,Number(o.productTotal??o.total)||0),deliveredAt:o.deliveredAt||null,status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""};}).sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")));
         return json({success:true,orders:rows,total:rows.reduce((n,x)=>n+x.amount,0),pending:rows.filter(x=>x.status!=="paid").reduce((n,x)=>n+x.amount,0),paid:rows.filter(x=>x.status==="paid").reduce((n,x)=>n+x.amount,0)},200,origin);
       }
       if (path === "/seller/profile" && request.method === "GET") {
@@ -1266,6 +1266,11 @@ export default {
           await saveDocument(env,"supportMessages",id,{...current.data,status,updatedAt:new Date().toISOString()});
           return json({success:true,id,status},200,origin);
         }
+        if(path==="/admin/farmfresh-income" && request.method==="GET"){
+          const orders=(await readCollection(env,"orders")).filter(o=>String(o.status||"").toLowerCase()==="delivered");
+          const rows=orders.filter(o=>Number(o.platformFee)>0).map(o=>({orderId:o.id,amount:Number(o.platformFee)||0,deliveredAt:o.deliveredAt||null}));
+          return json({success:true,total:rows.reduce((sum,x)=>sum+x.amount,0),orders:rows.sort((x,y)=>String(y.deliveredAt||"").localeCompare(String(x.deliveredAt||"")))},200,origin);
+        }
         if(path==="/admin/farmer-settlements" && request.method==="GET"){
           const orders=(await readCollection(env,"orders")).filter(o=>String(o.status||"").toLowerCase()==="delivered"&&o.farmerMobile);
           const ledger=await readCollection(env,"farmerSettlements");
@@ -1288,7 +1293,7 @@ export default {
           if(codDoc?.fields?.status?.stringValue!=="received")return json({success:false,error:"Admin COD receipt must be confirmed before farmer payout."},409,origin);
           const current=await readDocumentWithVersion(env,"farmerSettlements",orderId).catch(()=>null);
           if(current?.data?.status==="paid")return json({success:true,orderId,status:"paid",alreadyPaid:true},200,origin);
-          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,Number(order.data.total)||0),status:"paid",reference,paidAt,updatedAt:paidAt};
+          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,Number(order.data.productTotal??order.data.total)||0),status:"paid",reference,paidAt,updatedAt:paidAt};
           await saveDocument(env,"farmerSettlements",orderId,record);
           return json({success:true,orderId,status:"paid",paidAt},200,origin);
         }
@@ -1411,6 +1416,18 @@ export default {
         const id=crypto.randomUUID();
         const orderCreatedAt=new Date().toISOString();
         const orderData={...body.order,customerMobile:mobile,createdAt:orderCreatedAt,status:"accepted",sellerStatus:"accepted",acceptedAt:orderCreatedAt};
+        // FarmFresh commission settings: update these two values later to change the customer bill.
+        const FARMFRESH_DELIVERY_FEE=25;
+        const FARMFRESH_PLATFORM_FEE=5;
+        const productSubtotal=(Array.isArray(orderData.items)?orderData.items:[]).reduce((sum,item)=>{
+          const price=Number(item.price),quantity=Number(item.quantity||1);
+          return sum+(Number.isFinite(price)&&price>0&&Number.isFinite(quantity)&&quantity>0?price*quantity:0);
+        },0);
+        if(productSubtotal<10)return json({success:false,error:"Minimum product order is ₹10."},400,origin);
+        orderData.productTotal=Number(productSubtotal.toFixed(2));
+        orderData.deliveryFee=FARMFRESH_DELIVERY_FEE;
+        orderData.platformFee=FARMFRESH_PLATFORM_FEE;
+        orderData.total=Number((productSubtotal+FARMFRESH_DELIVERY_FEE+FARMFRESH_PLATFORM_FEE).toFixed(2));
         const firstProduct=Array.isArray(orderData.items)?orderData.items.find(item=>item.productId):null;
         if(firstProduct?.productId){
           try{
