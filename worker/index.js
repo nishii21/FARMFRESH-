@@ -1202,6 +1202,34 @@ export default {
         }, 200, origin);
       }
 
+      // Secure Gmail-to-Admin Support Inbox bridge. Configure FARMFRESH_EMAIL_SYNC_SECRET as a Worker secret.
+      if (path === "/support/email-ingest" && request.method === "POST") {
+        const expected = String(env.FARMFRESH_EMAIL_SYNC_SECRET || "");
+        const supplied = String(request.headers.get("X-FarmFresh-Mail-Secret") || "");
+        if (!expected || !supplied || supplied !== expected) {
+          return json({success:false,error:"Email sync authentication failed."},401,origin);
+        }
+        const gmailMessageId = String(body.gmailMessageId || "").trim().slice(0,180);
+        const emailFrom = String(body.emailFrom || "").trim().slice(0,254);
+        const subject = String(body.subject || "Email Support").trim().slice(0,160);
+        const message = String(body.message || "").trim().slice(0,10000);
+        const receivedAt = String(body.receivedAt || "").trim();
+        if (!gmailMessageId || !emailFrom || !message) {
+          return json({success:false,error:"Gmail message ID, sender and message are required."},400,origin);
+        }
+        const id = "email_" + gmailMessageId.replace(/[^A-Za-z0-9_-]/g,"").slice(0,160);
+        const existing = await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
+        if (existing?.data) return json({success:true,id,duplicate:true},200,origin);
+        const parsedDate = Date.parse(receivedAt);
+        const createdAt = Number.isFinite(parsedDate) ? new Date(parsedDate).toISOString() : new Date().toISOString();
+        await saveDocument(env,"supportMessages",id,{
+          role:"email",channel:"email",mobile:"",senderName:emailFrom,emailFrom,
+          subject,message,status:"pending",replies:[],sourceMessageId:gmailMessageId,
+          createdAt,updatedAt:new Date().toISOString()
+        });
+        return json({success:true,id,status:"pending"},200,origin);
+      }
+
       // Shared support inbox: authenticated customers, farmers and delivery partners.
       if (path === "/support/messages" && request.method === "POST") {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
