@@ -351,7 +351,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  </div>
  <div id="page-cart" class="app-page">
   <section class="panel" id="cart">
-   <h2>🛒 Your Shopping Cart</h2><div class="farm-search-voice-row voice-only-row" id="cartVoiceRow" aria-label="Voice assistant"></div><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3><p id="minimumOrderNotice" class="small" role="status" aria-live="polite" style="margin:6px 0;color:#b42318;font-weight:600">Minimum order ₹10. Add items worth ₹10 to continue.</p>
+   <h2>🛒 Your Shopping Cart</h2><div class="farm-search-voice-row voice-only-row" id="cartVoiceRow" aria-label="Voice assistant"></div><div id="cartItems">Your cart is empty.</div><h3 id="total">Total: ₹0</h3>
    <label>Delivery Address</label><input id="checkoutAddress" placeholder="Enter delivery address">
     <div class="row" style="margin:8px 0"><button type="button" class="secondary" onclick="useSavedDeliveryAddressAtCheckout()">📌 Use Saved Address</button><button type="button" onclick="openCheckoutMapPicker()">📍 Choose on Map / Current Location</button></div><p id="checkoutAddressMessage" class="muted small" aria-live="polite"></p>
    <label>Payment Method</label><div class="payment-choice"><label><input type="radio" name="paymentMethod" value="cod" checked> Cash on Delivery (COD)</label><label class="payment-disabled"><input type="radio" name="paymentMethod" value="online" disabled> Online Payment (Coming soon)</label></div>
@@ -593,8 +593,6 @@ $("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.0
 const remaining=Math.max(0,10-cartTotal);
 const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹10":"✓ ₹10 minimum reached · You can place your order"):"Minimum order ₹10 · Add items worth ₹10";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
-const minimumNotice=$("minimumOrderNotice");
-if(minimumNotice){minimumNotice.textContent=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more to reach the ₹10 minimum order.":"Minimum order reached! You can place your COD order."):"";minimumNotice.style.display=cart.length?"block":"none";minimumNotice.style.color=remaining>0?"#b42318":"#176b3a";}
 }
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
