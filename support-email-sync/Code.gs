@@ -35,7 +35,7 @@ function syncFarmFreshSupportEmails() {
           gmailMessageId: message.getId(),
           emailFrom: from,
           subject: message.getSubject() || "Email Support",
-          message: (message.getPlainBody() || message.getSnippet() || "").slice(0, 10000),
+          message: (message.getPlainBody() || "").slice(0, 10000),
           receivedAt: message.getDate().toISOString()
         }),
         muteHttpExceptions: true
