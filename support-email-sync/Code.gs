@@ -29,6 +29,7 @@ function syncFarmFreshSupportEmails() {
         payload: JSON.stringify({
           gmailMessageId: mail.getId(),
           emailFrom: from,
+          emailTo: to,
           subject: mail.getSubject() || "Email Support",
           message: (mail.getPlainBody() || "").slice(0, 10000) || "(No plain-text message body)",
           receivedAt: mail.getDate().toISOString()
