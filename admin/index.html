@@ -145,7 +145,7 @@ function closeSupportInbox(){
 }
 function filterSupport(status){supportFilter=status;document.querySelectorAll("#supportInbox .filter-btn").forEach((btn,i)=>btn.classList.toggle("active",["active","pending","replied","solved"][i]===status));renderSupportInbox();}
 function renderSupportInbox(){
- const rows=supportTickets.filter(t=>supportFilter==="active"?String(t.status||"pending").toLowerCase()!=="resolved":supportFilter==="solved"?String(t.status||"").toLowerCase()==="resolved":String(t.status||"pending").toLowerCase()===supportFilter);
+ const rows=supportTickets.filter(t=>{const status=String(t.status||"pending").toLowerCase();const isEmail=String(t.channel||"").toLowerCase()==="email"||String(t.role||"").toLowerCase()==="email";return supportFilter==="active"?(status!=="resolved"||isEmail):supportFilter==="solved"?status==="resolved":status===supportFilter;});
  if(!rows.length){$("supportMessages").innerHTML="<p class='muted'>ఈ విభాగంలో messages లేవు.</p>";return;}
  $("supportMessages").innerHTML=rows.map(t=>{
   const replies=(t.replies||[]).map(x=>"<p><b>Admin reply:</b> "+esc(x.message)+" <small>"+esc(adminDateTime(x.createdAt))+"</small></p>").join("");
