@@ -1293,15 +1293,8 @@ export default {
           return json({ success: false, error: "Admin authentication required." }, 401, origin);
         }
         if (path === "/admin/support-messages" && request.method === "GET") {
-          // Use Firestore runQuery for the inbox instead of listDocuments pagination.
-          const result = await firestoreRequest(env,":runQuery","POST",{
-            structuredQuery:{from:[{collectionId:"supportMessages"}],limit:300}
-          });
-          const messages = (result||[]).filter(row=>row.document).map(row=>({
-            id:row.document.name.split("/").pop(),
-            ...Object.fromEntries(Object.entries(row.document.fields||{}).map(([k,v])=>[k,fromFirestore(v)]))
-          }));
-          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))),count:messages.length},200,origin);
+          const messages = await readCollection(env,"supportMessages");
+          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
         }
         if (path === "/admin/support-reply" && request.method === "POST") {
           const id=String(body.id||"").trim(), reply=String(body.message||"").trim().slice(0,2000);
