@@ -1270,7 +1270,12 @@ export default {
         }
         const id = crypto.randomUUID(), createdAt = new Date().toISOString();
         await saveDocument(env,"supportMessages",id,{role,mobile,senderName,subject,message,status:"pending",replies:[],createdAt,updatedAt:createdAt});
-        return json({success:true,id,status:"pending"},200,origin);
+        // Verify the exact document before telling the app that Admin received it.
+        const saved = await readDocumentWithVersion(env,"supportMessages",id);
+        if (!saved?.updateTime || saved.data?.mobile !== mobile || saved.data?.role !== role || saved.data?.message !== message) {
+          throw new Error("Support message could not be verified in Firestore.");
+        }
+        return json({success:true,id,status:"pending",stored:true},200,origin);
       }
       if (path === "/support/messages" && request.method === "GET") {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -1288,8 +1293,15 @@ export default {
           return json({ success: false, error: "Admin authentication required." }, 401, origin);
         }
         if (path === "/admin/support-messages" && request.method === "GET") {
-          const messages = await readCollection(env,"supportMessages");
-          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
+          // Use Firestore runQuery for the inbox instead of listDocuments pagination.
+          const result = await firestoreRequest(env,":runQuery","POST",{
+            structuredQuery:{from:[{collectionId:"supportMessages"}],limit:300}
+          });
+          const messages = (result||[]).filter(row=>row.document).map(row=>({
+            id:row.document.name.split("/").pop(),
+            ...Object.fromEntries(Object.entries(row.document.fields||{}).map(([k,v])=>[k,fromFirestore(v)]))
+          }));
+          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))),count:messages.length},200,origin);
         }
         if (path === "/admin/support-reply" && request.method === "POST") {
           const id=String(body.id||"").trim(), reply=String(body.message||"").trim().slice(0,2000);
