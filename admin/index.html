@@ -134,15 +134,15 @@ const supportRole=supportView==="support_customer"?"customer":supportView==="sup
 function supportRoleLabel(role){return ({customer:"Customer",farmer:"Farmer",delivery:"Delivery Partner",email:"Email"})[String(role||"").toLowerCase()]||"Support";}
 function readableSupportText(value){
  if(value==null)return "";
- if(typeof value==="string"){const raw=value.trim();if(!raw)return "";if((raw[0]==="{"&&raw.endsWith("}"))||(raw[0]==="["&&raw.endsWith("]"))){try{return readableSupportText(JSON.parse(raw));}catch{}}return raw.replace(/\\\\r\\\\n|\\\\n|\\\\r/g,"\n").replace(/\\r\\n?/g,"\n");}
+ if(typeof value==="string"){const raw=value.trim();if(!raw)return "";if((raw[0]==="{"&&raw.endsWith("}"))||(raw[0]==="["&&raw.endsWith("]"))){try{return readableSupportText(JSON.parse(raw));}catch{}}return raw.replace(/\\r\\n|\\n|\\r/g,"\n").replace(/\r\n?/g,"\n");}
  if(Array.isArray(value))return value.map(readableSupportText).filter(Boolean).join("\n");
  if(typeof value==="object"){for(const key of ["message","body","text","description","content","userMessage","query","reply","plainText","plainBody"]){if(value[key]!=null){const found=readableSupportText(value[key]);if(found)return found;}}const ignored=new Set(["id","createdAt","updatedAt","timestamp","status","role","senderRole","mobile","email","emailFrom","senderName","subject","channel","replies"]);return Object.entries(value).filter(([k,v])=>!ignored.has(k)&&v!=null&&typeof v!=="object").map(([k,v])=>k.replace(/([A-Z])/g," $1")+": "+String(v)).join("\n");}
  return String(value);
 }
 function readableEmailBody(value){
  let body=readableSupportText(value);
- if(/<(?:html|body|div|p|br|table|tr|td|span|style|script)\\b/i.test(body)){const doc=new DOMParser().parseFromString(body,"text/html");doc.querySelectorAll("script,style,head").forEach(node=>node.remove());body=(doc.body.innerText||doc.body.textContent||"").trim();}
- return body.replace(/[ \\t]+\\n/g,"\n").replace(/\\n{3,}/g,"\n\n").trim();
+ if(/<(?:html|body|div|p|br|table|tr|td|span|style|script)\b/i.test(body)){const doc=new DOMParser().parseFromString(body,"text/html");doc.querySelectorAll("script,style,head").forEach(node=>node.remove());body=(doc.body.innerText||doc.body.textContent||"").trim();}
+ return body.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
 }
 async function loadSupportInbox(force=false){if(!adminKey||!supportInboxOpen)return;if(!force&&(supportReplySaving||isSupportReplyEditing()))return;$("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";try{const d=await api("/admin/support-messages");if(!force&&(supportReplySaving||isSupportReplyEditing()))return;supportTickets=d.messages||[];renderSupportInbox();updateSupportRedDot();}catch(e){$("supportMessages").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 async function updateSupportRedDot(){if(!adminKey)return;try{const d=await api("/admin/support-messages"),messages=d.messages||[],hasNew=messages.some(t=>String(t.status||"pending").toLowerCase()==="pending");$("supportRedDot")?.classList.toggle("hidden",!hasNew);}catch(e){console.warn("Support notification check failed:",e);}}
