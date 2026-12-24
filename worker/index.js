@@ -287,7 +287,13 @@ export default {
         "Vary": "Origin"
       }});
     }
-    if (!isAllowedOrigin(origin)) return json({ success: false, error: "Origin not allowed" }, 403, origin);
+    // Apps Script UrlFetchApp is a server-to-server request and sends no Origin header.
+    // Permit only the email-ingest POST without Origin; the route still requires the shared secret.
+    const isServerToServerEmailIngest = !origin && request.method === "POST" &&
+      requestUrl.pathname.replace(/\/$/, "") === "/support/email-ingest";
+    if (!isAllowedOrigin(origin) && !isServerToServerEmailIngest) {
+      return json({ success: false, error: "Origin not allowed" }, 403, origin);
+    }
     if (request.method !== "POST" && request.method !== "GET") {
       return json({ success: false, error: "Method not allowed" }, 405, origin);
     }
