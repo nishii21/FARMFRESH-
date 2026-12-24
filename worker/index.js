@@ -1226,8 +1226,10 @@ export default {
           return json({success:false,error:"Gmail message ID, sender and message are required."},400,origin);
         }
         const id = "email_" + gmailMessageId.replace(/[^A-Za-z0-9_-]/g,"").slice(0,160);
+        // Firestore GET returns a document with updateTime when it exists.
+        // Use that explicit marker rather than the data object (which can be empty).
         const existing = await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
-        if (existing?.data) return json({success:true,id,duplicate:true},200,origin);
+        if (existing?.updateTime) return json({success:true,id,duplicate:true,stored:true},200,origin);
         const parsedDate = Date.parse(receivedAt);
         const createdAt = Number.isFinite(parsedDate) ? new Date(parsedDate).toISOString() : new Date().toISOString();
         await saveDocument(env,"supportMessages",id,{
@@ -1235,7 +1237,12 @@ export default {
           subject,message,status:"pending",replies:[],sourceMessageId:gmailMessageId,
           createdAt,updatedAt:new Date().toISOString()
         });
-        return json({success:true,id,status:"pending"},200,origin);
+        // Read back the saved ticket so a 2xx response never falsely reports success.
+        const saved = await readDocumentWithVersion(env,"supportMessages",id);
+        if (!saved?.updateTime || saved.data?.sourceMessageId !== gmailMessageId) {
+          throw new Error("Email support ticket could not be verified after saving.");
+        }
+        return json({success:true,id,status:"pending",stored:true},200,origin);
       }
 
       // Shared support inbox: authenticated customers, farmers and delivery partners.
