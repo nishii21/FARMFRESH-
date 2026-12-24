@@ -179,7 +179,7 @@ function renderSupportInbox(){
   const role=normalizedSupportRole(t),status=normalizedSupportStatus(t);
   const message=(roleForFilterEmail(t)?readableEmailBody(t.message):readableSupportText(t.message)).trim();
   if(!role||!status||!message)return false;
-  if(role==="email" && !/(?:^|[<\\s,;])farmfreshcontactsupport\\.gmail\\.com(?:$|[>\\s,;])/i.test(String(t.emailTo||"")))return false;
+  if(role==="email" && !String(t.emailTo||"").toLowerCase().includes("farmfreshcontactsupport@gmail.com"))return false;
   const isRole=supportRole==="all"||role===supportRole;
   const isStatus=supportFilter==="all"||(supportFilter==="solved"?status==="solved":status===supportFilter);
   return isRole&&isStatus;
