@@ -1219,11 +1219,12 @@ export default {
         }
         const gmailMessageId = String(body.gmailMessageId || "").trim().slice(0,180);
         const emailFrom = String(body.emailFrom || "").trim().slice(0,254);
+        const emailTo = String(body.emailTo || "").trim().slice(0,500);
         const subject = String(body.subject || "Email Support").trim().slice(0,160);
         const message = String(body.message || "").trim().slice(0,10000);
         const receivedAt = String(body.receivedAt || "").trim();
-        if (!gmailMessageId || !emailFrom || !message) {
-          return json({success:false,error:"Gmail message ID, sender and message are required."},400,origin);
+        if (!gmailMessageId || !emailFrom || !message || !emailTo.toLowerCase().includes("farmfreshcontactsupport@gmail.com")) {
+          return json({success:false,error:"A valid FarmFresh Support recipient, Gmail message ID, sender and message are required."},400,origin);
         }
         const id = "email_" + gmailMessageId.replace(/[^A-Za-z0-9_-]/g,"").slice(0,160);
         // Firestore GET returns a document with updateTime when it exists.
@@ -1233,7 +1234,7 @@ export default {
         const parsedDate = Date.parse(receivedAt);
         const createdAt = Number.isFinite(parsedDate) ? new Date(parsedDate).toISOString() : new Date().toISOString();
         await saveDocument(env,"supportMessages",id,{
-          role:"email",channel:"email",mobile:"",senderName:emailFrom,emailFrom,
+          role:"email",channel:"email",mobile:"",senderName:emailFrom,emailFrom,emailTo,
           subject,message,status:"pending",replies:[],sourceMessageId:gmailMessageId,
           createdAt,updatedAt:new Date().toISOString()
         });
@@ -1294,7 +1295,10 @@ export default {
         }
         if (path === "/admin/support-messages" && request.method === "GET") {
           const messages = await readCollection(env,"supportMessages");
-          return json({success:true,messages:messages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
+          // Email Support must contain only tickets explicitly addressed to the FarmFresh support mailbox.
+          const visibleMessages = messages.filter(item => item.role !== "email" ||
+            String(item.emailTo || "").toLowerCase().includes("farmfreshcontactsupport@gmail.com"));
+          return json({success:true,messages:visibleMessages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
         }
         if (path === "/admin/support-reply" && request.method === "POST") {
           const id=String(body.id||"").trim(), reply=String(body.message||"").trim().slice(0,2000);
