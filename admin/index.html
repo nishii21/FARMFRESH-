@@ -144,7 +144,7 @@ function readableEmailBody(value){
  if(/<(?:html|body|div|p|br|table|tr|td|span|style|script)\b/i.test(body)){const doc=new DOMParser().parseFromString(body,"text/html");doc.querySelectorAll("script,style,head").forEach(node=>node.remove());body=(doc.body.innerText||doc.body.textContent||"").trim();}
  return body.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
 }
-async function loadSupportInbox(force=false){if(!adminKey||!supportInboxOpen)return;if(!force&&(supportReplySaving||isSupportReplyEditing()))return;$("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";try{const d=await api("/admin/support-messages");if(!force&&(supportReplySaving||isSupportReplyEditing()))return;supportTickets=d.messages||[];renderSupportInbox();updateSupportRedDot();}catch(e){$("supportMessages").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
+async function loadSupportInbox(force=false){if(!adminKey||!supportInboxOpen)return;if(!force&&(supportReplySaving||isSupportReplyEditing()))return;$("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";try{const d=await api(supportRole==="email"?"/admin/support-messages?role=email":"/admin/support-messages");if(!force&&(supportReplySaving||isSupportReplyEditing()))return;supportTickets=d.messages||[];renderSupportInbox();updateSupportRedDot();}catch(e){$("supportMessages").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 async function updateSupportRedDot(){if(!adminKey)return;try{const d=await api("/admin/support-messages"),messages=d.messages||[],hasNew=messages.some(t=>String(t.status||"pending").toLowerCase()==="pending");$("supportRedDot")?.classList.toggle("hidden",!hasNew);}catch(e){console.warn("Support notification check failed:",e);}}
 function openSupportInbox(){supportInboxOpen=true;$("supportInbox").classList.remove("hidden");$("supportPageTitle").textContent=supportRole==="all"?"🎧 All Support":"🎧 "+supportRoleLabel(supportRole)+" Support";loadSupportInbox();$("supportInbox").scrollIntoView({behavior:"smooth",block:"start"});}
 function closeSupportInbox(){supportInboxOpen=false;$("supportInbox").classList.add("hidden");}
@@ -179,7 +179,7 @@ function renderSupportInbox(){
   const role=normalizedSupportRole(t),status=normalizedSupportStatus(t);
   const message=(roleForFilterEmail(t)?readableEmailBody(t.message):readableSupportText(t.message)).trim();
   if(!role||!status||!message)return false;
-  if(role==="email" && String(t.emailTo||"").trim().toLowerCase()!=="farmfreshcontactsupport@gmail.com")return false;
+  if(role==="email" && !/(?:^|[<\\s,;])farmfreshcontactsupport\\.gmail\\.com(?:$|[>\\s,;])/i.test(String(t.emailTo||"")))return false;
   const isRole=supportRole==="all"||role===supportRole;
   const isStatus=supportFilter==="all"||(supportFilter==="solved"?status==="solved":status===supportFilter);
   return isRole&&isStatus;
