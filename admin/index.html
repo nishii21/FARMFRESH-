@@ -117,7 +117,7 @@ function logout(){
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
  $("message").textContent="Logged out.";drivers=[];
 }
-let supportTickets=[],supportFilter="active",supportInboxOpen=false;
+let supportTickets=[],supportFilter="active",supportInboxOpen=false,supportInboxPollTimer=null;
 async function loadSupportInbox(){
  if(!adminKey||!supportInboxOpen)return;
  $("supportMessages").innerHTML="<p class='muted'>Loading support messages…</p>";
@@ -137,10 +137,13 @@ function openSupportInbox(){
  supportInboxOpen=true;
  $("supportInbox").classList.remove("hidden");
  loadSupportInbox();
+ if(supportInboxPollTimer)clearInterval(supportInboxPollTimer);
+ supportInboxPollTimer=setInterval(()=>{if(supportInboxOpen)loadSupportInbox();},10000);
  $("supportInbox").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function closeSupportInbox(){
  supportInboxOpen=false;
+ if(supportInboxPollTimer){clearInterval(supportInboxPollTimer);supportInboxPollTimer=null;}
  $("supportInbox").classList.add("hidden");
 }
 function filterSupport(status){supportFilter=status;document.querySelectorAll("#supportInbox .filter-btn").forEach((btn,i)=>btn.classList.toggle("active",["active","pending","replied","solved"][i]===status));renderSupportInbox();}
