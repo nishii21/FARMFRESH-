@@ -13,7 +13,7 @@ function syncFarmFreshSupportEmails() {
   const secret = props.getProperty("FARMFRESH_EMAIL_SYNC_SECRET") || "";
   if (!workerUrl || !secret) throw new Error("Missing FarmFresh Script Properties.");
 
-  const threads = GmailApp.search("to:" + SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL, 0, 50);
+  // Import only genuine Primary inbox mail addressed to FarmFresh Support. This avoids\n  // newsletters, promotions, social notifications and automated setup/update emails.\n  const threads = GmailApp.search("in:inbox category:primary to:" + SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL, 0, 50);
   threads.forEach(thread => {
     thread.getMessages().forEach(mail => {
       const from = mail.getFrom() || "";
