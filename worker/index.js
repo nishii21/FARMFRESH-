@@ -1230,7 +1230,14 @@ export default {
         // Firestore GET returns a document with updateTime when it exists.
         // Use that explicit marker rather than the data object (which can be empty).
         const existing = await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
-        if (existing?.updateTime) return json({success:true,id,duplicate:true,stored:true},200,origin);
+        if (existing?.updateTime) {
+          // Older sync runs may have stored the ticket before emailTo was included.
+          // Backfill the recipient so Admin Email Support can display that existing ticket.
+          if (!String(existing.data?.emailTo || "").toLowerCase().includes("farmfreshcontactsupport@gmail.com")) {
+            await saveDocument(env,"supportMessages",id,{...existing.data,emailFrom,emailTo,channel:"email",role:"email"});
+          }
+          return json({success:true,id,duplicate:true,stored:true},200,origin);
+        }
         const parsedDate = Date.parse(receivedAt);
         const createdAt = Number.isFinite(parsedDate) ? new Date(parsedDate).toISOString() : new Date().toISOString();
         await saveDocument(env,"supportMessages",id,{
