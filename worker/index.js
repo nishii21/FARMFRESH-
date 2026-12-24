@@ -1302,9 +1302,12 @@ export default {
         }
         if (path === "/admin/support-messages" && request.method === "GET") {
           const messages = await readCollection(env,"supportMessages");
-          // Email Support must contain only tickets explicitly addressed to the FarmFresh support mailbox.
-          const visibleMessages = messages.filter(item => item.role !== "email" ||
-            String(item.emailTo || "").toLowerCase().includes("farmfreshcontactsupport@gmail.com"));
+          // Email Support is a strict server-side view: only email-role tickets addressed to the exact FarmFresh mailbox.
+          const emailOnly = url.searchParams.get("role") === "email";
+          const isFarmFreshRecipient = value => /(?:^|[<\\s,;])farmfreshcontactsupport\\.gmail\\.com(?:$|[>\\s,;])/i.test(String(value || ""));
+          const visibleMessages = emailOnly
+            ? messages.filter(item => String(item.role || "").trim().toLowerCase() === "email" && isFarmFreshRecipient(item.emailTo))
+            : messages.filter(item => String(item.role || "").trim().toLowerCase() !== "email" || isFarmFreshRecipient(item.emailTo));
           return json({success:true,messages:visibleMessages.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))).slice(0,300)},200,origin);
         }
         if (path === "/admin/support-reply" && request.method === "POST") {
