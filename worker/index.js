@@ -1304,7 +1304,7 @@ export default {
           const messages = await readCollection(env,"supportMessages");
           // Email Support is a strict server-side view: only email-role tickets addressed to the exact FarmFresh mailbox.
           const emailOnly = url.searchParams.get("role") === "email";
-          const isFarmFreshRecipient = value => /(?:^|[<\\s,;])farmfreshcontactsupport\\.gmail\\.com(?:$|[>\\s,;])/i.test(String(value || ""));
+          const isFarmFreshRecipient = value => String(value || "").toLowerCase().includes("farmfreshcontactsupport@gmail.com");
           const visibleMessages = emailOnly
             ? messages.filter(item => String(item.role || "").trim().toLowerCase() === "email" && isFarmFreshRecipient(item.emailTo))
             : messages.filter(item => String(item.role || "").trim().toLowerCase() !== "email" || isFarmFreshRecipient(item.emailTo));
