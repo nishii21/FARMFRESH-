@@ -1,4 +1,4 @@
-const CACHE="farmfresh-customer-v15";
+const CACHE="farmfresh-customer-v16";
 self.addEventListener("install",e=>e.waitUntil((async()=>{await caches.open(CACHE);await self.skipWaiting()})()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("farmfresh-customer-")&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;if(r.mode==="navigate"){e.respondWith((async()=>{try{return await fetch(r)}catch{return (await caches.match(r))||Response.error()}})());return;}e.respondWith((async()=>{const cached=await caches.match(r);if(cached)return cached;try{const fresh=await fetch(r);if(fresh.ok){const c=await caches.open(CACHE);c.put(r,fresh.clone())}return fresh}catch{return cached||Response.error()}})())});
