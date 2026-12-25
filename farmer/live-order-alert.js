@@ -25,7 +25,7 @@ function showOrder(order){
  }
  const itemText=(Array.isArray(order.items)?order.items:[]).map(x=>safe(x.name||"Product")+" × "+safe(x.quantity||1)).join(", ");
  layer.innerHTML="<section class='ff-new-order-card'><div style='font-size:38px'>🔔</div><h2>కొత్త ఆర్డర్ ఆటోమేటిక్‌గా Accepted అయింది!</h2><p>ఇప్పుడు Accepted / To Pack లోకి వెళ్లి Packed చేయండి.</p><p><b>Order #"+safe(order.id)+"</b></p><p>Customer: "+safe(order.customerName||"Customer")+"</p><p>Items: "+(itemText||"వివరాలు లేవు")+"</p><p><b>Order Amount: ₹"+Number(order.total||0).toFixed(2)+"</b></p><div class='ff-actions'><button type='button' id='ffFarmerViewOrders'>Accepted / To Pack చూడండి</button><button type='button' class='ff-later' id='ffFarmerLater'>తర్వాత</button></div></section>";
- document.getElementById("ffFarmerViewOrders").onclick=()=>{layer.remove();if(!location.pathname.endsWith("/orders.html"))location.href="to-pack.html";};
+ document.getElementById("ffFarmerViewOrders").onclick=()=>{layer.remove();location.href=new URL("to-pack.html",location.href).href;};
  document.getElementById("ffFarmerLater").onclick=()=>layer.remove();
  playSound();
 }
