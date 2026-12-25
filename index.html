@@ -589,7 +589,7 @@ function showCart(){
 const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)badge.textContent=count;
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
-const platformFee=Number((cartTotal*0.05).toFixed(2));$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br>FarmFresh service (5%): ₹"+platformFee.toFixed(2)+"<br><b>Grand Total: ₹"+(cartTotal+25+platformFee).toFixed(2)+"</b>";
+$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br><b>Grand Total: ₹"+(cartTotal+25).toFixed(2)+"</b>";
 const remaining=Math.max(0,100-cartTotal);
 const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹100 · Add items worth ₹100";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
@@ -736,7 +736,7 @@ async function placeOrder(){
   productTotal:cartTotal,
   deliveryFee:25,
   platformFee:Number((cartTotal*0.05).toFixed(2)),
-  total:Number((cartTotal+25+Number((cartTotal*0.05).toFixed(2))).toFixed(2)),
+  total:Number((cartTotal+25).toFixed(2)),
   customerLocation:currentCoords||null
  };
  showOrderMessage("Placing your order...");
