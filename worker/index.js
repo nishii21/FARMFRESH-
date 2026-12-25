@@ -1316,9 +1316,39 @@ export default {
           const current=await readDocumentWithVersion(env,"supportMessages",id).catch(()=>null);
           if(!current?.data)return json({success:false,error:"Support message not found."},404,origin);
           const ticket=current.data, replies=Array.isArray(ticket.replies)?ticket.replies:[];
-          replies.push({senderRole:"admin",message:reply,createdAt:new Date().toISOString()});
+          // Email tickets must be delivered through the authenticated Apps Script Gmail bridge
+          // before the Admin UI reports a successful reply.
+          let emailSent = false;
+          if (String(ticket.role || "").trim().toLowerCase() === "email") {
+            const replyUrl = String(env.FARMFRESH_EMAIL_REPLY_URL || "").trim();
+            const mailSecret = String(env.FARMFRESH_EMAIL_SYNC_SECRET || "").trim();
+            const from = String(ticket.emailFrom || ticket.senderName || "");
+            const recipient = from.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+            if (!replyUrl || !mailSecret || !recipient) {
+              return json({success:false,error:"Gmail reply is not configured or the sender email is invalid."},503,origin);
+            }
+            const mailResponse = await fetch(replyUrl, {
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({
+                action:"sendReply",
+                secret:mailSecret,
+                to:recipient[0],
+                subject:String(ticket.subject || "FarmFresh Support").slice(0,180),
+                message:reply
+              })
+            });
+            const mailText = await mailResponse.text();
+            let mailResult = {};
+            try { mailResult = JSON.parse(mailText); } catch {}
+            if (!mailResponse.ok || mailResult.success !== true || mailResult.sent !== true) {
+              return json({success:false,error:"Gmail could not send the reply. " + String(mailResult.error || ("HTTP " + mailResponse.status)).slice(0,180)},502,origin);
+            }
+            emailSent = true;
+          }
+          replies.push({senderRole:"admin",message:reply,createdAt:new Date().toISOString(),emailSent});
           await saveDocument(env,"supportMessages",id,{...ticket,replies,status:"replied",updatedAt:new Date().toISOString()});
-          return json({success:true,id,status:"replied"},200,origin);
+          return json({success:true,id,status:"replied",emailSent},200,origin);
         }
         if (path === "/admin/support-status" && request.method === "POST") {
           const id=String(body.id||"").trim(),status=String(body.status||"");
