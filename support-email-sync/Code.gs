@@ -49,3 +49,40 @@ function installFarmFreshEmailSyncTrigger() {
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("syncFarmFreshSupportEmails").timeBased().everyMinutes(5).create();
 }
+
+/**
+ * Worker -> Gmail outbound reply endpoint.
+ * Deploy this Apps Script project as a Web app after updating the live project.
+ * Required Script Property: FARMFRESH_EMAIL_SYNC_SECRET (same secret as the Worker).
+ */
+function doPost(e) {
+  try {
+    const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const props = PropertiesService.getScriptProperties();
+    const expected = props.getProperty("FARMFRESH_EMAIL_SYNC_SECRET") || "";
+    if (!expected || !data.secret || data.secret !== expected) {
+      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Unauthorized"}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (data.action !== "sendReply") {
+      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Unsupported action"}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const recipient = String(data.to || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+    const subject = String(data.subject || "FarmFresh Support").trim().slice(0,180);
+    const message = String(data.message || "").trim().slice(0,5000);
+    if (!recipient || recipient[0].toLowerCase() === SUPPORT_EMAIL || !message) {
+      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Valid recipient and reply message are required"}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    GmailApp.sendEmail(recipient[0], subject.indexOf("Re:") === 0 ? subject : "Re: " + subject, message, {
+      name: "FarmFresh Support",
+      replyTo: SUPPORT_EMAIL
+    });
+    return ContentService.createTextOutput(JSON.stringify({success:true,sent:true}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({success:false,error:String(error && error.message || error)}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
