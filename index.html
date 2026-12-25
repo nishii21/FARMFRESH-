@@ -235,7 +235,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <button type="button" onclick="openCustomerSupport()">🎧 Contact Support</button>
 
  <select id="language" aria-label="Language" style="width:auto" onchange="changeLanguage()"><option value="te">తెలుగు</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
-</nav><div id="cartBottomDock"><div id="cartBottomMinimum" role="status" aria-live="polite">Minimum order ₹10 · Add items worth ₹10</div><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
+</nav><div id="cartBottomDock"><div id="cartBottomMinimum" role="status" aria-live="polite">Minimum order ₹100 · Add items worth ₹100</div><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
 
 <div id="page-home" class="app-page active">
  <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
@@ -589,9 +589,9 @@ function showCart(){
 const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)badge.textContent=count;
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
-$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br>FarmFresh service: ₹5.00<br><b>Grand Total: ₹"+(cartTotal+30).toFixed(2)+"</b>";
-const remaining=Math.max(0,10-cartTotal);
-const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹10":"✓ ₹10 minimum reached · You can place your order"):"Minimum order ₹10 · Add items worth ₹10";
+const platformFee=Number((cartTotal*0.05).toFixed(2));$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br>FarmFresh service (5%): ₹"+platformFee.toFixed(2)+"<br><b>Grand Total: ₹"+(cartTotal+25+platformFee).toFixed(2)+"</b>";
+const remaining=Math.max(0,100-cartTotal);
+const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹10 · Add items worth ₹10";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
 }
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
@@ -725,9 +725,9 @@ async function placeOrder(){
  if(!address)return showOrderMessage("Please enter your delivery address.",true);
  if(!currentUser.name)return showOrderMessage("Please login first.",true);
  if(!window.farmFreshCustomerSessionToken)return showOrderMessage("Your secure login session expired. Please login again with OTP.",true);
- const minimumOrderAmount=10;
+ const minimumOrderAmount=100;
  const cartTotal=cart.reduce((sum,p)=>sum+Number(p.price)*Number(p.count),0);
- if(cartTotal<minimumOrderAmount)return showOrderMessage("Minimum order is ₹10. Please add ₹"+(minimumOrderAmount-cartTotal).toFixed(2)+" more to place your COD order.",true);
+ if(cartTotal<minimumOrderAmount)return showOrderMessage("Minimum order is ₹100. Please add ₹"+(minimumOrderAmount-cartTotal).toFixed(2)+" more to place your COD order.",true);
  const order={
   customerName:currentUser.name,
   address,
@@ -1270,7 +1270,7 @@ function startVoiceSearch(){
      if(!$("checkoutAddress")?.value.trim()){done(p.name+" cart లో చేర్చాను. ముందుగా delivery address నమోదు చేయండి.");return;}
      farmVoicePendingOrder=true;
      speakFarmFresh(p.name+" "+count+" "+(p.qty||"units")+" cart లో చేర్చాను. ధర ఒక్కొక్కటి "+p.price+" రూపాయలు. మొత్తం "+total+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");
-    }else {const cartTotal=cart.reduce((sum,x)=>sum+Number(x.price)*Number(x.count),0);const remaining=Math.max(0,10-cartTotal);done(p.name+" cart లో చేర్చాను. ఒక్కొక్కటి "+p.price+" రూపాయలు. Cart మొత్తం "+cartTotal.toFixed(2)+" రూపాయలు. "+(remaining>0?"Minimum order ₹10 కోసం ఇంకా "+remaining.toFixed(2)+" రూపాయలు విలువైన items add చేయండి.":"₹10 minimum చేరుకుంది. Order పెట్టవచ్చు."));}
+    }else {const cartTotal=cart.reduce((sum,x)=>sum+Number(x.price)*Number(x.count),0);const remaining=Math.max(0,10-cartTotal);done(p.name+" cart లో చేర్చాను. ఒక్కొక్కటి "+p.price+" రూపాయలు. Cart మొత్తం "+cartTotal.toFixed(2)+" రూపాయలు. "+(remaining>0?"Minimum order ₹100 కోసం ఇంకా "+remaining.toFixed(2)+" రూపాయలు విలువైన items add చేయండి.":"₹100 minimum చేరుకుంది. Order పెట్టవచ్చు."));}
     return;
    }
    $("search").value=cleanQuery(spoken);if($("homeSearchInput"))$("homeSearchInput").value=cleanQuery(spoken);if($("voiceSearchInput"))$("voiceSearchInput").value=cleanQuery(spoken);
