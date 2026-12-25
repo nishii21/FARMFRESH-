@@ -591,7 +591,7 @@ $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style=
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
 const platformFee=Number((cartTotal*0.05).toFixed(2));$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br>FarmFresh service (5%): ₹"+platformFee.toFixed(2)+"<br><b>Grand Total: ₹"+(cartTotal+25+platformFee).toFixed(2)+"</b>";
 const remaining=Math.max(0,100-cartTotal);
-const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹10 · Add items worth ₹10";
+const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹100 · Add items worth ₹100";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
 }
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
@@ -735,8 +735,8 @@ async function placeOrder(){
   items:cart.map(p=>({productId:p.id,name:p.name,price:Number(p.price),quantity:p.count,unit:p.qty||""})),
   productTotal:cartTotal,
   deliveryFee:25,
-  platformFee:5,
-  total:cartTotal+30,
+  platformFee:Number((cartTotal*0.05).toFixed(2)),
+  total:Number((cartTotal+25+Number((cartTotal*0.05).toFixed(2))).toFixed(2)),
   customerLocation:currentCoords||null
  };
  showOrderMessage("Placing your order...");
