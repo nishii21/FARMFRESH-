@@ -1323,7 +1323,7 @@ export default {
             const replyUrl = String(env.FARMFRESH_EMAIL_REPLY_URL || "").trim();
             const mailSecret = String(env.FARMFRESH_EMAIL_SYNC_SECRET || "").trim();
             const from = String(ticket.emailFrom || ticket.senderName || "");
-            const recipient = from.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+            const recipient = from.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
             if (!replyUrl || !mailSecret || !recipient) {
               return json({success:false,error:"Gmail reply is not configured or the sender email is invalid."},503,origin);
             }
