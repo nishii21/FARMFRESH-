@@ -619,7 +619,7 @@ export default {
         const farmerMobile=await verifyFarmerSession(token,env);
         const orders=(await readCollectionByField(env,"orders","farmerMobile",farmerMobile)).filter(o=>String(o.status||"").toLowerCase()==="delivered");
         const settlements=await readCollection(env,"farmerSettlements");
-        const rows=orders.map(o=>{const record=settlements.find(x=>x.orderId===o.id);return {orderId:o.id,amount:Math.max(0,Number(o.productTotal??o.total)||0),deliveredAt:o.deliveredAt||null,status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""};}).sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")));
+        const rows=orders.map(o=>{const record=settlements.find(x=>x.orderId===o.id);return {orderId:o.id,amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),deliveredAt:o.deliveredAt||null,status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""};}).sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")));
         return json({success:true,orders:rows,total:rows.reduce((n,x)=>n+x.amount,0),pending:rows.filter(x=>x.status!=="paid").reduce((n,x)=>n+x.amount,0),paid:rows.filter(x=>x.status==="paid").reduce((n,x)=>n+x.amount,0)},200,origin);
       }
       if (path === "/seller/profile" && request.method === "GET") {
@@ -1372,7 +1372,7 @@ export default {
             const record=ledger.find(x=>x.orderId===o.id),collection=cod.find(x=>x.orderId===o.id);
             const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(o.farmerMobile)).catch(()=>null);
             const farmer=farmerDoc?.fields?Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-            rows.push({orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",amount:Math.max(0,Number(o.total)||0),deliveredAt:o.deliveredAt||null,codReceived:collection?.status==="received",status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""});
+            rows.push({orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),deliveredAt:o.deliveredAt||null,codReceived:collection?.status==="received",status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""});
           }
           return json({success:true,settlements:rows.sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")))},200,origin);
         }
@@ -1385,7 +1385,7 @@ export default {
           if(codDoc?.fields?.status?.stringValue!=="received")return json({success:false,error:"Admin COD receipt must be confirmed before farmer payout."},409,origin);
           const current=await readDocumentWithVersion(env,"farmerSettlements",orderId).catch(()=>null);
           if(current?.data?.status==="paid")return json({success:true,orderId,status:"paid",alreadyPaid:true},200,origin);
-          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,Number(order.data.productTotal??order.data.total)||0),status:"paid",reference,paidAt,updatedAt:paidAt};
+          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,(Number(order.data.productTotal??order.data.total)||0)-(Number(order.data.platformFee)||0)),status:"paid",reference,paidAt,updatedAt:paidAt};
           await saveDocument(env,"farmerSettlements",orderId,record);
           return json({success:true,orderId,status:"paid",paidAt},200,origin);
         }
@@ -1543,7 +1543,7 @@ export default {
         orderData.productTotal=Number(productSubtotal.toFixed(2));
         orderData.deliveryFee=FARMFRESH_DELIVERY_FEE;
         orderData.platformFee=Number((productSubtotal*FARMFRESH_PLATFORM_RATE).toFixed(2));
-        orderData.total=Number((productSubtotal+FARMFRESH_DELIVERY_FEE+orderData.platformFee).toFixed(2));
+        orderData.total=Number((productSubtotal+FARMFRESH_DELIVERY_FEE).toFixed(2));
         const firstProduct=Array.isArray(orderData.items)?orderData.items.find(item=>item.productId):null;
         if(firstProduct?.productId){
           try{
