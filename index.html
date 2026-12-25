@@ -837,7 +837,10 @@ function openFarmFreshHomeTracking(orders){
  if(window.ffHomeTrackingDismissedUntilHomeReentry)return;
  const deliveredKey="farmfreshOrderReceivedPopupAcknowledged_"+String(currentUser.mobile||"");
  const globalDeliveredKey="farmfreshOrderReceivedPopupAcknowledged_global";
+ const migrationKey="farmfreshDeliveredHistoryMigrated_v20_"+String(currentUser.mobile||"");
  let shown=[];try{const userShown=JSON.parse(localStorage.getItem(deliveredKey)||"[]");const globalShown=JSON.parse(localStorage.getItem(globalDeliveredKey)||"[]");shown=[...(Array.isArray(userShown)?userShown:[]),...(Array.isArray(globalShown)?globalShown:[])];}catch{shown=[];}
+ // One-time cleanup: existing delivered orders are history, not new delivery alerts.
+ try{if(!localStorage.getItem(migrationKey)){const oldDelivered=list.filter(o=>o&&(o.deliveredAt||String(o.status||"").toLowerCase()==="delivered")&&o.id).map(o=>String(o.id));shown=[...new Set([...shown,...oldDelivered])];localStorage.setItem(deliveredKey,JSON.stringify(shown.slice(-200)));localStorage.setItem(globalDeliveredKey,JSON.stringify(shown.slice(-200)));localStorage.setItem(migrationKey,"1");}}catch(e){console.warn("Could not migrate old delivered orders:",e);}
  // Check every order, not only the newest: a newer active order must not hide a completed delivery.
  const deliveredOrder=list.find(o=>(o&&(o.deliveredAt||String(o.status||"").toLowerCase()==="delivered"))&&o.id&&!shown.includes(String(o.id)));
  if(deliveredOrder){
