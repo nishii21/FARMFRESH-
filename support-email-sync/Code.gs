@@ -15,12 +15,17 @@ function syncFarmFreshSupportEmails() {
 
   // Import only genuine Primary inbox mail addressed to FarmFresh Support. This avoids
   // newsletters, promotions, social notifications and automated setup/update emails.
-  const threads = GmailApp.search("in:inbox category:primary to:" + SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL, 0, 50);
+  const threads = GmailApp.search("in:inbox to:" + SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL, 0, 100);
   threads.forEach(thread => {
     thread.getMessages().forEach(mail => {
       const from = mail.getFrom() || "";
       const to = mail.getTo() || "";
-      if (!to.toLowerCase().includes(SUPPORT_EMAIL) || from.toLowerCase().includes(SUPPORT_EMAIL)) return;
+      // Gmail search returns whole threads. Re-check EACH message so old/unrelated
+      // messages in a matching thread are never imported into FarmFresh.
+      const toAddresses = (to.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [])
+        .map(address => address.toLowerCase());
+      if (!toAddresses.includes(SUPPORT_EMAIL) ||
+          from.toLowerCase().includes(SUPPORT_EMAIL)) return;
 
       const response = UrlFetchApp.fetch(workerUrl + "/support/email-ingest", {
         method: "post",
