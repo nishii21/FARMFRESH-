@@ -160,8 +160,9 @@ async function reviewCancellationRequest(id,decision){const accepting=decision==
 window.reviewCancellationRequest=reviewCancellationRequest;
 async function requestAdminCancellation(orderId){
  const message="Admin cancellation help requested.\\nOrder ID: "+orderId+"\\nPlease review this order and send a cancellation request to the farmer for confirmation.";
- try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(orderId);}catch(e){}
- try{await api("/support/messages",{method:"POST",body:JSON.stringify({role:"farmer",subject:"Admin cancellation request · "+orderId,message})});msg("ordersMsg","✅ Order ID copied and Admin support ticket sent. Admin will review it.");await loadOrders();}
+ let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(orderId);copied=true;}}catch(e){}
+ if(!copied){try{const box=document.createElement("textarea");box.value=orderId;box.style.position="fixed";box.style.opacity="0";document.body.append(box);box.select();copied=document.execCommand("copy");box.remove();}catch(e){}}
+ try{await api("/support/messages",{method:"POST",body:JSON.stringify({role:"farmer",subject:"Admin cancellation request · "+orderId,message})});msg("ordersMsg",(copied?"✅ Order ID copied. ":"⚠️ Please copy Order ID: "+orderId+". ")+"Admin support ticket sent. Admin will review it.");await loadOrders();}
  catch(e){msg("ordersMsg","Support message failed: "+e.message);}
 }
 window.requestAdminCancellation=requestAdminCancellation;
