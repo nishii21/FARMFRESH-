@@ -197,7 +197,41 @@ async function updateOrderStatus(id){try{const nextStatus=$("status-"+id).value;
   setTimeout(()=>entry.map.invalidateSize(),100);
  });
 }
-document.addEventListener("DOMContentLoaded",()=>{if(location.pathname.endsWith("dashboard.html"))loadProfile();if(location.pathname.endsWith("location.html")){initMap();loadProfile();$("shopAddress")?.addEventListener("input",updateLocationSaveButton)}if(location.pathname.endsWith("products.html")){loadProducts();window.addEventListener("focus",()=>loadProducts());window.addEventListener("pageshow",()=>loadProducts());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadProducts();});}if(["orders.html","to-pack.html","packed.html","cancelled.html"].some(p=>location.pathname.endsWith(p))){loadOrders();setInterval(()=>{if(document.visibilityState==="visible")loadOrders();},5000);}if((location.pathname.endsWith("/farmer/")||location.pathname.endsWith("/farmer/index.html")||location.pathname.endsWith("index.html"))&&sessionToken){location.replace("dashboard.html");}});
+function ffFarmerOrderAlert(order){
+ const id=String(order?.id||"").slice(0,24);
+ if(!id)return;
+ let box=document.getElementById("ffFarmerNewOrderAlert");
+ if(!box){
+  box=document.createElement("div");box.id="ffFarmerNewOrderAlert";
+  box.style.cssText="position:fixed;z-index:99999;inset:12px 12px auto;background:#fff;border:2px solid #168447;border-radius:16px;padding:16px;box-shadow:0 8px 30px #0003;font:600 16px system-ui;color:#173b25";
+  const title=document.createElement("div");title.textContent="🔔 FarmFreshలో కొత్త ఆర్డర్ వచ్చింది!";
+  const detail=document.createElement("p");detail.id="ffFarmerNewOrderText";detail.style.cssText="margin:10px 0";
+  const close=document.createElement("button");close.type="button";close.textContent="చూశాను";close.style.cssText="background:#168447;color:white;border:0;border-radius:10px;padding:10px 18px;font-weight:700";
+  close.onclick=()=>box.remove();box.append(title,detail,close);document.body.appendChild(box);
+ }
+ const detail=document.getElementById("ffFarmerNewOrderText");
+ if(detail)detail.textContent="Order #"+id+" · ఆర్డర్స్ పేజీ ఓపెన్ చేసి వివరాలు చూడండి.";
+ try{if("vibrate" in navigator)navigator.vibrate([250,120,250]);}catch{}
+ try{const C=window.AudioContext||window.webkitAudioContext;if(C){const ctx=new C();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.value=.18;osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.45);osc.onended=()=>ctx.close();}}catch{}
+}
+async function ffCheckForNewFarmerOrders(){
+ if(!sessionToken||!document.body||location.pathname.endsWith("index.html")||location.pathname.endsWith("/farmer/"))return;
+ try{
+  const data=await api("/seller/orders");
+  const orders=Array.isArray(data.orders)?data.orders:[];
+  const key="farmfreshFarmerKnownOrderIds";
+  let known=null;try{known=JSON.parse(localStorage.getItem(key)||"null")}catch{}
+  const ids=orders.map(o=>String(o.id||"")).filter(Boolean);
+  if(!Array.isArray(known)){localStorage.setItem(key,JSON.stringify(ids.slice(0,200)));return;}
+  const knownSet=new Set(known);
+  const fresh=orders.filter(o=>o.id&&!knownSet.has(String(o.id))&&
+   Date.now()-Date.parse(o.createdAt||"")<15*60*1000&&
+   !["cancelled","delivered"].includes(String(o.status||"").toLowerCase()));
+  localStorage.setItem(key,JSON.stringify([...new Set([...ids,...known])].slice(0,200)));
+  if(fresh.length)ffFarmerOrderAlert(fresh[0]);
+ }catch(error){console.warn("Farmer new-order check failed:",error.message);}
+}
+document.addEventListener("DOMContentLoaded",()=>{if(sessionToken&&!location.pathname.endsWith("index.html")){ffCheckForNewFarmerOrders();setInterval(()=>{if(document.visibilityState==="visible")ffCheckForNewFarmerOrders();},5000);}if(location.pathname.endsWith("dashboard.html"))loadProfile();if(location.pathname.endsWith("location.html")){initMap();loadProfile();$("shopAddress")?.addEventListener("input",updateLocationSaveButton)}if(location.pathname.endsWith("products.html")){loadProducts();window.addEventListener("focus",()=>loadProducts());window.addEventListener("pageshow",()=>loadProducts());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadProducts();});}if(["orders.html","to-pack.html","packed.html","cancelled.html"].some(p=>location.pathname.endsWith(p))){loadOrders();setInterval(()=>{if(document.visibilityState==="visible")loadOrders();},5000);}if((location.pathname.endsWith("/farmer/")||location.pathname.endsWith("/farmer/index.html")||location.pathname.endsWith("index.html"))&&sessionToken){location.replace("dashboard.html");}});
 async function loadFarmerSettlements(){
  const target=$("farmerSettlementHistory");if(!target||!sessionToken)return;
  target.textContent="Loading settlement history…";
