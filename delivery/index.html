@@ -40,6 +40,14 @@
 .incoming-offer-actions button{margin:0;min-height:52px;font-size:16px}
 .incoming-offer-actions .reject{background:#fff0f0;color:#a12626;border:2px solid #efc2c2}
 .incoming-offer-note{font-size:12px;color:#65756a;margin-top:10px}
+.delivery-success-overlay{position:fixed;inset:0;z-index:15000;background:rgba(8,24,14,.78);display:flex;align-items:center;justify-content:center;padding:20px}
+.delivery-success-overlay.hidden{display:none!important}
+.delivery-success-box{width:min(390px,100%);background:#fff;border-radius:24px;padding:28px 22px;text-align:center;box-shadow:0 20px 70px #0006;border:2px solid #b8dfc0}
+.delivery-success-icon{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#e7f7eb;color:#168447;font-size:43px;font-weight:900}
+.delivery-success-title{font-size:24px;font-weight:950;color:#176b3a;margin:0 0 8px}
+.delivery-success-text{color:#52665a;line-height:1.6;margin:0 0 12px}
+.delivery-success-next{font-size:13px;color:#176b3a;font-weight:750}
+
 
 textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px;padding:13px;font:inherit}
 @media(min-width:700px){.drawer-panel{width:340px}}
@@ -149,6 +157,9 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <button class="menu-link" onclick="openDeliverySupport()">🎧 Contact Support</button>
  <button class="menu-link" onclick="logout()">↪ Logout</button>
  </aside>
+</div>
+<div id="deliverySuccessPopup" class="delivery-success-overlay hidden" role="alertdialog" aria-live="assertive" aria-modal="true">
+ <div class="delivery-success-box"><div class="delivery-success-icon">✓</div><h2 class="delivery-success-title">Order Delivered Successfully!</h2><p class="delivery-success-text">ధన్యవాదాలు! ఈ order customer‌కు విజయవంతంగా deliver అయింది.</p><p class="delivery-success-next">మీ తదుపరి New Orders చూపిస్తున్నాం…</p></div>
 </div>
 <div id="actionConfirmModal" class="action-confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="actionConfirmTitle"><section class="action-confirm-box"><div id="actionConfirmTitle" class="action-confirm-title">Confirm action</div><div id="actionConfirmText" class="action-confirm-text"></div><div class="action-confirm-actions"><button type="button" class="secondary" onclick="finishActionConfirm(false)">Cancel</button><button type="button" onclick="finishActionConfirm(true)">Yes, Confirm</button></div></section></div>
 <div id="incomingOfferModal" class="incoming-offer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="incomingOfferTitle">
@@ -705,9 +716,25 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 let actionConfirmResolver=null;
 function askActionConfirm(title,body,yesText){return new Promise(resolve=>{actionConfirmResolver=resolve;$("actionConfirmTitle").textContent=title;$("actionConfirmText").textContent=body;const yes=$("actionConfirmModal").querySelector(".action-confirm-actions button:last-child");yes.textContent=yesText||"Yes, Confirm";$("actionConfirmModal").classList.remove("hidden");});}
 function finishActionConfirm(yes){$("actionConfirmModal").classList.add("hidden");if(actionConfirmResolver){const resolve=actionConfirmResolver;actionConfirmResolver=null;resolve(!!yes);}}
+let deliverySuccessTimer=null;
+function showDeliverySuccessPopup(){
+ const popup=$("deliverySuccessPopup");if(!popup)return;
+ if(deliverySuccessTimer)clearTimeout(deliverySuccessTimer);
+ popup.classList.remove("hidden");
+ deliverySuccessTimer=setTimeout(()=>{
+  popup.classList.add("hidden");deliverySuccessTimer=null;
+  showView("new-offers");
+  window.scrollTo({top:0,behavior:"smooth"});
+ },2600);
+}
 async function completeDelivery(orderId){
  if(!await askActionConfirm("Confirm Delivery","ఈ order‌ను customer‌కు నిజంగా deliver చేశారా?","Mark as Delivered"))return;
- try{const r=await fetch(API+"/delivery/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||"Delivery completion failed");await loadOrders();showView("orders");message("areaMsg","✓ Order delivered successfully.");}
+ try{
+  const r=await fetch(API+"/delivery/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
+  const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||"Delivery completion failed");
+  await loadOrders();
+  showDeliverySuccessPopup();
+ }
  catch(e){showView("orders");message("orders",e.message)}
 }
 async function confirmPickup(orderId){
