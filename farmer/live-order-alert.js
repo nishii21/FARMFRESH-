@@ -4,6 +4,9 @@ if(window.__ffFarmerLiveOrderAlerts)return;
 window.__ffFarmerLiveOrderAlerts=true;
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let knownIds=null,lastSnapshot="",checking=false,audio=null;
+const SEEN_KEY="farmfreshFarmerAlertSeenOrders";
+function loadSeen(){try{return new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||"[]").map(String));}catch(e){return new Set();}}
+function saveSeen(ids){try{localStorage.setItem(SEEN_KEY,JSON.stringify([...ids].slice(-150)));}catch(e){}}
 function getToken(){try{return localStorage.getItem("farmfreshFarmerSession")||""}catch(e){return""}}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function unlockSound(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audio)audio=new C();if(audio.state==="suspended")audio.resume().catch(()=>{});}catch(e){}}
@@ -38,10 +41,23 @@ async function checkOrders(){
   const orders=Array.isArray(data.orders)?data.orders:[];
   const current=new Set(orders.map(o=>String(o.id||"")).filter(Boolean));
   const snapshot=orders.map(o=>[o.id,o.status,o.sellerStatus,o.updatedAt,o.packedAt,o.deliveryAssignedAt].map(v=>String(v??"")).join("|")).join("||");
-  if(knownIds===null){knownIds=current;lastSnapshot=snapshot;if(document.body.dataset.orderPage&&typeof window.loadOrders==="function")window.loadOrders();}
-  else{
-   const fresh=orders.filter(o=>o.id&&!knownIds.has(String(o.id)));
+  const seen=loadSeen();
+  if(knownIds===null){
+   knownIds=current;lastSnapshot=snapshot;
+   const now=Date.now();
+   const recentUnseen=orders.filter(o=>{
+    const id=String(o.id||"");
+    const created=Date.parse(o.createdAt||"");
+    return id&&!seen.has(id)&&Number.isFinite(created)&&now-created>=-60000&&now-created<=5*60*1000;
+   });
+   recentUnseen.forEach(o=>{seen.add(String(o.id));showOrder(o);});
+   current.forEach(id=>seen.add(id));saveSeen(seen);
+   if(document.body.dataset.orderPage&&typeof window.loadOrders==="function")window.loadOrders();
+  } else {
+   const fresh=orders.filter(o=>o.id&&!knownIds.has(String(o.id))&&!seen.has(String(o.id)));
    current.forEach(id=>knownIds.add(id));
+   fresh.forEach(o=>seen.add(String(o.id)));
+   saveSeen(seen);
    if(snapshot!==lastSnapshot&&document.body.dataset.orderPage&&typeof window.loadOrders==="function")window.loadOrders();
    lastSnapshot=snapshot;
    fresh.forEach(showOrder);
