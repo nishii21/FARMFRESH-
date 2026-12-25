@@ -59,7 +59,7 @@ html[data-admin-view^="support_"] #orderFilters,
 html[data-admin-view^="support_"] #orders,
 html[data-admin-view^="support_"] #ordersExtraLinks {display:none!important}
 html[data-admin-view^="support_"] #supportInbox {display:block!important}
-</style>
+\n/* Clear, message-style confirmation popup for Admin cancellation actions */\n.admin-action-popup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,30,18,.58)}.admin-action-popup.hidden{display:none!important}.admin-action-popup-card{width:min(100%,390px);padding:24px 20px 18px;border-radius:20px;background:#fff;text-align:center;box-shadow:0 18px 60px #071b0e55;animation:adminPopupIn .18s ease-out}.admin-action-popup-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#e8f4eb;color:#176b3a;font-size:30px;font-weight:800}.admin-action-popup-icon.success{background:#e5f7eb;color:#16803d}.admin-action-popup-icon.error{background:#fff0ed;color:#c0392b}.admin-action-popup-card h3{margin:5px 0 9px;font-size:19px;color:#183323}.admin-action-popup-card p{margin:0 0 18px;color:#53665a;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.admin-action-popup-actions{display:flex;gap:9px}.admin-action-popup-actions button{margin:0;min-height:44px}.admin-action-popup-actions .secondary{background:#edf3ee}@keyframes adminPopupIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}\n</style>
 <link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#176b3a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -68,6 +68,17 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <script>document.documentElement.dataset.adminView=new URLSearchParams(location.search).get("view")||"home";</script>
 </head>
 <body>
+<div id="adminActionPopup" class="admin-action-popup hidden" role="dialog" aria-modal="true" aria-labelledby="adminActionPopupTitle" aria-describedby="adminActionPopupMessage" aria-hidden="true">
+ <div class="admin-action-popup-card">
+  <div id="adminActionPopupIcon" class="admin-action-popup-icon">?</div>
+  <h3 id="adminActionPopupTitle">Confirm Action</h3>
+  <p id="adminActionPopupMessage"></p>
+  <div class="admin-action-popup-actions">
+   <button id="adminActionPopupCancel" type="button" class="secondary" onclick="closeAdminActionPopup(false)">Not Now</button>
+   <button id="adminActionPopupOk" type="button" onclick="closeAdminActionPopup(true)">Continue</button>
+  </div>
+ </div>
+</div>
 <header><h1>🌿 FarmFresh Admin</h1><p>Orders & Delivery Partner Assignment</p></header>
 <main>
 <section class="panel hidden" id="loginPanel">
@@ -194,7 +205,27 @@ function renderSupportInbox(){
   return "<details class='order'><summary style='font-weight:700;cursor:pointer'>"+esc(t.subject||"Support message")+" · "+esc(supportRoleLabel(role))+" · "+esc(adminDateTime(t.createdAt))+"</summary><div style='padding-top:12px'>"+body+"</div></details>";
  }).join("");
 }
-async function sendAdminCancellationRequest(orderId){if(!confirm("Order "+orderId+" కోసం Farmer‌కు cancellation request పంపాలా? Farmer accept చేసిన తర్వాతే Customer order cancelled అవుతుంది."))return;try{await api("/admin/orders/cancellation-request",{method:"POST",body:JSON.stringify({orderId,reason:"Farmer requested cancellation through Support"})});$("supportActionMessage").textContent="✅ Cancellation request sent to Farmer. Farmer accept చేసిన తర్వాత Customer app లో Cancelled కనిపిస్తుంది.";await refresh();}catch(e){$("supportActionMessage").textContent="❌ "+e.message;}}
+let adminActionPopupResolve=null;
+function showAdminActionPopup({title,message,kind="info",confirmLabel="OK",cancelLabel="",confirmOnly=false}){
+ const overlay=$("adminActionPopup"),icon=$("adminActionPopupIcon"),heading=$("adminActionPopupTitle"),body=$("adminActionPopupMessage"),ok=$("adminActionPopupOk"),cancel=$("adminActionPopupCancel");
+ icon.textContent=kind==="success"?"✓":kind==="error"?"!":"?";
+ icon.className="admin-action-popup-icon "+kind;heading.textContent=title;body.textContent=message;ok.textContent=confirmLabel;
+ cancel.classList.toggle("hidden",!cancelLabel||confirmOnly);overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");
+ return new Promise(resolve=>{adminActionPopupResolve=resolve;});
+}
+function closeAdminActionPopup(value){$("adminActionPopup").classList.add("hidden");$("adminActionPopup").setAttribute("aria-hidden","true");if(adminActionPopupResolve){const done=adminActionPopupResolve;adminActionPopupResolve=null;done(value);}}
+async function sendAdminCancellationRequest(orderId){
+ const confirmed=await showAdminActionPopup({title:"Cancellation Request",message:"Order ID: "+orderId+"\n\nఈ order cancellation request Farmer‌కు పంపాలా? Farmer Accept చేసిన తర్వాతే Customer app‌లో order Cancelled అవుతుంది.",kind:"info",confirmLabel:"Send Request",cancelLabel:"Not Now"});
+ if(!confirmed)return;
+ try{
+  await api("/admin/orders/cancellation-request",{method:"POST",body:JSON.stringify({orderId,reason:"Farmer requested cancellation through Support"})});
+  $("supportActionMessage").textContent="Cancellation request sent to Farmer.";await refresh();
+  await showAdminActionPopup({title:"Request Sent Successfully",message:"Order ID: "+orderId+"\n\nFarmer‌కు cancellation request పంపించాం. Farmer Accept చేసిన తర్వాత Customer app‌లో order Cancelled అని కనిపిస్తుంది.",kind:"success",confirmLabel:"OK",confirmOnly:true});
+ }catch(e){
+  $("supportActionMessage").textContent="Cancellation request failed: "+e.message;
+  await showAdminActionPopup({title:"Request Not Sent",message:e.message||"దయచేసి మళ్లీ ప్రయత్నించండి.",kind:"error",confirmLabel:"OK",confirmOnly:true});
+ }
+}
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;supportReplySaving=true;try{const result=await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("supportActionMessage").textContent=result.emailSent?"Email reply sent successfully.":"Reply saved to the support conversation.";await loadSupportInbox(true);}catch(e){$("supportActionMessage").textContent=e.message;}finally{supportReplySaving=false;}}
 async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved"){supportFilter="all";document.querySelectorAll("#supportStatusFilters [data-support-filter]").forEach(btn=>{const active=btn.getAttribute("data-support-filter")==="all";btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});}await loadSupportInbox(true);await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
 async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];renderWalletSettlement();const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
