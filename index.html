@@ -827,24 +827,46 @@ function renderFarmFreshOrders(orders,targetId="orderList"){
 }
 function openFarmFreshHomeTracking(orders){
  const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
- const active=(orders||[]).find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered")||(orders||[])[0];
- if(!active){$("homeOrderTrackingContent").innerHTML="<p class=muted>No recent order found.</p>";return;}
+ const list=Array.isArray(orders)?orders:[];
+ if(!list.length)return;
+ const latest=list[0];
+ const latestDelivered=!!(latest.deliveredAt||String(latest.status||"").toLowerCase()==="delivered");
+ const deliveredId=String(latest.id||"");
+ const deliveredKey="farmfreshOrderReceivedPopupShown_"+String(currentUser.mobile||"");
+ if(latestDelivered&&deliveredId){
+  let shown=[];try{shown=JSON.parse(localStorage.getItem(deliveredKey)||"[]");if(!Array.isArray(shown))shown=[];}catch{shown=[];}
+  if(!shown.includes(deliveredId)){
+   shown.push(deliveredId);
+   try{localStorage.setItem(deliveredKey,JSON.stringify(shown.slice(-50)));}catch(e){console.warn("Could not save delivery popup state:",e);}
+   if(window.ffHomeTrackingAutoCloseTimer)clearTimeout(window.ffHomeTrackingAutoCloseTimer);
+   window.ffCurrentHomeTrackingOrderId=deliveredId;
+   const title=$("homeOrderTrackingTitle");
+   if(title)title.textContent="✅ Order Received";
+   $("homeOrderTrackingContent").innerHTML='<div style="text-align:center;padding:24px 12px"><div style="font-size:54px;line-height:1.3">🎉</div><h2 style="color:#176b3a;margin:8px 0">Order Received Successfully!</h2><p style="font-size:15px;color:#526b58;margin:8px 0">మీ FarmFresh order delivered అయింది. ధన్యవాదాలు!</p><div style="font-size:13px;color:#647568">Order ID: '+escapeHTML(deliveredId)+'</div></div>';
+   popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
+   window.ffHomeTrackingAutoCloseTimer=setTimeout(()=>{
+    popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
+    if(title)title.textContent="📦 Your Order Tracking";
+    window.ffHomeTrackingAutoCloseTimer=null;
+   },5000);
+  }
+  return;
+ }
+ const active=list.find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered");
+ if(!active)return;
  const orderId=String(active.id||"");
  const dismissedKey="farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile||"");
  const initializedKey="farmfreshTrackingPopupInitialized_"+String(currentUser.mobile||"");
- // Hide the already-existing testing order once; new order IDs will still open the popup.
  if(!localStorage.getItem(initializedKey)){
   localStorage.setItem(initializedKey,"1");
   localStorage.setItem(dismissedKey,orderId);
   popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
   return;
  }
- if(localStorage.getItem(dismissedKey)===orderId){
-  popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
-  return;
- }
+ if(localStorage.getItem(dismissedKey)===orderId)return;
  window.ffCurrentHomeTrackingOrderId=orderId;
- // Show the popup BEFORE creating Leaflet maps; hidden containers report zero width/height.
+ const title=$("homeOrderTrackingTitle");
+ if(title)title.textContent="📦 Your Order Tracking";
  popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
  renderFarmFreshOrders([active],"homeOrderTrackingContent");
  const mapId="ff-home-customer-map-"+String(active.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");
@@ -855,9 +877,7 @@ function openFarmFreshHomeTracking(orders){
    renderFarmFreshCustomerOrderMaps([active],"homeOrderTrackingContent");
    const entry=window.ffCustomerOrderMaps&&window.ffCustomerOrderMaps[mapId];
    if(entry&&entry.element===mapEl)entry.map.invalidateSize(true);
-  }else{
-   mapEl.textContent="Map is loading. Please check your internet connection and refresh.";
-  }
+  }else mapEl.textContent="Map is loading. Please check your internet connection and refresh.";
  },350);
 }
 function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}if(window.ffCurrentHomeTrackingOrderId&&currentUser.mobile){localStorage.setItem("farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile),window.ffCurrentHomeTrackingOrderId);}}
