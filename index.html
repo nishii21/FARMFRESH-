@@ -838,20 +838,26 @@ function openFarmFreshHomeTracking(orders){
   if(window.ffHomeTrackingAutoCloseTimer)clearTimeout(window.ffHomeTrackingAutoCloseTimer);
   window.ffCurrentHomeTrackingOrderId=deliveredId;
   const title=$("homeOrderTrackingTitle");
-  if(title)title.textContent="✅ Order Received";
-  $("homeOrderTrackingContent").innerHTML='<div style="text-align:center;padding:24px 12px"><div style="font-size:54px;line-height:1.3">🎉</div><h2 style="color:#176b3a;margin:8px 0">Order Received Successfully!</h2><p style="font-size:15px;color:#526b58;margin:8px 0">మీ FarmFresh order delivered అయింది. ధన్యవాదాలు!</p><div style="font-size:13px;color:#647568">Order ID: '+escapeHTML(deliveredId)+'</div></div>';
+  if(title)title.textContent="✅ Order Delivered";
+  const headerActions=popup.querySelector(".ff-tracking-card > div > div");
+  const intro=popup.querySelector(".ff-tracking-card > p");
+  const refreshButton=popup.querySelector(".ff-tracking-card > button");
+  if(headerActions)headerActions.style.display="none";
+  if(intro)intro.style.display="none";
+  if(refreshButton)refreshButton.style.display="none";
+  $("homeOrderTrackingContent").innerHTML='<div style="text-align:center;padding:24px 12px"><div style="font-size:54px;line-height:1.3">🎉</div><h2 style="color:#176b3a;margin:8px 0">Order Received Successfully!</h2><p style="font-size:15px;color:#526b58;margin:8px 0">మీ FarmFresh order delivered అయింది. ధన్యవాదాలు!</p><div style="font-size:13px;color:#647568;margin-bottom:18px">Order ID: '+escapeHTML(deliveredId)+'</div><button type="button" onclick="acknowledgeFarmFreshDelivery()" style="width:100%;padding:14px 20px;border:0;border-radius:12px;background:#176b3a;color:#fff;font-size:17px;font-weight:800">✓ Received</button></div>';
   popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
-  // Save only after the popup has actually been shown.
+  // Save only after the popup has actually been shown. It remains until customer confirmation.
   shown.push(deliveredId);try{localStorage.setItem(deliveredKey,JSON.stringify(shown.slice(-50)));}catch(e){console.warn("Could not save delivery popup state:",e);}
-  window.ffHomeTrackingAutoCloseTimer=setTimeout(()=>{
-   popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");
-   if(title)title.textContent="📦 Your Order Tracking";
-   window.ffHomeTrackingAutoCloseTimer=null;
-   const active=list.find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered");
-   if(active)openFarmFreshHomeTracking(list.filter(o=>String(o.id)!==deliveredId));
-  },5000);
+  window.ffHomeTrackingAutoCloseTimer=null;
   return;
  }
+ const headerActions=popup.querySelector(".ff-tracking-card > div > div");
+ const intro=popup.querySelector(".ff-tracking-card > p");
+ const refreshButton=popup.querySelector(".ff-tracking-card > button");
+ if(headerActions)headerActions.style.display="";
+ if(intro)intro.style.display="";
+ if(refreshButton)refreshButton.style.display="";
  const active=list.find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered");
  if(!active)return;
  const orderId=String(active.id||"");
@@ -889,7 +895,8 @@ function resizeFarmFreshHomeTracking(delta){
  popup.style.setProperty("--ff-track-font",size+"px");
  popup.style.setProperty("--ff-track-width",Math.min(94,Math.max(78,size*7.5))+"vw");
  popup.style.setProperty("--ff-track-max",Math.round(size*26)+"px");
-}function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}if(window.ffCurrentHomeTrackingOrderId&&currentUser.mobile){localStorage.setItem("farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile),window.ffCurrentHomeTrackingOrderId);}}
+}function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}if(window.ffCurrentHomeTrackingOrderId&&currentUser?.mobile){localStorage.setItem("farmfreshTrackingPopupDismissedOrder_"+String(currentUser.mobile),window.ffCurrentHomeTrackingOrderId);}}
+function acknowledgeFarmFreshDelivery(){closeFarmFreshHomeTracking();const title=$("homeOrderTrackingTitle");if(title)title.textContent="📦 Your Order Tracking";window.ffCurrentHomeTrackingOrderId=null;const popup=$("homeOrderTrackingPopup");if(popup){const actions=popup.querySelector(".ff-tracking-card > div > div"),intro=popup.querySelector(".ff-tracking-card > p"),refresh=popup.querySelector(".ff-tracking-card > button");if(actions)actions.style.display="";if(intro)intro.style.display="";if(refresh)refresh.style.display="";}}
 async function loadOrders(){
  if(!currentUser?.mobile)return;
  const mobile=String(currentUser.mobile);
