@@ -1,93 +1,239 @@
 /**
- * FarmFresh Gmail -> Admin Support Inbox sync.
- * Uses Apps Script's built-in GmailApp service; Gmail API enablement is not required.
- * Script properties required:
- * FARMFRESH_WORKER_URL
- * FARMFRESH_EMAIL_SYNC_SECRET
+ * FarmFresh Support Email Sync + Gmail Reply
+ *
+ * Script Properties:
+ *   FARMFRESH_WORKER_URL
+ *   FARMFRESH_EMAIL_SYNC_SECRET
+ *
+ * Support mailbox: farmfreshcontactsupport@gmail.com
  */
 const SUPPORT_EMAIL = "farmfreshcontactsupport@gmail.com";
+const MAX_EMAILS_PER_SYNC = 100;
+const MAX_BODY_LENGTH = 10000;
 
-function syncFarmFreshSupportEmails() {
+function farmFreshJson(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function farmFreshSecret() {
+  const secret = String(
+    PropertiesService.getScriptProperties()
+      .getProperty("FARMFRESH_EMAIL_SYNC_SECRET") || ""
+  ).trim();
+  if (!secret) throw new Error("Missing FARMFRESH_EMAIL_SYNC_SECRET Script Property.");
+  return secret;
+}
+
+function farmFreshConfig() {
   const props = PropertiesService.getScriptProperties();
-  const workerUrl = (props.getProperty("FARMFRESH_WORKER_URL") || "").replace(/\/$/, "");
-  const secret = props.getProperty("FARMFRESH_EMAIL_SYNC_SECRET") || "";
-  if (!workerUrl || !secret) throw new Error("Missing FarmFresh Script Properties.");
+  const workerUrl = String(
+    props.getProperty("FARMFRESH_WORKER_URL") || ""
+  ).trim().replace(/\/+$/, "");
+  const secret = farmFreshSecret();
+  if (!workerUrl) throw new Error("Missing FARMFRESH_WORKER_URL Script Property.");
+  return { workerUrl: workerUrl, secret: secret };
+}
 
-  // Import only genuine Primary inbox mail addressed to FarmFresh Support. This avoids
-  // newsletters, promotions, social notifications and automated setup/update emails.
-  const threads = GmailApp.search("in:inbox to:" + SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL, 0, 100);
-  threads.forEach(thread => {
-    thread.getMessages().forEach(mail => {
-      const from = mail.getFrom() || "";
-      const to = mail.getTo() || "";
-      // Gmail search returns whole threads. Re-check EACH message so old/unrelated
-      // messages in a matching thread are never imported into FarmFresh.
-      const toAddresses = (to.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [])
-        .map(address => address.toLowerCase());
-      if (!toAddresses.includes(SUPPORT_EMAIL) ||
-          from.toLowerCase().includes(SUPPORT_EMAIL)) return;
-
-      const response = UrlFetchApp.fetch(workerUrl + "/support/email-ingest", {
-        method: "post",
-        contentType: "application/json",
-        headers: { "X-FarmFresh-Mail-Secret": secret },
-        payload: JSON.stringify({
-          gmailMessageId: mail.getId(),
-          emailFrom: from,
-          emailTo: to,
-          subject: mail.getSubject() || "Email Support",
-          message: (mail.getPlainBody() || "").slice(0, 10000) || "(No plain-text message body)",
-          receivedAt: mail.getDate().toISOString()
-        }),
-        muteHttpExceptions: true
-      });
-      if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
-        console.error("FarmFresh ingest failed: " + mail.getId() + " " + response.getResponseCode() + " " + response.getContentText());
-      }
-    });
+function farmFreshAddresses(value) {
+  return (String(value || "").match(
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
+  ) || []).map(function(address) {
+    return address.toLowerCase();
   });
 }
 
-function installFarmFreshEmailSyncTrigger() {
-  ScriptApp.getProjectTriggers()
-    .filter(t => t.getHandlerFunction() === "syncFarmFreshSupportEmails")
-    .forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger("syncFarmFreshSupportEmails").timeBased().everyMinutes(5).create();
+function farmFreshIsAutomated(from) {
+  const addresses = farmFreshAddresses(from);
+  if (!addresses.length) return true;
+  return addresses.some(function(address) {
+    return /(^|[._+-])(no[-_.]?reply|mailer[-_.]?daemon|donotreply|newsletter)([.@_+-]|$)/i.test(address);
+  });
 }
 
 /**
- * Worker -> Gmail outbound reply endpoint.
- * Deploy this Apps Script project as a Web app after updating the live project.
- * Required Script Property: FARMFRESH_EMAIL_SYNC_SECRET (same secret as the Worker).
+ * Imports only Primary-category inbox messages addressed to the exact
+ * support mailbox. The Worker should deduplicate using gmailMessageId.
+ */
+function syncFarmFreshSupportEmails() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    console.log("FarmFresh sync skipped: another sync is running.");
+    return;
+  }
+
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  try {
+    const config = farmFreshConfig();
+    const query = "in:inbox category:primary to:" +
+      SUPPORT_EMAIL + " -from:" + SUPPORT_EMAIL;
+    const threads = GmailApp.search(query, 0, MAX_EMAILS_PER_SYNC);
+
+    threads.forEach(function(thread) {
+      thread.getMessages().forEach(function(mail) {
+        try {
+          const from = mail.getFrom() || "";
+          const to = mail.getTo() || "";
+          const recipients = farmFreshAddresses(to);
+
+          if (!recipients.includes(SUPPORT_EMAIL)) {
+            skipped++;
+            return;
+          }
+          if (farmFreshAddresses(from).includes(SUPPORT_EMAIL)) {
+            skipped++;
+            return;
+          }
+          if (farmFreshIsAutomated(from)) {
+            skipped++;
+            return;
+          }
+
+          const payload = {
+            gmailMessageId: mail.getId(),
+            emailFrom: from,
+            emailTo: to,
+            subject: mail.getSubject() || "FarmFresh Support",
+            message: (mail.getPlainBody() || "").slice(0, MAX_BODY_LENGTH) ||
+              "(No plain-text message body)",
+            receivedAt: mail.getDate().toISOString()
+          };
+
+          const response = UrlFetchApp.fetch(
+            config.workerUrl + "/support/email-ingest",
+            {
+              method: "post",
+              contentType: "application/json",
+              headers: { "X-FarmFresh-Mail-Secret": config.secret },
+              payload: JSON.stringify(payload),
+              muteHttpExceptions: true
+            }
+          );
+
+          const status = response.getResponseCode();
+          if (status >= 200 && status < 300) {
+            imported++;
+          } else {
+            failed++;
+            console.error(
+              "FarmFresh ingest failed. Message ID: " + mail.getId() +
+              " HTTP: " + status + " Response: " + response.getContentText()
+            );
+          }
+        } catch (error) {
+          failed++;
+          console.error("FarmFresh message processing failed: " + String(error));
+        }
+      });
+    });
+
+    console.log(
+      "FarmFresh sync finished. Imported: " + imported +
+      ", Skipped: " + skipped + ", Failed: " + failed
+    );
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Replaces the existing sync trigger with one five-minute trigger. */
+function installFarmFreshEmailSyncTrigger() {
+  farmFreshConfig();
+  ScriptApp.getProjectTriggers()
+    .filter(function(trigger) {
+      return trigger.getHandlerFunction() === "syncFarmFreshSupportEmails";
+    })
+    .forEach(function(trigger) {
+      ScriptApp.deleteTrigger(trigger);
+    });
+
+  ScriptApp.newTrigger("syncFarmFreshSupportEmails")
+    .timeBased()
+    .everyMinutes(5)
+    .create();
+
+  console.log("FarmFresh five-minute sync trigger installed.");
+}
+
+/**
+ * Receives Admin replies from the Cloudflare Worker and sends them via Gmail.
+ * Worker request: { action, secret, to, subject, message }
  */
 function doPost(e) {
   try {
-    const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    const props = PropertiesService.getScriptProperties();
-    const expected = props.getProperty("FARMFRESH_EMAIL_SYNC_SECRET") || "";
-    if (!expected || !data.secret || data.secret !== expected) {
-      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Unauthorized"}))
-        .setMimeType(ContentService.MimeType.JSON);
+    const expected = farmFreshSecret();
+    const data = JSON.parse(
+      e && e.postData && e.postData.contents
+        ? e.postData.contents
+        : "{}"
+    );
+
+    if (!data.secret || String(data.secret) !== expected) {
+      return farmFreshJson({ success: false, sent: false, error: "Unauthorized request." });
     }
+
     if (data.action !== "sendReply") {
-      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Unsupported action"}))
-        .setMimeType(ContentService.MimeType.JSON);
+      return farmFreshJson({ success: false, sent: false, error: "Unsupported action." });
     }
-    const recipient = String(data.to || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-    const subject = String(data.subject || "FarmFresh Support").trim().slice(0,180);
-    const message = String(data.message || "").trim().slice(0,5000);
-    if (!recipient || recipient[0].toLowerCase() === SUPPORT_EMAIL || !message) {
-      return ContentService.createTextOutput(JSON.stringify({success:false,error:"Valid recipient and reply message are required"}))
-        .setMimeType(ContentService.MimeType.JSON);
+
+    const addresses = farmFreshAddresses(data.to);
+    const recipient = addresses.length ? addresses[0] : "";
+    const subject = String(data.subject || "FarmFresh Support").trim().slice(0, 180);
+    const message = String(data.message || "").trim().slice(0, 5000);
+
+    if (!recipient || recipient === SUPPORT_EMAIL || !message) {
+      return farmFreshJson({
+        success: false,
+        sent: false,
+        error: "A valid recipient and reply message are required."
+      });
     }
-    GmailApp.sendEmail(recipient[0], subject.indexOf("Re:") === 0 ? subject : "Re: " + subject, message, {
-      name: "FarmFresh Support",
-      replyTo: SUPPORT_EMAIL
-    });
-    return ContentService.createTextOutput(JSON.stringify({success:true,sent:true}))
-      .setMimeType(ContentService.MimeType.JSON);
+
+    GmailApp.sendEmail(
+      recipient,
+      /^re:/i.test(subject) ? subject : "Re: " + subject,
+      message,
+      { name: "FarmFresh Support", replyTo: SUPPORT_EMAIL }
+    );
+
+    return farmFreshJson({ success: true, sent: true });
   } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({success:false,error:String(error && error.message || error)}))
-      .setMimeType(ContentService.MimeType.JSON);
+    console.error("FarmFresh Gmail reply failed: " +
+      String(error && error.stack || error));
+    return farmFreshJson({
+      success: false,
+      sent: false,
+      error: String(error && error.message || error).slice(0, 300)
+    });
   }
+}
+
+/**
+ * Run this manually ONCE from the Apps Script editor and approve Gmail access.
+ * It creates and deletes a temporary draft; it does not send an email.
+ */
+function authorizeFarmFreshGmail() {
+  farmFreshSecret();
+  const draft = GmailApp.createDraft(
+    SUPPORT_EMAIL,
+    "FarmFresh authorization check",
+    "Temporary draft; safe to delete."
+  );
+  draft.deleteDraft();
+  console.log("FarmFresh Gmail authorization completed.");
+}
+
+/** Checks configuration without logging secret values. */
+function checkFarmFreshConfig() {
+  const props = PropertiesService.getScriptProperties();
+  const result = {
+    workerUrlConfigured: Boolean(props.getProperty("FARMFRESH_WORKER_URL")),
+    emailSyncSecretConfigured: Boolean(props.getProperty("FARMFRESH_EMAIL_SYNC_SECRET")),
+    supportMailbox: SUPPORT_EMAIL
+  };
+  console.log(JSON.stringify(result));
+  return result;
 }
