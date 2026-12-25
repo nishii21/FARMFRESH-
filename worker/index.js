@@ -726,7 +726,8 @@ export default {
         if (order.cancellationRequest?.status !== "pending") return json({success:false,error:"No pending cancellation request for this order."},409,origin);
         const now = new Date().toISOString();
         if (decision === "accept") {
-          if (["packed","out_for_delivery","delivered","cancelled"].includes(String(order.status||"").toLowerCase()) || order.packedAt || order.deliveryMobile || order.pickupConfirmedAt) {
+          const adminInitiated = String(order.cancellationRequest?.source||"") === "admin";
+          if (!adminInitiated && (["packed","out_for_delivery","delivered","cancelled"].includes(String(order.status||"").toLowerCase()) || order.packedAt || order.deliveryMobile || order.pickupConfirmedAt)) {
             return json({success:false,error:"This order has already moved to packing or delivery. Please reject the cancellation request and contact the customer."},409,origin);
           }
           for (const item of (Array.isArray(order.items)?order.items:[])) {
@@ -1436,6 +1437,19 @@ export default {
         if (path === "/admin/orders" && request.method === "GET") {
           const orders = await readCollection(env, "orders");
           return json({ success: true, orders: orders.sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||""))) }, 200, origin);
+        }
+        if (path === "/admin/orders/cancellation-request" && request.method === "POST") {
+          const orderId=String(body.orderId||"").trim();
+          if(!orderId)return json({success:false,error:"Order ID is required."},400,origin);
+          const current=await readDocumentWithVersion(env,"orders",orderId);
+          if(!current?.data)return json({success:false,error:"Order not found."},404,origin);
+          const order=current.data,status=String(order.status||"").toLowerCase();
+          if(["cancelled","delivered"].includes(status))return json({success:false,error:"This order is already cancelled or delivered."},409,origin);
+          if(order.cancellationRequest?.status==="pending"&&order.cancellationRequest?.source==="admin")return json({success:true,orderId,status:"pending"},200,origin);
+          const now=new Date().toISOString();
+          const cancellationRequest={status:"pending",source:"admin",reason:String(body.reason||"Farmer requested Admin cancellation").slice(0,500),requestedAt:now,requestedBy:"admin"};
+          await saveDocument(env,"orders",orderId,{...order,cancellationRequest,updatedAt:now});
+          return json({success:true,orderId,status:"pending"},200,origin);
         }
         if (path === "/admin/delivery-verifications" && request.method === "GET") {
           const records=await readCollection(env,"deliveryVerifications");
