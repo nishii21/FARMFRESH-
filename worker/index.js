@@ -727,7 +727,7 @@ export default {
         const now = new Date().toISOString();
         if (decision === "accept") {
           const adminInitiated = String(order.cancellationRequest?.source||"") === "admin";
-          if (!adminInitiated && (["packed","out_for_delivery","delivered","cancelled"].includes(String(order.status||"").toLowerCase()) || order.packedAt || order.deliveryMobile || order.pickupConfirmedAt)) {
+          if ((adminInitiated && (order.deliveryMobile || order.pickupConfirmedAt || String(order.status||"").toLowerCase()==="out_for_delivery")) || (!adminInitiated && (["packed","out_for_delivery","delivered","cancelled"].includes(String(order.status||"").toLowerCase()) || order.packedAt || order.deliveryMobile || order.pickupConfirmedAt))) {
             return json({success:false,error:"This order has already moved to packing or delivery. Please reject the cancellation request and contact the customer."},409,origin);
           }
           for (const item of (Array.isArray(order.items)?order.items:[])) {
