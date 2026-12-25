@@ -1532,18 +1532,18 @@ export default {
         const id=crypto.randomUUID();
         const orderCreatedAt=new Date().toISOString();
         const orderData={...body.order,customerMobile:mobile,createdAt:orderCreatedAt,status:"accepted",sellerStatus:"accepted",acceptedAt:orderCreatedAt};
-        // FarmFresh commission settings: update these two values later to change the customer bill.
+        // FarmFresh launch pricing: ₹25 delivery fee + 5% service fee on product subtotal.
         const FARMFRESH_DELIVERY_FEE=25;
-        const FARMFRESH_PLATFORM_FEE=5;
+        const FARMFRESH_PLATFORM_RATE=0.05;
         const productSubtotal=(Array.isArray(orderData.items)?orderData.items:[]).reduce((sum,item)=>{
           const price=Number(item.price),quantity=Number(item.quantity||1);
           return sum+(Number.isFinite(price)&&price>0&&Number.isFinite(quantity)&&quantity>0?price*quantity:0);
         },0);
-        if(productSubtotal<10)return json({success:false,error:"Minimum product order is ₹10."},400,origin);
+        if(productSubtotal<100)return json({success:false,error:"Minimum product order is ₹100."},400,origin);
         orderData.productTotal=Number(productSubtotal.toFixed(2));
         orderData.deliveryFee=FARMFRESH_DELIVERY_FEE;
-        orderData.platformFee=FARMFRESH_PLATFORM_FEE;
-        orderData.total=Number((productSubtotal+FARMFRESH_DELIVERY_FEE+FARMFRESH_PLATFORM_FEE).toFixed(2));
+        orderData.platformFee=Number((productSubtotal*FARMFRESH_PLATFORM_RATE).toFixed(2));
+        orderData.total=Number((productSubtotal+FARMFRESH_DELIVERY_FEE+orderData.platformFee).toFixed(2));
         const firstProduct=Array.isArray(orderData.items)?orderData.items.find(item=>item.productId):null;
         if(firstProduct?.productId){
           try{
