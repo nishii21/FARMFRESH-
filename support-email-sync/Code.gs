@@ -73,7 +73,7 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify({success:false,error:"Unsupported action"}))
         .setMimeType(ContentService.MimeType.JSON);
     }
-    const recipient = String(data.to || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+    const recipient = String(data.to || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
     const subject = String(data.subject || "FarmFresh Support").trim().slice(0,180);
     const message = String(data.message || "").trim().slice(0,5000);
     if (!recipient || recipient[0].toLowerCase() === SUPPORT_EMAIL || !message) {
