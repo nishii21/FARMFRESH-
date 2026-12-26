@@ -1385,15 +1385,20 @@ function startVoiceSearch(){
   if(found.length){
    const p=found[0];
    if(orderIntent||addIntent){
-    const qtyMatch=t.match(/(?:^|\s)(\d+(?:\.\d+)?)(?:\s|$)/);const count=qtyMatch?Math.max(1,Math.min(20,Math.round(Number(qtyMatch[1])))):1;
-    for(let i=0;i<count;i++)addCart(p.id);
+    const qtyMatch=t.match(/(?:^|\\s)(\\d+(?:\\.\\d+)?)(?:\\s|$)/);const count=qtyMatch?Math.max(1,Math.min(20,Math.round(Number(qtyMatch[1])))):1;
+    const stock=Number(p.stockQuantity??p.availableStock),alreadyInCart=cart.find(x=>x.id===p.id)?.count||0;
+    if(Number.isFinite(stock)&&stock<=0){done("క్షమించండి! "+p.name+" ప్రస్తుతం స్టాక్‌లో లేదు. అందుబాటులోకి వచ్చిన తర్వాత ఆర్డర్ చేయండి.");return;}
+    const allowedCount=Number.isFinite(stock)?Math.min(count,Math.max(0,stock-alreadyInCart)):count;
+    if(allowedCount<=0){done("క్షమించండి! "+p.name+" ప్రస్తుతం స్టాక్‌లో లేదు. ఇప్పటికే అందుబాటులో ఉన్న స్టాక్ అంతా మీ cart లో ఉంది.");return;}
+    for(let i=0;i<allowedCount;i++)addCart(p.id);
     showPage("cart");
-    const total=Number(p.price)*count;
+    const total=Number(p.price)*allowedCount;
+    const stockNote=allowedCount<count?" అడిగిన quantity అంతా లేదు. ప్రస్తుతం అందుబాటులో ఉన్న "+allowedCount+" మాత్రమే cart లో చేర్చాను.":"";
     if(orderIntent){
-     if(!$("checkoutAddress")?.value.trim()){done(p.name+" cart లో చేర్చాను. ముందుగా delivery address నమోదు చేయండి.");return;}
+     if(!$("checkoutAddress")?.value.trim()){done(p.name+" cart లో చేర్చాను."+stockNote+" ముందుగా delivery address నమోదు చేయండి.");return;}
      farmVoicePendingOrder=true;
-     speakFarmFresh(p.name+" "+count+" "+(p.qty||"units")+" cart లో చేర్చాను. ధర ఒక్కొక్కటి "+p.price+" రూపాయలు. మొత్తం "+total+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");
-    }else {const cartTotal=cart.reduce((sum,x)=>sum+Number(x.price)*Number(x.count),0);const remaining=Math.max(0,100-cartTotal);done(p.name+" cart లో చేర్చాను. ఒక్కొక్కటి "+p.price+" రూపాయలు. Cart మొత్తం "+cartTotal.toFixed(2)+" రూపాయలు. "+(remaining>0?"Minimum order ₹100 కోసం ఇంకా "+remaining.toFixed(2)+" రూపాయలు విలువైన items add చేయండి.":"₹100 minimum చేరుకుంది. Order పెట్టవచ్చు."));}
+     speakFarmFresh(p.name+" "+allowedCount+" "+(p.qty||"units")+" cart లో చేర్చాను."+stockNote+" ధర ఒక్కొక్కటి "+p.price+" రూపాయలు. మొత్తం "+total+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");
+    }else {const cartTotal=cart.reduce((sum,x)=>sum+Number(x.price)*Number(x.count),0);const remaining=Math.max(0,100-cartTotal);done(p.name+" cart లో చేర్చాను."+stockNote+" ఒక్కొక్కటి "+p.price+" రూపాయలు. Cart మొత్తం "+cartTotal.toFixed(2)+" రూపాయలు. "+(remaining>0?"Minimum order ₹100 కోసం ఇంకా "+remaining.toFixed(2)+" రూపాయలు విలువైన items add చేయండి.":"₹100 minimum చేరుకుంది. Order పెట్టవచ్చు."));}
     return;
    }
    $("search").value=cleanQuery(spoken);if($("homeSearchInput"))$("homeSearchInput").value=cleanQuery(spoken);if($("voiceSearchInput"))$("voiceSearchInput").value=cleanQuery(spoken);
@@ -1402,7 +1407,7 @@ function startVoiceSearch(){
    speakFarmFresh(found.length+" products దొరికాయి. "+summary+". Products మీకు కనిపించేలా తెరిచాను.");
    return;
   }
-  if(orderIntent&&!cart.length&&homeCategoryFilter){const categoryItems=products.filter(p=>productCategoryMatches(p,homeCategoryFilter));if(categoryItems.length){const p=categoryItems[0];addCart(p.id);showPage("cart");if(!$("checkoutAddress")?.value.trim()){done(p.name+" cart లో చేర్చాను. ముందుగా delivery address నమోదు చేయండి.");return;}farmVoicePendingOrder=true;speakFarmFresh(p.name+" cart లో చేర్చాను. ధర "+p.price+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");return;}}
+  if(orderIntent&&!cart.length&&homeCategoryFilter){const categoryItems=products.filter(p=>productCategoryMatches(p,homeCategoryFilter));const inStockItems=categoryItems.filter(p=>{const stock=Number(p.stockQuantity??p.availableStock);return !Number.isFinite(stock)||stock>0;});if(inStockItems.length){const p=inStockItems[0];addCart(p.id);showPage("cart");if(!$("checkoutAddress")?.value.trim()){done(p.name+" cart లో చేర్చాను. ముందుగా delivery address నమోదు చేయండి.");return;}farmVoicePendingOrder=true;speakFarmFresh(p.name+" cart లో చేర్చాను. ధర "+p.price+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");return;}if(categoryItems.length){done("క్షమించండి! ఈ category లో ప్రస్తుతం ఏ వస్తువుకీ స్టాక్ లేదు.");return;}}
   if(orderIntent){if(!cart.length){done("మీ cart ఖాళీగా ఉంది. ముందుగా product పేరు చెప్పండి.");return;}if(!$("checkoutAddress")?.value.trim()){showPage("cart");done("ముందుగా delivery address నమోదు చేయండి.");return;}farmVoicePendingOrder=true;speakFarmFresh("మీ cart మొత్తం "+cart.reduce((sum,p)=>sum+Number(p.price)*p.count,0)+" రూపాయలు. Order confirm చేయాలా? అవును లేదా cancel అని చెప్పండి.");return;}
   if(has("cart total","total price","మొత్తం ధర","మొత్తం ఎంత")){done("మీ cart మొత్తం "+cart.reduce((sum,p)=>sum+Number(p.price)*p.count,0)+" రూపాయలు.");return;}
   done("ఆ product ప్రస్తుతం దొరకలేదు. మరోసారి product పేరు చెప్పండి.");
