@@ -831,6 +831,8 @@ function renderFarmFreshOrders(orders,targetId="orderList"){
 function openFarmFreshHomeTracking(orders){
  const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
  const list=Array.isArray(orders)?orders:[];
+ // While the customer is building a new cart, keep older-order tracking out of the way.
+ if(Array.isArray(cart)&&cart.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  if(!list.length)return;
  // Show the floating tracker only on Home; Orders stays on its own page while refreshing.
  if(!$("page-home")?.classList.contains("active"))return;
