@@ -1555,7 +1555,7 @@ export default {
         if(!orderId)return json({success:false,error:"Order ID is required."},400,origin);
         const current=await readDocumentWithVersion(env,"orders",orderId);
         const order=current?.data;
-        const normalizeMobile=value=>String(value||"").replace(/\\D/g,"").slice(-10);
+        const normalizeMobile=value=>String(value||"").replace(/\D/g,"").slice(-10);
         if(!order||normalizeMobile(order.customerMobile)!==normalizeMobile(mobile))return json({success:false,error:"Order not found."},404,origin);
         return json({success:true,order:{id:orderId,status:order.status||"placed",sellerStatus:order.sellerStatus||"",deliveredAt:order.deliveredAt||null,pickupConfirmedAt:order.pickupConfirmedAt||null,deliveryMobile:order.deliveryMobile||"",deliveryAssignedAt:order.deliveryAssignedAt||null,deliveryOfferStatus:order.deliveryOfferStatus||"",cancellationRequest:order.cancellationRequest||null,updatedAt:order.updatedAt||order.deliveredAt||null}},200,origin);
       }
