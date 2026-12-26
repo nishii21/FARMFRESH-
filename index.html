@@ -792,6 +792,7 @@ async function placeOrder(){
   let savedOrders=[];try{savedOrders=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(savedOrders))savedOrders=[];}catch{savedOrders=[];}
   localStorage.setItem(cacheKey,JSON.stringify([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]));
   window.__ffCustomerNewOrderPopupId=String(placedOrder.id);
+  window.__ffCustomerNewOrderData=placedOrder;
   try{localStorage.setItem("farmfreshNewTrackingOrder_"+String(currentUser.mobile||""),String(placedOrder.id));}catch(e){console.warn("Could not save active customer tracking order:",e);}
   cart=[];
   showCart();
@@ -801,7 +802,9 @@ async function placeOrder(){
   openFarmFreshHomeTracking([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]);
   await loadOrders();
   await loadProducts();
-  openFarmFreshHomeTracking(JSON.parse(localStorage.getItem(cacheKey)||"[]"));
+  // Re-open using the saved new order as a fallback if the first server refresh is briefly stale.
+  let latestHomeOrders=[];try{latestHomeOrders=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(latestHomeOrders))latestHomeOrders=[];}catch(e){}
+  openFarmFreshHomeTracking(latestHomeOrders.some(o=>String(o?.id||"")===String(placedOrder.id))?latestHomeOrders:[placedOrder,...latestHomeOrders]);
   notify("🎉 Order placed successfully! Live tracking is available on Home.");
  }catch(e){
   await loadProducts();
@@ -886,7 +889,11 @@ function openFarmFreshHomeTracking(orders){
   if(recoverable){trackedId=String(recoverable.id);try{localStorage.setItem(trackingKey,trackedId);}catch(e){}}
  }
  if(!trackedId){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
- const trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
+ let trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
+ // During the immediate post-checkout refresh, the server may briefly return an older order list.
+ // Keep the just-created order available so its Home tracker cannot disappear during that race.
+ const justPlaced=window.__ffCustomerNewOrderData;
+ if(!trackedOrders.length&&justPlaced&&String(justPlaced.id||"")===trackedId)trackedOrders=[justPlaced];
  if(!trackedOrders.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  list.splice(0,list.length,...trackedOrders);
  // Keep the active order tracker visible even while the customer browses products or adds items.
