@@ -612,7 +612,7 @@ function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)re
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 let farmFreshProductsRequest=null;
-async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products");const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=data.products||[];products=remote;renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
+async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;try{if(!products.length){const saved=JSON.parse(localStorage.getItem("farmFreshProductsCache_v1")||"[]");if(Array.isArray(saved)&&saved.length){products=saved;renderProducts();}}}catch(e){console.warn("Saved products cache could not load:",e)}farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products",{cache:"no-store"});const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=Array.isArray(data.products)?data.products:[];products=remote;try{localStorage.setItem("farmFreshProductsCache_v1",JSON.stringify(remote));}catch(e){console.warn("Products cache could not save:",e)}renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
 let selectedProductPhoto="";
 async function previewProductPhoto(input){
  const file=input.files&&input.files[0],preview=$("productPhotoPreview");
@@ -855,15 +855,14 @@ function openFarmFreshHomeTracking(orders){
  const trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
  if(!trackedOrders.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  list.splice(0,list.length,...trackedOrders);
- // While the customer is building a new cart, keep older-order tracking out of the way.
- if(Array.isArray(cart)&&cart.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
+ // Keep the active order tracker visible even while the customer browses products or adds items.
  if(!list.length)return;
  // Show the floating tracker only on Home; Orders stays on its own page while refreshing.
  if(!$("page-home")?.classList.contains("active"))return;
  // Keep the delivered confirmation modal untouched during background polling.
  if(window.ffHomeTrackingDeliveryAwaitingConfirmation&&!popup.classList.contains("hidden"))return;
- // A manual close hides the active tracking card until the customer leaves and returns Home.
- if(window.ffHomeTrackingDismissedUntilHomeReentry)return;
+ // The active order tracker must remain visible on Home until delivery is completed.
+ window.ffHomeTrackingDismissedUntilHomeReentry=false;
  const deliveredKey="farmfreshOrderReceivedPopupAcknowledged_"+String(currentUser.mobile||"");
  const globalDeliveredKey="farmfreshOrderReceivedPopupAcknowledged_global";
  const migrationKey="farmfreshDeliveredHistoryMigrated_v20_"+String(currentUser.mobile||"");
@@ -897,9 +896,7 @@ function openFarmFreshHomeTracking(orders){
  if(headerActions)headerActions.style.display="";
  if(intro)intro.style.display="";
  if(refreshButton)refreshButton.style.display="";
- const dismissedKey="farmfreshHomeTrackingDismissedOrders_"+String(currentUser?.mobile||"");
- let dismissed=[];try{dismissed=JSON.parse(localStorage.getItem(dismissedKey)||"[]");if(!Array.isArray(dismissed))dismissed=[];}catch{dismissed=[];}
- const active=list.filter(o=>{const status=String(o.status||"").toLowerCase().replace(/[ -]+/g,"_");const cancellation=String(o.cancellationRequest?.status||"").toLowerCase();const cancelled=status==="cancelled"||cancellation==="accepted";return o&&o.id&&!dismissed.includes(String(o.id))&&!cancelled&&!o.deliveredAt&&status!=="delivered";}).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
+ const active=list.filter(o=>{const status=String(o.status||"").toLowerCase().replace(/[ -]+/g,"_");const cancellation=String(o.cancellationRequest?.status||"").toLowerCase();const cancelled=status==="cancelled"||cancellation==="accepted";return o&&o.id&&!cancelled&&!o.deliveredAt&&status!=="delivered";}).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
  if(!active){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");window.ffCurrentHomeTrackingOrderId=null;return;}
  const orderId=String(active.id||"");
 
@@ -928,7 +925,7 @@ function resizeFarmFreshHomeTracking(delta){
  popup.style.setProperty("--ff-track-font",size+"px");
  popup.style.setProperty("--ff-track-width",Math.min(94,Math.max(78,size*7.5))+"vw");
  popup.style.setProperty("--ff-track-max",Math.round(size*26)+"px");
-}function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}window.ffHomeTrackingDismissedUntilHomeReentry=true;}
+}function closeFarmFreshHomeTracking(){const id=String(window.ffCurrentHomeTrackingOrderId||"");if(id&&!window.ffHomeTrackingDeliveryAwaitingConfirmation){notify("📦 మీ Order Delivered అయ్యే వరకు Home Tracking ఇక్కడే కనిపిస్తుంది.");return;}const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}}
 function acknowledgeFarmFreshDelivery(){const deliveredId=String(window.ffCurrentHomeTrackingOrderId||"");if(deliveredId){const keys=["farmfreshOrderReceivedPopupAcknowledged_global","farmfreshOrderReceivedPopupAcknowledged_"+String(currentUser?.mobile||"")];for(const key of keys){let acknowledged=[];try{acknowledged=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(acknowledged))acknowledged=[];}catch{acknowledged=[];}if(!acknowledged.includes(deliveredId))acknowledged.push(deliveredId);try{localStorage.setItem(key,JSON.stringify(acknowledged.slice(-200)));}catch(e){console.warn("Could not save Received confirmation:",e);}}}window.ffHomeTrackingDeliveryAwaitingConfirmation=false;closeFarmFreshHomeTracking();window.ffHomeTrackingDismissedUntilHomeReentry=false;const title=$("homeOrderTrackingTitle");if(title)title.textContent="📦 Your Order Tracking";window.ffCurrentHomeTrackingOrderId=null;const popup=$("homeOrderTrackingPopup");if(popup){const actions=popup.querySelector(".ff-tracking-card > div > div"),intro=popup.querySelector(".ff-tracking-card > p"),refresh=popup.querySelector(".ff-tracking-card > button");if(actions)actions.style.display="";if(intro)intro.style.display="";if(refresh)refresh.style.display="";}}
 async function loadOrders(){
  if(!currentUser?.mobile)return;
@@ -963,12 +960,12 @@ async function loadOrders(){
      renderFarmFreshOrders(allOrders); // Keep Orders live and restore the active tracker only when Home is visible.
      if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(allOrders);
     }
-    else if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
+    else if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
    }catch(e){lastError=e;if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
   }
-  if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
+  if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
   else $("orderList").textContent="Orders unavailable: "+(lastError?.message||"Please check internet and retry.");
  })();
  window.farmFreshOrdersRequest=request;
@@ -1423,7 +1420,7 @@ function restoreDeliveryAddress(){
  }catch(e){console.warn("Saved delivery address could not be restored:",e);}
 }
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
-showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?(localStorage.getItem("farmFreshCustomerLastPage")||"home"):"home");
+showCart();loadProducts();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?(localStorage.getItem("farmFreshCustomerLastPage")||"home"):"home");
 document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0);if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");/* Live API response controls tracking popup; never reopen from cache. */}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});
 // Keep customer order status near-real-time while the customer app is open.
 // Delivery completion is written by the Worker immediately; poll frequently so Delivered appears within a few seconds.
@@ -1432,7 +1429,7 @@ if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval
 if(!window.ffCustomerOrderVisibilityHandler){window.ffCustomerOrderVisibilityHandler=true;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser?.mobile&&!window.farmFreshOrdersRequest)loadOrders();});}
 
 </script>
-<div id="homeOrderTrackingPopup" class="hidden ff-tracking-float" role="dialog" aria-modal="false" aria-labelledby="homeOrderTrackingTitle" aria-hidden="true"><section class="ff-tracking-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="homeOrderTrackingTitle" style="margin:4px 0;color:#176b3a">📦 Your Order Tracking</h3><div style="display:flex;gap:4px;align-items:center"><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(-1)" aria-label="Make order status smaller">A−</button><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(1)" aria-label="Make order status bigger">A+</button><button type="button" class="secondary" onclick="closeFarmFreshHomeTracking()" aria-label="Close tracking">✕</button></div></div><p class="muted small">మీ Order status, Store, Bike location మరియు route ఇక్కడే కనిపిస్తాయి.</p><div id="homeOrderTrackingContent"></div><button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="loadOrders()">🔄 Refresh Tracking</button></section></div>
+<div id="homeOrderTrackingPopup" class="hidden ff-tracking-float" role="dialog" aria-modal="false" aria-labelledby="homeOrderTrackingTitle" aria-hidden="true"><section class="ff-tracking-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="homeOrderTrackingTitle" style="margin:4px 0;color:#176b3a">📦 Your Order Tracking</h3><div style="display:flex;gap:4px;align-items:center"><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(-1)" aria-label="Make order status smaller">A−</button><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(1)" aria-label="Make order status bigger">A+</button><span class="small muted" aria-label="Tracking stays visible until delivery">LIVE</span></div></div><p class="muted small">మీ Order status, Store, Bike location మరియు route ఇక్కడే కనిపిస్తాయి.</p><div id="homeOrderTrackingContent"></div><button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="loadOrders()">🔄 Refresh Tracking</button></section></div>
 <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">మీ ఇంటి దగ్గరికి మ్యాప్‌ను జరిపి మధ్యలోని pin‌ను సరైన చోట పెట్టండి.</p><div class="farm-map-search customer-google-search"><input id="farmMapSearchInput" type="search" placeholder="Search area, street or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><div class="farm-google-preview"><div class="farm-google-preview-head"><b>🗺️ Google Maps — Your Selected Location</b><span class="small muted">GPS location auto-updates</span></div><iframe id="farmGoogleMapPreview" title="Google Maps delivery location preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><div id="googleSelectedAddress" class="google-selected-address" aria-live="polite">ఎంచుకున్న ప్రదేశం address ఇక్కడ కనిపిస్తుంది.</div><button type="button" class="secondary" onclick="openSelectedCustomerLocationInGoogleMaps()">📍 Open in Google Maps</button><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
 
 <script src="farmfresh-ai-support.js?v=6"></script>
