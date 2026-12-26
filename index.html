@@ -217,6 +217,11 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 .ff-tutorial-actions{display:flex;gap:9px}.ff-tutorial-actions button{flex:1;border-radius:22px}
 @media(max-width:390px){.ff-howto-card{gap:8px;padding:10px}.ff-howto-icon{flex-basis:38px;width:38px;height:38px;font-size:21px}.ff-howto-copy h2{font-size:14px}.ff-howto-copy p{font-size:11px}.ff-howto-card>button{padding:9px 10px;font-size:11px}}
 
+/* Compact how-to banner in the same top carousel as offers */
+#page-home .offer-slide.ff-guide-offer{flex:0 0 min(62vw,235px);min-height:66px;padding:10px 12px;cursor:pointer;background:linear-gradient(120deg,#0b5730,#278b4c);border:1px solid #c5e7bd;justify-content:center}
+#page-home .ff-guide-offer span{font-size:13px;line-height:1.25}
+#page-home .ff-guide-offer small{font-size:10px;margin-top:4px;line-height:1.25}
+#page-home .ff-guide-offer:active{transform:scale(.98)}
 /* Screenshot-style phone illustrations for login and ordering guides */
 .ff-tutorial-visual{height:210px!important;padding:8px;overflow:hidden}
 .ff-tutorial-phone{width:170px;height:194px;background:#fff;border:5px solid #253b2d;border-radius:20px;box-shadow:0 5px 13px #123d2430;overflow:hidden;text-align:left}
@@ -315,14 +320,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 </nav><div id="cartBottomDock"><div id="cartBottomMinimum" role="status" aria-live="polite">Minimum order ₹100 · Add items worth ₹100</div><button id="cartBottomButton" type="button" data-page="cart" onclick="showPage('cart')">🛒 Cart <span id="cartCount">0</span></button></div><div id="appNotice" role="status" aria-live="polite"></div>
 
 <div id="page-home" class="app-page active">
- <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
- <section class="ff-howto wrap" aria-label="How to use FarmFresh">
-  <div class="ff-howto-card">
-   <div class="ff-howto-icon" aria-hidden="true">🎬</div>
-   <div class="ff-howto-copy"><h2>FarmFresh ఎలా వాడాలి?</h2><p>App తెరవడం నుంచి Order Track చేసే వరకు తెలుగులో తెలుసుకోండి.</p></div>
-   <button type="button" onclick="openFarmFreshTutorial()">▶ వీడియో చూడండి</button>
-  </div>
- </section>
+ <section class="home-offers" aria-label="FarmFresh offers"><div class="offer-track"><div class="offer-slide ff-guide-offer" role="button" tabindex="0" onclick="openFarmFreshTutorial()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFarmFreshTutorial()}"><span id="ffGuideBannerTitle">🎬 FarmFresh ఎలా వాడాలి?</span><small id="ffGuideBannerSub">చిత్రాలతో స్టెప్ బై స్టెప్ గైడ్ · నొక్కండి</small></div><div class="offer-slide">🎉 Welcome to FarmFresh<small>Fresh local products, straight from farmers</small></div><div class="offer-slide">🥬 Today's Fresh Offers<small>Explore seasonal vegetables and fruits</small></div><div class="offer-slide">🚚 Doorstep Delivery<small>Order fresh products from local sellers</small></div><div class="offer-slide">🌾 Support Local Farmers<small>Discover village-grown products</small></div></div></section>
  <section class="home-tools wrap"><div class="home-search farm-search-voice-row" id="homeSearchVoiceRow"><input id="homeSearchInput" placeholder="🔍 Search vegetables, rice, milk..." oninput="syncHomeSearch(this.value)"></div><div class="home-location"><div><b>📍 Deliver to</b><p id="homeLocationLabel">Add your delivery address</p></div><button class="secondary" onclick="showPage('delivery')">Change</button><button onclick="getHomeCurrentLocation()">Current Location</button></div><p id="homeLocationMessage" class="muted small"></p></section>
  <section class="home-highlights wrap"><h2 class="section">🌱 Shop Categories</h2><div class="category-scroll-wrap"><button class="category-arrow" aria-label="Scroll categories left" onclick="scrollHomeCategories(-1)">‹</button><div class="home-category-strip" id="homeCategoryStrip"><button onclick="setHomeCategory('')">🌿 All</button><button onclick="setHomeCategory('Vegetables')">🥬 Vegetables</button><button onclick="setHomeCategory('Fruits')">🍎 Fruits</button><button onclick="setHomeCategory('Milk & Dairy')">🥛 Dairy</button><button onclick="setHomeCategory('Eggs & Poultry')">🥚 Poultry</button><button onclick="setHomeCategory('Fish & Seafood')">🐟 Fish</button><button onclick="setHomeCategory('Grains')">🌾 Grains</button><button onclick="setHomeCategory('Village Products')">🧺 Village</button></div><button class="category-arrow" aria-label="Scroll categories right" onclick="scrollHomeCategories(1)">›</button></div></section>
   <section class="home-products wrap">
@@ -462,7 +460,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 
 <div id="ffTutorialModal" role="dialog" aria-modal="true" aria-labelledby="ffTutorialTitle">
  <section class="ff-tutorial-box">
-  <div class="ff-tutorial-top"><b>🌿 FarmFresh Customer Guide</b><button type="button" class="ff-tutorial-close" onclick="closeFarmFreshTutorial()" aria-label="Close tutorial">✕</button></div>
+  <div class="ff-tutorial-top"><b id="ffTutorialHeader">🌿 FarmFresh Customer Guide</b><button type="button" class="ff-tutorial-close" onclick="closeFarmFreshTutorial()" aria-label="Close tutorial">✕</button></div>
   <div class="ff-tutorial-progress"><div id="ffTutorialProgressFill"></div></div>
   <div class="ff-tutorial-visual"><div class="ff-tutorial-phone" id="ffTutorialPhone"><div class="ff-phone-top">🌿 FarmFresh <span>● ● ●</span></div><div id="ffTutorialMockContent" class="ff-phone-content"></div></div></div>
   <h2 id="ffTutorialTitle">FarmFresh‌కు స్వాగతం</h2>
@@ -1477,7 +1475,7 @@ function startVoiceSearch(){
  try{r.start()}catch(e){farmVoiceBusy=false;speakFarmFresh("Voice ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.");}
 }
 const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
-function changeLanguage(){const selected=$("language").value;const t=translations[selected]||translations.te;try{localStorage.setItem("farmfreshLanguage",selected)}catch(e){console.warn("Language preference save failed:",e)}$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
+function changeLanguage(){const selected=$("language").value;const t=translations[selected]||translations.te;try{localStorage.setItem("farmfreshLanguage",selected)}catch(e){console.warn("Language preference save failed:",e)}$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc;if(typeof renderFarmFreshGuideBanner==="function")renderFarmFreshGuideBanner();if(typeof renderFarmFreshTutorial==="function"&&$("ffTutorialModal")?.classList.contains("open"))renderFarmFreshTutorial()}
 try{const savedLanguage=localStorage.getItem("farmfreshLanguage");if(savedLanguage&&translations[savedLanguage])$("language").value=savedLanguage;changeLanguage()}catch(e){console.warn("Language preference restore failed:",e)}
 function renderDashboard(){
 if(!$("profileName"))return;
@@ -1574,18 +1572,47 @@ const farmFreshLoginSteps=[
  {emoji:"📱",title:"2. Mobile Number నమోదు చేయండి",description:"మీ 10 అంకెల మొబైల్ నంబర్ టైప్ చేసి Send OTP నొక్కండి. మీ ఫోన్‌కు OTP వస్తుంది.",mock:'<div class="ff-phone-logo">Customer Login</div><div class="ff-phone-field">10 digit mobile number</div><div class="ff-phone-btn">Send OTP</div><div style="font-size:8px;color:#68796b;text-align:center">మీ మొబైల్ నంబర్ నమోదు చేయండి</div>',voice:"రెండవ స్టెప్. మీ పది అంకెల మొబైల్ నంబర్ నమోదు చేసి Send OTP నొక్కండి."},
  {emoji:"🔐",title:"3. OTP Verify చేసి Login అవ్వండి",description:"వచ్చిన OTP నమోదు చేసి Verify OTP నొక్కండి. కొత్త Customer అయితే పేరు, Delivery Address ఇచ్చి Continue to FarmFresh నొక్కండి.",mock:'<div class="ff-phone-logo">Verify OTP</div><div class="ff-phone-field">Enter OTP · · · ·</div><div class="ff-phone-btn">Verify OTP</div><div class="ff-phone-field">Your Name</div><div class="ff-phone-field">Delivery Address / Village</div><div class="ff-phone-btn">Continue to FarmFresh</div>',voice:"మూడవ స్టెప్. మీకు వచ్చిన OTP నమోదు చేసి Verify OTP నొక్కండి. కొత్త కస్టమర్ అయితే పేరు, అడ్రస్ ఇచ్చి Continue to FarmFresh నొక్కండి."}
 ];
+const farmFreshGuideTranslations={
+ te:{banner:"🎬 FarmFresh ఎలా వాడాలి?",sub:"చిత్రాలతో స్టెప్ బై స్టెప్ గైడ్ · నొక్కండి",watch:"🌿 FarmFresh Customer Guide",prev:"← వెనుకకు",next:"తర్వాత →",finish:"ముగించు ✓",voiceOn:"🔊 వాయిస్ ఆన్",voiceOff:"🔇 వాయిస్ ఆఫ్",steps:[
+ ["1. Delivery Address","Home Pageలో Deliver to దగ్గర Change నొక్కి మీ ఇంటి చిరునామా ఎంచుకోండి. అవసరమైతే Current Location ఉపయోగించండి.","మొదటి స్టెప్. మీ డెలివరీ అడ్రస్ ఎంచుకోండి. Change బటన్ లేదా Current Location ఉపయోగించవచ్చు."],
+ ["2. Products వెతకండి","Categoriesలో Vegetables, Fruits, Dairy వంటి విభాగాలు ఎంచుకోండి. లేదా Search బాక్స్‌లో వస్తువు పేరు టైప్ చేయండి.","రెండవ స్టెప్. మీకు కావాల్సిన కూరగాయలు, పండ్లు లేదా ఇతర వస్తువులను కేటగిరీలలో లేదా సెర్చ్‌లో వెతకండి."],
+ ["3. Cartలో Add చేయండి","కావాల్సిన Product దగ్గర Add to Cart నొక్కండి. కావాల్సిన అన్ని వస్తువులను Cartలో చేర్చండి. Stock లేని వస్తువును ఆర్డర్ చేయలేరు.","మూడవ స్టెప్. కావాల్సిన వస్తువు దగ్గర Add to Cart నొక్కండి. స్టాక్‌లో ఉన్న వస్తువులనే కార్ట్‌లో చేర్చండి."],
+ ["4. Cart Check చేయండి","కింద ఉన్న Cart బటన్ నొక్కి వస్తువులు, Quantity, మొత్తం ధర సరిచూసుకోండి. ఏదైనా మార్చాలంటే ఇక్కడే మార్చండి.","నాలుగవ స్టెప్. కార్ట్ ఓపెన్ చేసి వస్తువులు, పరిమాణం మరియు మొత్తం ధర సరిచూసుకోండి."],
+ ["5. Place Order","Delivery Address మరియు Order వివరాలు సరిచూసి Place Order నొక్కండి. అందుబాటులో ఉన్న Payment విధానాన్ని ఎంచుకోండి.","ఐదవ స్టెప్. మీ అడ్రస్ మరియు ఆర్డర్ వివరాలు సరిగా ఉన్నాయో చూసి Place Order నొక్కండి."],
+ ["6. Order Track చేయండి","Orders పేజీలో మీ ఆర్డర్ స్థితి చూడండి. Seller Accepted, Packed, Delivery Partner, Delivered వంటి అప్డేట్స్ కనిపిస్తాయి.","ఆరవ స్టెప్. Orders పేజీకి వెళ్లి మీ ఆర్డర్ ఎక్కడ ఉందో ట్రాక్ చేయండి. Delivered అయ్యే వరకు అప్డేట్స్ చూడవచ్చు."]]},
+ en:{banner:"🎬 How to use FarmFresh",sub:"Step-by-step picture guide · Tap to open",watch:"🌿 FarmFresh Customer Guide",prev:"← Previous",next:"Next →",finish:"Finish ✓",voiceOn:"🔊 Voice On",voiceOff:"🔇 Voice Off",steps:[
+ ["1. Delivery Address","On the Home page, tap Change beside Deliver to and choose your delivery address. You can also use Current Location.","Step one. Choose your delivery address using Change or Current Location."],
+ ["2. Find Products","Choose a category such as Vegetables, Fruits or Dairy, or type a product name in Search.","Step two. Find the vegetables, fruits or other products you need using categories or Search."],
+ ["3. Add to Cart","Tap Add to Cart beside each product you need. Only products in stock can be added.","Step three. Tap Add to Cart for each product you need. Only available stock can be ordered."],
+ ["4. Check Your Cart","Tap the Cart button at the bottom. Check your items, quantities and total price. Make changes if needed.","Step four. Open your cart and check the items, quantities and total price."],
+ ["5. Place Order","Check your delivery address and order details, then tap Place Order. Choose an available payment method.","Step five. Check your address and order details, then tap Place Order."],
+ ["6. Track Your Order","Open Orders to see updates such as Seller Accepted, Packed, Delivery Partner and Delivered.","Step six. Open Orders to track your order until it is delivered."]]},
+ hi:{banner:"🎬 FarmFresh कैसे इस्तेमाल करें",sub:"चित्रों के साथ स्टेप-बाय-स्टेप गाइड · खोलें",watch:"🌿 FarmFresh ग्राहक गाइड",prev:"← पीछे",next:"आगे →",finish:"समाप्त ✓",voiceOn:"🔊 आवाज़ चालू",voiceOff:"🔇 आवाज़ बंद",steps:[
+ ["1. डिलीवरी पता","Home पेज पर Deliver to के पास Change दबाएँ और अपना पता चुनें। आप Current Location भी इस्तेमाल कर सकते हैं।","पहला चरण। Change या Current Location से अपना डिलीवरी पता चुनें।"],
+ ["2. उत्पाद खोजें","Vegetables, Fruits या Dairy जैसी श्रेणी चुनें, या Search में उत्पाद का नाम लिखें।","दूसरा चरण। Categories या Search से अपनी ज़रूरत के उत्पाद खोजें।"],
+ ["3. Cart में जोड़ें","ज़रूरी उत्पाद के पास Add to Cart दबाएँ। केवल स्टॉक में उपलब्ध उत्पाद ही जोड़े जा सकते हैं।","तीसरा चरण। हर ज़रूरी उत्पाद के लिए Add to Cart दबाएँ।"],
+ ["4. Cart जाँचें","नीचे Cart बटन दबाकर उत्पाद, मात्रा और कुल कीमत जाँचें। ज़रूरत हो तो बदलाव करें।","चौथा चरण। Cart खोलें और उत्पाद, मात्रा तथा कुल कीमत जाँचें।"],
+ ["5. ऑर्डर दें","डिलीवरी पता और ऑर्डर विवरण जाँचकर Place Order दबाएँ। उपलब्ध भुगतान तरीका चुनें।","पाँचवाँ चरण। पता और ऑर्डर विवरण जाँचकर Place Order दबाएँ।"],
+ ["6. ऑर्डर ट्रैक करें","Orders पेज में Seller Accepted, Packed, Delivery Partner और Delivered जैसे अपडेट देखें।","छठा चरण। Orders पेज में डिलीवरी होने तक अपना ऑर्डर ट्रैक करें।"]]}
+};
+function renderFarmFreshGuideBanner(){const t=farmFreshGuideTranslations[$("language")?.value]||farmFreshGuideTranslations.te;const a=$("ffGuideBannerTitle"),b=$("ffGuideBannerSub");if(a)a.textContent=t.banner;if(b)b.textContent=t.sub;}
 let farmFreshTutorialMode="order",farmFreshTutorialIndex=0,farmFreshTutorialVoice=true;
 function activeFarmFreshTutorialSteps(){return farmFreshTutorialMode==="login"?farmFreshLoginSteps:farmFreshTutorialSteps;}
 function renderFarmFreshTutorial(){
  const steps=activeFarmFreshTutorialSteps(),step=steps[farmFreshTutorialIndex];if(!step)return;
- $("ffTutorialTitle").textContent=step.title;$("ffTutorialDescription").textContent=step.description;
+ const lang=$("language")?.value||"te",t=farmFreshGuideTranslations[lang]||farmFreshGuideTranslations.te;
+ const localized=farmFreshTutorialMode==="order"?t.steps[farmFreshTutorialIndex]:null;
+ const head=$("ffTutorialHeader");if(head)head.textContent=t.watch;
+ $("ffTutorialTitle").textContent=localized?localized[0]:step.title;
+ $("ffTutorialDescription").textContent=localized?localized[1]:step.description;
  $("ffTutorialMockContent").innerHTML=step.mock||'<div class="ff-phone-logo">🌿 FarmFresh</div><div class="ff-phone-chip">📍 Location</div><div class="ff-phone-chip">🥬 Products</div><div class="ff-phone-product"><span>🥬</span><div><b>Fresh Products</b><small>₹ Price · Add</small></div></div><div class="ff-phone-btn">🛒 Cart</div>';
  $("ffTutorialCount").textContent=(farmFreshTutorialIndex+1)+" / "+steps.length;
  $("ffTutorialProgressFill").style.width=((farmFreshTutorialIndex+1)/steps.length*100)+"%";
  $("ffTutorialPrev").disabled=farmFreshTutorialIndex===0;
- $("ffTutorialNext").textContent=farmFreshTutorialIndex===steps.length-1?"ముగించు ✓":"తర్వాత →";
- $("ffTutorialVoice").textContent=farmFreshTutorialVoice?"🔊 వాయిస్ ఆన్":"🔇 వాయిస్ ఆఫ్";
- if(farmFreshTutorialVoice&&"speechSynthesis"in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(step.voice);u.lang="te-IN";u.rate=.88;window.speechSynthesis.speak(u);}
+ $("ffTutorialNext").textContent=farmFreshTutorialIndex===steps.length-1?t.finish:t.next;
+ $("ffTutorialPrev").textContent=t.prev;
+ $("ffTutorialVoice").textContent=farmFreshTutorialVoice?t.voiceOn:t.voiceOff;
+ if(farmFreshTutorialVoice&&"speechSynthesis"in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(localized?localized[2]:step.voice);u.lang=lang==="hi"?"hi-IN":lang==="en"?"en-IN":"te-IN";u.rate=.88;window.speechSynthesis.speak(u);}
 }
 function openFarmFreshTutorial(mode="order"){farmFreshTutorialMode=mode==="login"?"login":"order";farmFreshTutorialIndex=0;const m=$("ffTutorialModal");if(m)m.classList.add("open");renderFarmFreshTutorial();}
 function closeFarmFreshTutorial(){if("speechSynthesis"in window)window.speechSynthesis.cancel();const m=$("ffTutorialModal");if(m)m.classList.remove("open");}
