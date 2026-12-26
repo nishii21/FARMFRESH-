@@ -35,3 +35,67 @@ close.onclick=()=>box.classList.remove('open');
 document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==launch)menu.classList.remove('open');});
 form.onsubmit=async function(e){e.preventDefault();const message=input.value.trim();if(!message)return;add(message,'user');input.value='';send.disabled=true;send.textContent='…';try{const r=await fetch(API+'/support/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:role,message:message})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'AI unavailable');add(d.reply??d.data??d.message??d,'bot');if(d.escalate)add('ఈ సమస్యను Support Team పరిశీలించాలి. దయచేసి screenshot‌తో farmfreshcontactsupport@gmail.com కు email చేయండి.','bot');}catch(err){add('AI Support ప్రస్తుతం అందుబాటులో లేదు. దయచేసి farmfreshcontactsupport@gmail.com కు email చేయండి.','bot');}finally{send.disabled=false;send.textContent='Send';}};
 })();
+
+// Customer home tracking popup guard: only genuinely new orders and newly-delivered transitions may reopen it.
+(function(){
+ if(window.__ffCustomerPopupGuardInstalled)return;
+ window.__ffCustomerPopupGuardInstalled=true;
+ const originalOpen=window.openFarmFreshHomeTracking;
+ if(typeof originalOpen!=="function")return;
+ const normalizeStatus=o=>String(o&&o.status||"placed").toLowerCase().replace(/[ -]+/g,"_");
+ const isDelivered=o=>!!(o&&o.deliveredAt)||normalizeStatus(o)==="delivered";
+ const isCancelled=o=>normalizeStatus(o)==="cancelled"||String(o&&o.cancellationRequest&&o.cancellationRequest.status||"").toLowerCase()==="accepted";
+ const stateKey=()=> "farmfreshCustomerPopupState_v1_"+String(window.currentUser&&window.currentUser.mobile||"");
+ const readState=()=>{try{const v=JSON.parse(localStorage.getItem(stateKey())||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(_){return {}}};
+ const writeState=s=>{try{const entries=Object.entries(s).slice(-500);localStorage.setItem(stateKey(),JSON.stringify(Object.fromEntries(entries)))}catch(e){console.warn("FarmFresh popup state save failed:",e)}};
+ window.openFarmFreshHomeTracking=function(orders){
+  const list=Array.isArray(orders)?orders.filter(o=>o&&o.id):[];
+  if(!list.length)return;
+  let state=readState();
+  const hasState=Object.keys(state).length>0;
+  const explicitId=String(window.__ffCustomerNewOrderPopupId||"");
+  if(explicitId){
+   const fresh=list.find(o=>String(o.id)===explicitId);
+   if(fresh){
+    state[explicitId]=normalizeStatus(fresh);
+    writeState(state);
+    return originalOpen.call(this,[fresh]);
+   }
+  }
+  if(!hasState){
+   for(const o of list)state[String(o.id)]=normalizeStatus(o);
+   writeState(state);
+   return;
+  }
+  const eligible=[];
+  for(const o of list){
+   const id=String(o.id),now=normalizeStatus(o),before=state[id];
+   if(before===undefined&&!isCancelled(o)&&!isDelivered(o))eligible.push(o);
+   else if(before!==undefined&&!isDelivered({status:before})&&isDelivered(o))eligible.push(o);
+   state[id]=now;
+  }
+  writeState(state);
+  if(!eligible.length)return;
+  const delivered=eligible.filter(isDelivered);
+  const chosen=delivered.length?delivered:eligible.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,1);
+  return originalOpen.call(this,chosen);
+ };
+ const originalPlace=window.placeOrder;
+ if(typeof originalPlace==="function"){
+  window.placeOrder=async function(){
+   const previous=window.__ffCustomerNewOrderPopupId;
+   window.__ffCustomerNewOrderPopupId="__pending__";
+   try{return await originalPlace.apply(this,arguments)}
+   finally{window.__ffCustomerNewOrderPopupId=previous||"";}
+  };
+  // The newly-created order is passed first to openFarmFreshHomeTracking by placeOrder().
+  const guardedOpen=window.openFarmFreshHomeTracking;
+  window.openFarmFreshHomeTracking=function(orders){
+   const list=Array.isArray(orders)?orders:[];
+   if(window.__ffCustomerNewOrderPopupId==="__pending__"&&list.length&&list[0]&&list[0].id){
+    window.__ffCustomerNewOrderPopupId=String(list[0].id);
+   }
+   return guardedOpen.call(this,orders);
+  };
+ }
+})();
