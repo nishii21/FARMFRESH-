@@ -777,7 +777,7 @@ async function restoreDeliverySession(){
  }
 }
 let deliverySettingsPollTick=0;
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();if(sessionToken&&document.getElementById("onlineToggle")?.checked)loadDeliveryOffers();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked&&Date.now()>Number(window.ffDeliveryPollBackoffUntil||0)){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%10===0)loadOrders();if(deliverySettingsPollTick%30===0&&!window.ffLoadingDeliverySettings)loadDeliverySettings()}},1500)});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=65").catch(()=>{}));
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();if(sessionToken&&document.getElementById("onlineToggle")?.checked)loadDeliveryOffers();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked&&Date.now()>Number(window.ffDeliveryPollBackoffUntil||0)){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%2===0)loadOrders();if(deliverySettingsPollTick%30===0&&!window.ffLoadingDeliverySettings)loadDeliverySettings()}},1500)});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=66").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
