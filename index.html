@@ -174,6 +174,22 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 .ff-tracking-card .tracking-steps{margin:7px 0 9px!important}
 .ff-tracking-card .ff-tracking-actions{display:none!important};#homeOrderTrackingPopup .ff-tracking-card > button{display:none!important}#homeOrderTrackingPopup .ff-tracking-card button[aria-label^="Make order status"]{display:none!important}
 @media(max-width:480px){.ff-tracking-float{width:calc(100% - 18px)!important;margin:7px auto 10px!important}.ff-tracking-card{padding:8px!important}}
+/* Tiny Home order status chip: no map, address, item list or large progress panel. */
+#homeOrderTrackingPopup.ff-tracking-float{width:calc(100% - 28px)!important;max-width:420px!important;margin:7px auto 10px!important}
+#homeOrderTrackingPopup .ff-tracking-card{padding:8px 11px!important;border-radius:13px!important;background:linear-gradient(135deg,#fff 0%,#f3faf1 100%)!important;box-shadow:0 2px 9px #176b3a14!important}
+#homeOrderTrackingPopup #homeOrderTrackingTitle{font-size:13px!important;margin:2px 0!important}
+#homeOrderTrackingPopup .ff-tracking-card>div:first-child>div button[aria-label^="Make order status"]{display:none!important}
+#homeOrderTrackingPopup .ff-tracking-card>p,#homeOrderTrackingPopup .ff-tracking-card>button{display:none!important}
+.ff-mini-track{margin-top:5px}
+.ff-mini-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#526b58}
+.ff-mini-top strong{color:#176b3a;font-size:12px}
+.ff-mini-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0 6px}
+.ff-mini-progress span{height:4px;border-radius:8px;background:#dce8dc}
+.ff-mini-progress span.done{background:#198447}
+.ff-mini-bottom{display:flex;justify-content:space-between;align-items:center}
+.ff-mini-bottom small{font-size:10px;color:#718273}
+.ff-mini-bottom button{border:0!important;background:transparent!important;color:#176b3a!important;padding:2px 0!important;font-size:11px!important;font-weight:700}
+@media(max-width:480px){#homeOrderTrackingPopup.ff-tracking-float{width:calc(100% - 24px)!important;margin:6px auto 8px!important}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
 <style>.farm-map-search{display:flex;gap:7px;margin:10px 0}.farm-map-search input{flex:1;min-width:0;border:1px solid #d5dfd4;border-radius:11px;padding:12px;font-size:14px}.farm-map-search button{width:auto;white-space:nowrap;padding:0 16px;border-radius:11px}.farm-map-current{width:100%;margin:0 0 6px;border-radius:11px}#farmMapSlot{position:relative}#farmMapCenterPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-100%);font-size:36px;line-height:1;filter:drop-shadow(0 2px 3px #0008);pointer-events:none;text-shadow:0 1px 2px #fff}#farmMap{touch-action:none;overscroll-behavior:contain; -webkit-user-select:none;user-select:none;width:100%;height:min(36vh,300px);min-height:210px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.farm-map-open{position:fixed!important;width:100%;overflow:hidden!important;overscroll-behavior:none}.map-picker-overlay{overscroll-behavior:contain;touch-action:pan-y;position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:34vh;min-height:205px}}</style>
@@ -922,17 +938,13 @@ function openFarmFreshHomeTracking(orders){
  const title=$("homeOrderTrackingTitle");
  if(title)title.textContent="📦 Your Order Tracking";
  popup.classList.remove("hidden");popup.setAttribute("aria-hidden","false");
- renderFarmFreshOrders([active],"homeOrderTrackingContent");
- const mapId="ff-home-customer-map-"+String(active.id||"order").replace(/[^a-zA-Z0-9_-]/g,"");
- setTimeout(()=>{
-  const mapEl=document.getElementById(mapId);
-  if(!mapEl)return;
-  if(window.L){
-   renderFarmFreshCustomerOrderMaps([active],"homeOrderTrackingContent");
-   const entry=window.ffCustomerOrderMaps&&window.ffCustomerOrderMaps[mapId];
-   if(entry&&entry.element===mapEl)entry.map.invalidateSize(true);
-  }else mapEl.textContent="Map is loading. Please check your internet connection and refresh.";
- },350);
+ const rawStatus=String(active.status||"placed").toLowerCase().replace(/[ -]+/g,"_");
+ const partner=!!(active.deliveryPartnerId||active.deliveryName||active.deliveryMobile||active.pickedUpAt||active.deliveredAt);
+ const picked=!!(active.pickedUpAt||active.deliveryPickedAt||["picked_up","out_for_delivery","delivered"].includes(rawStatus));
+ const packed=!!(active.packedAt||["packed","ready_for_pickup","assigned","accepted_by_partner","picked_up","out_for_delivery","delivered"].includes(rawStatus)||partner);
+ const statusText=active.deliveredAt||rawStatus==="delivered"?"Delivered":picked?"On the way":partner?"Delivery partner assigned":packed?"Packed":rawStatus==="accepted"?"Order accepted":"Order placed";
+ const steps=[["Placed",true],["Packed",packed],["Partner",partner],["On way",picked]];
+ $("homeOrderTrackingContent").innerHTML='<div class="ff-mini-track"><div class="ff-mini-top"><span>Order #'+escapeHTML(orderId.slice(-7))+'</span><strong>'+escapeHTML(statusText)+'</strong></div><div class="ff-mini-progress">'+steps.map(x=>'<span class="'+(x[1]?'done':'')+'"></span>').join("")+'</div><div class="ff-mini-bottom"><small>Live order update</small><button type="button" onclick="showPage(\'orders\')">View details ›</button></div></div>';
 }
 function resizeFarmFreshHomeTracking(delta){
  const key="farmfreshHomeTrackingSize_"+String(currentUser.mobile||"guest");
