@@ -164,6 +164,16 @@ body.login-active #farmVoiceFloat{display:none!important}
 html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 #page-seller{display:none!important}
+/* Compact Home-page order tracker: place it in the page flow, not as a large floating popup. */
+.ff-tracking-float{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;z-index:2!important;display:flex;justify-content:center;align-items:stretch;pointer-events:auto;width:calc(100% - 20px)!important;max-width:560px!important;margin:8px auto 12px!important}
+.ff-tracking-card{max-height:none!important;overflow:visible!important;border-radius:14px!important;padding:9px 11px!important;box-shadow:0 3px 12px #176b3a18!important;border:1px solid #d5e8d2!important}
+.ff-tracking-card #homeOrderTrackingTitle{font-size:14px!important}
+.ff-tracking-card .tracking-live-map{margin-top:8px!important;padding:8px!important}
+.ff-tracking-card .ff-order-map{height:105px!important;min-height:95px!important}
+.ff-tracking-card .tracking-live-map iframe{height:105px!important}
+.ff-tracking-card .tracking-steps{margin:7px 0 9px!important}
+.ff-tracking-card .ff-tracking-actions{display:none!important}
+@media(max-width:480px){.ff-tracking-float{width:calc(100% - 18px)!important;margin:7px auto 10px!important}.ff-tracking-card{padding:8px!important}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
 <style>.farm-map-search{display:flex;gap:7px;margin:10px 0}.farm-map-search input{flex:1;min-width:0;border:1px solid #d5dfd4;border-radius:11px;padding:12px;font-size:14px}.farm-map-search button{width:auto;white-space:nowrap;padding:0 16px;border-radius:11px}.farm-map-current{width:100%;margin:0 0 6px;border-radius:11px}#farmMapSlot{position:relative}#farmMapCenterPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-100%);font-size:36px;line-height:1;filter:drop-shadow(0 2px 3px #0008);pointer-events:none;text-shadow:0 1px 2px #fff}#farmMap{touch-action:none;overscroll-behavior:contain; -webkit-user-select:none;user-select:none;width:100%;height:min(36vh,300px);min-height:210px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.farm-map-open{position:fixed!important;width:100%;overflow:hidden!important;overscroll-behavior:none}.map-picker-overlay{overscroll-behavior:contain;touch-action:pan-y;position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:34vh;min-height:205px}}</style>
@@ -851,6 +861,11 @@ function openFarmFreshHomeTracking(orders){
  const trackingKey="farmfreshNewTrackingOrder_"+String(currentUser?.mobile||"");
  let trackedId=String(window.__ffCustomerNewOrderPopupId||"");
  if(!trackedId){try{trackedId=String(localStorage.getItem(trackingKey)||"");}catch(e){trackedId="";}}
+ // If the saved tracking ID is missing on app restart, recover the newest genuinely active order from the verified order list.
+ if(!trackedId){
+  const recoverable=list.filter(o=>{const status=String(o?.status||"placed").toLowerCase().replace(/[ -]+/g,"_");const cancel=String(o?.cancellationRequest?.status||"").toLowerCase();return o?.id&&status!=="cancelled"&&cancel!=="accepted"&&status!=="delivered"&&!o.deliveredAt;}).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
+  if(recoverable){trackedId=String(recoverable.id);try{localStorage.setItem(trackingKey,trackedId);}catch(e){}}
+ }
  if(!trackedId){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  const trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
  if(!trackedOrders.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
@@ -1433,7 +1448,7 @@ function restoreDeliveryAddress(){
  }catch(e){console.warn("Saved delivery address could not be restored:",e);}
 }
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
-showCart();loadProducts();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?(localStorage.getItem("farmfreshNewTrackingOrder_"+String(currentUser.mobile||""))?"home":(localStorage.getItem("farmFreshCustomerLastPage")||"home")):"home");
+showCart();loadProducts();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0);if(currentUser?.mobile){try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length&&document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}loadOrders();void refreshCustomerTrackingStatus();}});
 // Poll the active order status every second instead of downloading the full order history repeatedly.
 if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden)void refreshCustomerTrackingStatus();},1000);}
