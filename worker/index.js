@@ -936,13 +936,17 @@ export default {
           && !o.deliveryMobile && !["delivered","cancelled"].includes(String(o.status||"").toLowerCase())
           && !(o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")>Date.now());
         if(!isOwnLiveOffer && !isHeldForPartner) return json({success:false,error:"This order is no longer available in Hold."},409,origin);
-        const partnerDoc=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
+        // Read partner eligibility and COD balance in parallel; reuse the driver
+        // profile below instead of fetching it a second time.
+        const [partnerDoc,unpaidCod]=await Promise.all([
+          firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null),
+          readCollectionByField(env,"codCollections","deliveryMobile",mobile)
+        ]);
         const indiaDateNow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         if(!partnerDoc?.fields || partnerDoc.fields.selfieApprovedDate?.stringValue!==indiaDateNow) return json({success:false,error:"Today's selfie approval is required before accepting orders."},403,origin);
         if(isOwnLiveOffer && Date.parse(o.deliveryOfferExpiresAt||"")<=Date.now()) return json({success:false,error:"Offer expired. Refresh your offers."},409,origin);
-        const unpaidCod=await readCollectionByField(env,"codCollections","deliveryMobile",mobile);
         if(unpaidCod.some(x=>String(x.status||"pending")==="submitted")) return json({success:false,error:"మీ COD బకాయి Admin‌కు settle అయ్యే వరకు కొత్త order accept చేయలేరు."},409,origin);
-        const driver=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
+        const driver=partnerDoc;
         if(driver.fields?.isOnline?.booleanValue!==true) return json({success:false,error:"You are Offline. Turn Online before responding."},409,origin);
         if(decision==="reject") {
           const rejected={...o,deliveryOfferStatus:"rejected",deliveryOfferMobile:"",deliveryOfferUpdatedAt:new Date().toISOString()};
