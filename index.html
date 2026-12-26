@@ -101,7 +101,7 @@ nav{justify-content:flex-start;gap:7px;padding:9px 10px;overflow-x:auto;flex-wra
 nav::-webkit-scrollbar{display:none}
 nav button{white-space:nowrap;border-radius:22px;background:#f0f8ee;color:#176b3a;padding:9px 13px}
 nav button.active{background:#176b3a;color:#fff}
-nav select{flex:0 0 auto;min-width:92px}
+nav select{flex:0 0 auto;min-width:92px}nav select#language{min-width:76px;width:82px;max-width:86px;height:32px;padding:4px 6px;font-size:12px;border-radius:16px}
 #page-home .hero{margin:14px auto 12px;max-width:1068px;border-radius:20px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(115deg,rgba(5,91,43,.97),rgba(25,132,71,.84)),radial-gradient(circle at 82% 22%,#b8e986 0 8%,transparent 9%),linear-gradient(135deg,#c6edaa,#e7f7d8);padding:28px 22px;min-height:190px;position:relative}
 #page-home .hero:after{content:"🌾  🌱  🥬";position:absolute;right:18px;bottom:13px;font-size:clamp(30px,7vw,58px);opacity:.9}
 #page-home .hero h2{color:#fff;font-size:clamp(24px,5vw,36px);max-width:620px;text-align:left;line-height:1.25}
@@ -1477,7 +1477,8 @@ function startVoiceSearch(){
  try{r.start()}catch(e){farmVoiceBusy=false;speakFarmFresh("Voice ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.");}
 }
 const translations={te:{tag:"రైతు నుంచి మీ ఇంటికి తాజాదనం",hero:"రైతు నుంచి నేరుగా మీ ఇంటికి!",desc:"గ్రామాలు, పట్టణాల్లో తాజా పంటలు మరియు స్థానిక ఉత్పత్తులు."},en:{tag:"Fresh From Farmers to Your Home",hero:"Direct from Farmers to Your Home!",desc:"Fresh crops and local products in villages and cities."},hi:{tag:"किसानों से सीधे आपके घर तक",hero:"किसानों से सीधे आपके घर तक!",desc:"गाँवों और शहरों में ताज़ी फसलें और स्थानीय उत्पाद।"}};
-function changeLanguage(){const t=translations[$("language").value]||translations.te;$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
+function changeLanguage(){const selected=$("language").value;const t=translations[selected]||translations.te;try{localStorage.setItem("farmfreshLanguage",selected)}catch(e){console.warn("Language preference save failed:",e)}$("tagline").textContent=t.tag;$("heroTitle").textContent=t.hero;$("heroText").textContent=t.desc}
+try{const savedLanguage=localStorage.getItem("farmfreshLanguage");if(savedLanguage&&translations[savedLanguage])$("language").value=savedLanguage;changeLanguage()}catch(e){console.warn("Language preference restore failed:",e)}
 function renderDashboard(){
 if(!$("profileName"))return;
 $("profileName").textContent=currentUser.name||"—";const avatar=$("headerAvatar");if(avatar)avatar.textContent=currentUser.name?currentUser.name.trim().charAt(0).toUpperCase():"👤";
