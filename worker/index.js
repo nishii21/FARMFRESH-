@@ -1020,6 +1020,7 @@ export default {
         }
         const { id: ignoredOrderId, ...existingOrderFields } = order;
         const deliveredAt = new Date().toISOString();
+        const baseFee = 25;
         await saveDocument(env, "orders", orderId, { ...existingOrderFields, status: "delivered", deliveredAt, updatedAt: deliveredAt });
         // The customer-visible Delivered state is saved above. Finish COD and wallet
         // bookkeeping in the Worker background so the partner gets an immediate success response.
@@ -1034,7 +1035,6 @@ export default {
               await saveDocument(env,"codCollections",codId,{id:codId,orderId,deliveryMobile,deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"pending",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt});
             }
           }
-          const baseFee=25;
           const baseTxnId=deliveryMobile+"_"+orderId+"_base";
           const existingBase=await firestoreRequest(env,"deliveryWalletTransactions/"+encodeURIComponent(baseTxnId)).catch(()=>null);
           if(!existingBase?.fields?.amount) await saveDocument(env,"deliveryWalletTransactions",baseTxnId,{
@@ -1053,7 +1053,7 @@ export default {
           }
         })().catch(error=>console.error("FarmFresh delivery accounting background task failed:",error));
         if(ctx?.waitUntil) ctx.waitUntil(accounting); else await accounting;
-        return json({ success: true, orderId, status: "delivered", deliveredAt, earning: baseFee, milestoneBonus: milestone?.amount || 0 }, 200, origin);
+        return json({ success: true, orderId, status: "delivered", deliveredAt, earning: baseFee }, 200, origin);
       }
 
       if (path === "/delivery/wallet" && request.method === "GET") {
