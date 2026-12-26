@@ -868,8 +868,8 @@ function openFarmFreshHomeTracking(orders){
  if(headerActions)headerActions.style.display="";
  if(intro)intro.style.display="";
  if(refreshButton)refreshButton.style.display="";
- const active=list.find(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered");
- if(!active)return;
+ const active=list.find(o=>{const status=String(o.status||"").toLowerCase().replace(/[ -]+/g,"_");const cancellation=String(o.cancellationRequest?.status||"").toLowerCase();const cancelled=status==="cancelled"||cancellation==="accepted";return !cancelled&&!o.deliveredAt&&status!=="delivered";});
+ if(!active){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");window.ffCurrentHomeTrackingOrderId=null;return;}
  const orderId=String(active.id||"");
 
  window.ffCurrentHomeTrackingOrderId=orderId;
