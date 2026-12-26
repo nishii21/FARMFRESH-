@@ -881,9 +881,10 @@ function openFarmFreshHomeTracking(orders){
  // Keep the compact tracker inside Home, immediately below the hero banner.
  const homePage=$("page-home");const homeHero=homePage?.querySelector(".hero");
  if(homePage&&popup.parentElement!==homePage){if(homeHero?.nextSibling)homePage.insertBefore(popup,homeHero.nextSibling);else homePage.prepend(popup);}
- const list=Array.isArray(orders)?orders:[];
- // Only the latest order actually placed by this customer may appear in Home tracking.
+ let list=Array.isArray(orders)?orders:[];
+ // Recover the last known orders from local cache when the first server response is empty.
  const trackingKey="farmfreshNewTrackingOrder_"+String(currentUser?.mobile||"");
+ if(!list.length&&currentUser?.mobile){try{const cached=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+String(currentUser.mobile))||"[]");if(Array.isArray(cached))list=cached;}catch(e){console.warn("Cached Home tracking recovery failed:",e);}}
  let trackedId=String(window.__ffCustomerNewOrderPopupId||"");
  if(!trackedId){try{trackedId=String(localStorage.getItem(trackingKey)||"");}catch(e){trackedId="";}}
  // If the saved tracking ID is missing on app restart, recover the newest genuinely active order from the verified order list.
@@ -893,6 +894,8 @@ function openFarmFreshHomeTracking(orders){
  }
  if(!trackedId){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  let trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
+ // The API may temporarily omit this order; recover its last known state from local storage instead of hiding the Home card.
+ if(!trackedOrders.length&&currentUser?.mobile){try{const cached=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+String(currentUser.mobile))||"[]");if(Array.isArray(cached))trackedOrders=cached.filter(o=>String(o&&o.id||"")===trackedId);}catch(e){console.warn("Tracked order cache lookup failed:",e);}}
  // During the immediate post-checkout refresh, the server may briefly return an older order list.
  // Keep the just-created order available so its Home tracker cannot disappear during that race.
  const justPlaced=window.__ffCustomerNewOrderData;
@@ -1457,7 +1460,8 @@ loadOrders();
 setTimeout(()=>{
  try{
   const savedOrders=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");
-  /* Do not show a cached tracking popup before server status is verified. */
+  if(Array.isArray(savedOrders)&&savedOrders.length&&document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(savedOrders);
+  void refreshCustomerTrackingStatus();
  }catch(e){console.warn("Saved order tracking could not be restored:",e);}
 },700);
 }
