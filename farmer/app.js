@@ -100,10 +100,13 @@ async function loadOrders(){
  window.__ffFarmerOrdersLoading=true;
  if(!requireSession()){window.__ffFarmerOrdersLoading=false;return;}
  const list=$("ordersList");
- if(list)list.textContent="Loading orders…";
+ if(list&&!list.children.length)list.textContent="Loading orders…";
  try{
   const d=await api("/seller/orders");
   const allOrders=Array.isArray(d.orders)?d.orders:[];window.ffFarmerReceiptOrders=allOrders.slice();
+  const fingerprint=JSON.stringify(allOrders.map(o=>[o.id,o.status,o.sellerStatus,o.acceptedAt,o.packedAt,o.cancelledAt,o.cancellationRequest?.status,o.deliveryMobile,o.deliveryLocation?.latitude,o.deliveryLocation?.longitude,o.customerLocation?.latitude,o.customerLocation?.longitude]));
+  if(fingerprint===window.ffFarmerOrdersFingerprint)return;
+  window.ffFarmerOrdersFingerprint=fingerprint;
   const pageMode=document.body.dataset.orderPage||"new";
   const orders=allOrders.filter(o=>{
    const raw=String(o.status||"").toLowerCase();
