@@ -16,6 +16,17 @@ sed \
   -e 's|../icons/|icons/|g' \
   -e 's|<head>|<head><script>window.FARMFRESH_APP_ROLE="Delivery Partner";</script>|' \
   delivery/index.html > dist/index.html
+# Public search metadata for the Delivery Partner app (no delivery workflow changes).
+sed -i 's|<title>FarmFresh Delivery Partner</title>|<title>FarmFresh Delivery Partner App – Official App</title><meta name="description" content="Official FarmFresh Delivery Partner App. Delivery partners can go online, receive delivery offers and complete customer orders."><meta name="robots" content="index,follow"><link rel="canonical" href="https://farmfresh-partner.pages.dev/"><meta property="og:title" content="FarmFresh Delivery Partner App"><meta property="og:description" content="Receive and complete local FarmFresh delivery requests."><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FarmFresh Delivery Partner App","applicationCategory":"BusinessApplication","operatingSystem":"Android, Web"}</script>|' dist/index.html
+cat > dist/robots.txt <<'ROBOTS'
+User-agent: *
+Allow: /
+Sitemap: https://farmfresh-partner.pages.dev/sitemap.xml
+ROBOTS
+cat > dist/sitemap.xml <<'SITEMAP'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://farmfresh-partner.pages.dev/</loc></url></urlset>
+SITEMAP
 sed \
   -e "s@const p=location.pathname;const role=p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer';@const p=location.pathname;const role=window.FARMFRESH_APP_ROLE||(p.indexOf('/delivery/')>=0?'Delivery Partner':p.indexOf('/farmer/')>=0?'Farmer / Seller':p.indexOf('/admin/')>=0?'Admin':'Customer');@" \
   farmfresh-ai-support.js > dist/farmfresh-ai-support.js
