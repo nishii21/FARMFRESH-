@@ -18,6 +18,8 @@ sed \
   delivery/index.html > dist/index.html
 # Public search metadata for the Delivery Partner app (no delivery workflow changes).
 sed -i 's|<title>FarmFresh Delivery Partner</title>|<title>FarmFresh Delivery Partner App – Official App</title><meta name="description" content="Official FarmFresh Delivery Partner App. Delivery partners can go online, receive delivery offers and complete customer orders."><meta name="robots" content="index,follow"><link rel="canonical" href="https://farmfresh-partner.pages.dev/"><meta property="og:title" content="FarmFresh Delivery Partner App"><meta property="og:description" content="Receive and complete local FarmFresh delivery requests."><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FarmFresh Delivery Partner App","applicationCategory":"BusinessApplication","operatingSystem":"Android, Web"}</script>|' dist/index.html
+# Google Search Console ownership verification for Delivery Partner app.
+sed -i 's|</head>|<meta name="google-site-verification" content="ZC1-fwKdXAag-dB8An_10G0cokyg0pBPci62ReZjpN4" /></head>|' dist/index.html
 cat > dist/robots.txt <<'ROBOTS'
 User-agent: *
 Allow: /
