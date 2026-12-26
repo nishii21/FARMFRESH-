@@ -218,11 +218,11 @@ async function dispatchNextDeliveryPartner(env, orderId) {
     const tried=Array.isArray(order.deliveryOfferTried)?order.deliveryOfferTried:[];
     const onlineDrivers=(await readCollectionByField(env,"deliveryDrivers","isOnline",true))
       .filter(d=>d.active!==false && d.mobile && d.selfieApprovedDate===new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) && !tried.includes(d.mobile));
-    const drivers=[];
-    for(const d of onlineDrivers){
+    const codChecks=await Promise.all(onlineDrivers.map(async d=>{
       const cod=await readCollectionByField(env,"codCollections","deliveryMobile",d.mobile);
-      if(!cod.some(x=>String(x.status||"pending")==="submitted"))drivers.push(d);
-    }
+      return {driver:d,blocked:cod.some(x=>String(x.status||"pending")==="submitted")};
+    }));
+    const drivers=codChecks.filter(x=>!x.blocked).map(x=>x.driver);
     drivers.sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
     if (!drivers.length) {
       const next={...order,deliveryOfferStatus:"waiting",deliveryOfferMobile:"",deliveryOfferExpiresAt:null,deliveryOfferUpdatedAt:new Date().toISOString()};
