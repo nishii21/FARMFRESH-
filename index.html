@@ -172,7 +172,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 .ff-tracking-card .ff-order-map{height:105px!important;min-height:95px!important}
 .ff-tracking-card .tracking-live-map iframe{height:105px!important}
 .ff-tracking-card .tracking-steps{margin:7px 0 9px!important}
-.ff-tracking-card .ff-tracking-actions{display:none!important}
+.ff-tracking-card .ff-tracking-actions{display:none!important};#homeOrderTrackingPopup .ff-tracking-card > button{display:none!important}#homeOrderTrackingPopup .ff-tracking-card button[aria-label^="Make order status"]{display:none!important}
 @media(max-width:480px){.ff-tracking-float{width:calc(100% - 18px)!important;margin:7px auto 10px!important}.ff-tracking-card{padding:8px!important}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
@@ -856,6 +856,9 @@ function renderFarmFreshOrders(orders,targetId="orderList"){
 }
 function openFarmFreshHomeTracking(orders){
  const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
+ // Keep the compact tracker inside Home, immediately below the hero banner.
+ const homePage=$("page-home");const homeHero=homePage?.querySelector(".hero");
+ if(homePage&&popup.parentElement!==homePage){if(homeHero?.nextSibling)homePage.insertBefore(popup,homeHero.nextSibling);else homePage.prepend(popup);}
  const list=Array.isArray(orders)?orders:[];
  // Only the latest order actually placed by this customer may appear in Home tracking.
  const trackingKey="farmfreshNewTrackingOrder_"+String(currentUser?.mobile||"");
