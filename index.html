@@ -934,7 +934,8 @@ async function loadOrders(){
      for(const order of orders)if(order&&order.id)merged.set(String(order.id),{...(merged.get(String(order.id))||{}),...order});
      const allOrders=[...merged.values()].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
      try{localStorage.setItem(cacheKey,JSON.stringify(allOrders));}catch(e){console.warn("Could not update local order cache:",e);}
-     renderFarmFreshOrders(allOrders); // Background polling updates the Orders page only; it must never reopen the Home tracking popup.
+     renderFarmFreshOrders(allOrders); // Keep Orders live and restore the active tracker only when Home is visible.
+     if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(allOrders);
     }
     else if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
