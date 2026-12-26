@@ -745,6 +745,9 @@ async function placeOrder(){
   const result=await res.json();
   if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
   const placedOrder={...order,id:result.id,customerMobile:currentUser.mobile,createdAt:new Date().toISOString(),status:result.status||"accepted",sellerStatus:result.sellerStatus||"accepted",acceptedAt:result.acceptedAt||new Date().toISOString(),storeLocation:result.storeLocation||null};
+  // A newly placed order is eligible for its own tracking popup, even if an older order was dismissed.
+  try{const dismissedKey="farmfreshHomeTrackingDismissedOrders_"+String(currentUser.mobile);let dismissed=JSON.parse(localStorage.getItem(dismissedKey)||"[]");if(!Array.isArray(dismissed))dismissed=[];localStorage.setItem(dismissedKey,JSON.stringify(dismissed.filter(id=>String(id)!==String(placedOrder.id)).slice(-200)));}catch(e){console.warn("Could not reset new-order tracking dismissal:",e);}
+  window.ffHomeTrackingDismissedUntilHomeReentry=false;
   const cacheKey="farmfreshOrdersCache_"+String(currentUser.mobile);
   let savedOrders=[];try{savedOrders=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(savedOrders))savedOrders=[];}catch{savedOrders=[];}
   localStorage.setItem(cacheKey,JSON.stringify([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]));
@@ -868,7 +871,9 @@ function openFarmFreshHomeTracking(orders){
  if(headerActions)headerActions.style.display="";
  if(intro)intro.style.display="";
  if(refreshButton)refreshButton.style.display="";
- const active=list.find(o=>{const status=String(o.status||"").toLowerCase().replace(/[ -]+/g,"_");const cancellation=String(o.cancellationRequest?.status||"").toLowerCase();const cancelled=status==="cancelled"||cancellation==="accepted";return !cancelled&&!o.deliveredAt&&status!=="delivered";});
+ const dismissedKey="farmfreshHomeTrackingDismissedOrders_"+String(currentUser?.mobile||"");
+ let dismissed=[];try{dismissed=JSON.parse(localStorage.getItem(dismissedKey)||"[]");if(!Array.isArray(dismissed))dismissed=[];}catch{dismissed=[];}
+ const active=list.filter(o=>{const status=String(o.status||"").toLowerCase().replace(/[ -]+/g,"_");const cancellation=String(o.cancellationRequest?.status||"").toLowerCase();const cancelled=status==="cancelled"||cancellation==="accepted";return o&&o.id&&!dismissed.includes(String(o.id))&&!cancelled&&!o.deliveredAt&&status!=="delivered";}).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
  if(!active){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");window.ffCurrentHomeTrackingOrderId=null;return;}
  const orderId=String(active.id||"");
 
@@ -897,7 +902,7 @@ function resizeFarmFreshHomeTracking(delta){
  popup.style.setProperty("--ff-track-font",size+"px");
  popup.style.setProperty("--ff-track-width",Math.min(94,Math.max(78,size*7.5))+"vw");
  popup.style.setProperty("--ff-track-max",Math.round(size*26)+"px");
-}function closeFarmFreshHomeTracking(){const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}window.ffHomeTrackingDismissedUntilHomeReentry=true;}
+}function closeFarmFreshHomeTracking(){const orderId=String(window.ffCurrentHomeTrackingOrderId||"");if(orderId&&currentUser?.mobile){const key="farmfreshHomeTrackingDismissedOrders_"+String(currentUser.mobile);let dismissed=[];try{dismissed=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(dismissed))dismissed=[];}catch{dismissed=[];}if(!dismissed.includes(orderId))dismissed.push(orderId);try{localStorage.setItem(key,JSON.stringify(dismissed.slice(-200)));}catch(e){console.warn("Could not save dismissed tracking order:",e);}}const popup=$("homeOrderTrackingPopup");if(popup){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");}window.ffHomeTrackingDismissedUntilHomeReentry=true;}
 function acknowledgeFarmFreshDelivery(){const deliveredId=String(window.ffCurrentHomeTrackingOrderId||"");if(deliveredId){const keys=["farmfreshOrderReceivedPopupAcknowledged_global","farmfreshOrderReceivedPopupAcknowledged_"+String(currentUser?.mobile||"")];for(const key of keys){let acknowledged=[];try{acknowledged=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(acknowledged))acknowledged=[];}catch{acknowledged=[];}if(!acknowledged.includes(deliveredId))acknowledged.push(deliveredId);try{localStorage.setItem(key,JSON.stringify(acknowledged.slice(-200)));}catch(e){console.warn("Could not save Received confirmation:",e);}}}window.ffHomeTrackingDeliveryAwaitingConfirmation=false;closeFarmFreshHomeTracking();window.ffHomeTrackingDismissedUntilHomeReentry=false;const title=$("homeOrderTrackingTitle");if(title)title.textContent="📦 Your Order Tracking";window.ffCurrentHomeTrackingOrderId=null;const popup=$("homeOrderTrackingPopup");if(popup){const actions=popup.querySelector(".ff-tracking-card > div > div"),intro=popup.querySelector(".ff-tracking-card > p"),refresh=popup.querySelector(".ff-tracking-card > button");if(actions)actions.style.display="";if(intro)intro.style.display="";if(refresh)refresh.style.display="";}}
 async function loadOrders(){
  if(!currentUser?.mobile)return;
