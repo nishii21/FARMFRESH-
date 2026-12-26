@@ -273,7 +273,7 @@ async function readCollection(env, collection) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
     const requestUrl = new URL(request.url);
     if (request.method === "GET" && requestUrl.pathname === "/health" && !origin) {
@@ -964,6 +964,9 @@ export default {
           const validStore = loc => !!loc &&
             Number.isFinite(Number(loc.latitude)) && Number(loc.latitude) >= -90 && Number(loc.latitude) <= 90 &&
             Number.isFinite(Number(loc.longitude)) && Number(loc.longitude) >= -180 && Number(loc.longitude) <= 180;
+          // Orders created by FarmFresh already contain the shop details and map pin.
+          // Skip repeated farmer profile reads during frequent partner order refreshes.
+          if(validStore(order.storeLocation) && (order.shopName || order.storeLocation.storeName)) continue;
           try {
             let farmerMobile = String(order.farmerMobile || order.sellerMobile || order.seller?.mobile || "");
             const product = Array.isArray(order.items) ? order.items.find(item => item && item.productId) : null;
@@ -1014,39 +1017,38 @@ export default {
         const { id: ignoredOrderId, ...existingOrderFields } = order;
         const deliveredAt = new Date().toISOString();
         await saveDocument(env, "orders", orderId, { ...existingOrderFields, status: "delivered", deliveredAt, updatedAt: deliveredAt });
-        const paymentMethod=String(order.paymentMethod||order.paymentMode||"cod").toLowerCase();
-        if(paymentMethod==="cod"){
-          const codId=orderId;
-          const existingCod=await firestoreRequest(env,"codCollections/"+encodeURIComponent(codId)).catch(()=>null);
-          if(!existingCod?.fields){
-            const amount=Math.max(0,Number(order.total)||0);
-            const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(deliveredAt));
-            await saveDocument(env,"codCollections",codId,{id:codId,orderId,deliveryMobile,deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"pending",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt});
+        // The customer-visible Delivered state is saved above. Finish COD and wallet
+        // bookkeeping in the Worker background so the partner gets an immediate success response.
+        const accounting = (async () => {
+          const paymentMethod=String(order.paymentMethod||order.paymentMode||"cod").toLowerCase();
+          if(paymentMethod==="cod"){
+            const codId=orderId;
+            const existingCod=await firestoreRequest(env,"codCollections/"+encodeURIComponent(codId)).catch(()=>null);
+            if(!existingCod?.fields){
+              const amount=Math.max(0,Number(order.total)||0);
+              const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(deliveredAt));
+              await saveDocument(env,"codCollections",codId,{id:codId,orderId,deliveryMobile,deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"pending",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt});
+            }
           }
-        }
-        const baseFee = 25;
-        const baseTxnId = deliveryMobile + "_" + orderId + "_base";
-        const existingBase = await firestoreRequest(env, "deliveryWalletTransactions/" + encodeURIComponent(baseTxnId)).catch(() => null);
-        if (!existingBase?.fields?.amount) {
-          await saveDocument(env, "deliveryWalletTransactions", baseTxnId, {
-            id: baseTxnId, mobile: deliveryMobile, orderId, type: "earning",
-            title: "Delivery completed · " + orderId, amount: baseFee, createdAt: deliveredAt
+          const baseFee=25;
+          const baseTxnId=deliveryMobile+"_"+orderId+"_base";
+          const existingBase=await firestoreRequest(env,"deliveryWalletTransactions/"+encodeURIComponent(baseTxnId)).catch(()=>null);
+          if(!existingBase?.fields?.amount) await saveDocument(env,"deliveryWalletTransactions",baseTxnId,{
+            id:baseTxnId,mobile:deliveryMobile,orderId,type:"earning",
+            title:"Delivery completed · "+orderId,amount:baseFee,createdAt:deliveredAt
           });
-        }
-        const deliveredOrders = (await readCollectionByField(env, "orders", "deliveryMobile", deliveryMobile)).filter(x =>
-          String(x.status || "").toLowerCase() === "delivered"
-        );
-        const completedCount = deliveredOrders.length;
-        const milestone = completedCount % 10 === 0 ? { amount: 120, title: "10-order milestone bonus" }
-          : completedCount % 5 === 0 ? { amount: 50, title: "5-order milestone bonus" } : null;
-        if (milestone) {
-          const bonusId = deliveryMobile + "_milestone_" + completedCount;
-          const existingBonus = await firestoreRequest(env, "deliveryWalletTransactions/" + encodeURIComponent(bonusId)).catch(() => null);
-          if (!existingBonus?.fields?.amount) await saveDocument(env, "deliveryWalletTransactions", bonusId, {
-            id: bonusId, mobile: deliveryMobile, orderId, type: "bonus",
-            title: milestone.title, amount: milestone.amount, createdAt: deliveredAt
-          });
-        }
+          const deliveredOrders=(await readCollectionByField(env,"orders","deliveryMobile",deliveryMobile)).filter(x=>String(x.status||"").toLowerCase()==="delivered");
+          const completedCount=deliveredOrders.length;
+          const milestone=completedCount%10===0?{amount:120,title:"10-order milestone bonus"}:completedCount%5===0?{amount:50,title:"5-order milestone bonus"}:null;
+          if(milestone){
+            const bonusId=deliveryMobile+"_milestone_"+completedCount;
+            const existingBonus=await firestoreRequest(env,"deliveryWalletTransactions/"+encodeURIComponent(bonusId)).catch(()=>null);
+            if(!existingBonus?.fields?.amount) await saveDocument(env,"deliveryWalletTransactions",bonusId,{
+              id:bonusId,mobile:deliveryMobile,orderId,type:"bonus",title:milestone.title,amount:milestone.amount,createdAt:deliveredAt
+            });
+          }
+        })().catch(error=>console.error("FarmFresh delivery accounting background task failed:",error));
+        if(ctx?.waitUntil) ctx.waitUntil(accounting); else await accounting;
         return json({ success: true, orderId, status: "delivered", deliveredAt, earning: baseFee, milestoneBonus: milestone?.amount || 0 }, 200, origin);
       }
 
@@ -1632,6 +1634,9 @@ export default {
         for(const order of mine){
           const savedStore=order.storeLocation;
           const hasValidStore=savedStore&&savedStore.latitude!==null&&savedStore.latitude!==undefined&&savedStore.longitude!==null&&savedStore.longitude!==undefined&&Number.isFinite(Number(savedStore.latitude))&&Number.isFinite(Number(savedStore.longitude))&&Math.abs(Number(savedStore.latitude))<=90&&Math.abs(Number(savedStore.longitude))<=180;
+          // New orders already store the shop name and valid map pin. Avoid repeated
+          // seller/product reads on every two-second customer tracking poll.
+          if(hasValidStore && order.shopName) continue;
           try{
             // Prefer the seller mobile already saved on the order. Older orders may
             // not have productId in every item, so use product lookup only as fallback.
