@@ -779,7 +779,7 @@ async function restoreDeliverySession(){
  }
 }
 let deliverySettingsPollTick=0;
-document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%4===0)loadOrders();if(deliverySettingsPollTick%20===0&&!window.ffLoadingDeliverySettings)loadDeliverySettings()}},2000)});
+document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();if(sessionToken&&document.getElementById("onlineToggle")?.checked)loadDeliveryOffers();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%4===0)loadOrders();if(deliverySettingsPollTick%20===0&&!window.ffLoadingDeliverySettings)loadDeliverySettings()}},1500)});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=63").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
