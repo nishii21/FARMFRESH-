@@ -602,7 +602,7 @@ async function acceptHeldOrder(orderId){
   const r=await fetch(API+"/delivery/offer-response",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId,decision:"accept"})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Order accept కాలేదు");
   message("areaMsg","✓ Hold Order accepted. My Orders‌లో pickup details కనిపిస్తాయి.");
-  await loadNotAcceptedOrders();await loadOrders();showView("orders");
+  showView("orders");void loadNotAcceptedOrders();void loadOrders();
  }catch(e){message("areaMsg",e.message);await loadNotAcceptedOrders();}
 }
 async function respondDeliveryOffer(orderId,decision){
@@ -616,7 +616,7 @@ async function respondDeliveryOffer(orderId,decision){
   activeIncomingOfferId="";$("incomingOfferModal").classList.add("hidden");stopOfferVoice();
   message("areaMsg",decision==="accept"?"Order accepted! My Orders‌లో next pickup step కనిపిస్తుంది.":"Order rejected. Next online partner‌కు offer పంపబడుతుంది.");
   if(decision==="accept"){showView("orders");window.scrollTo({top:0,behavior:"smooth"});message("areaMsg","✓ Order accepted. Pickup button and live road map are now in My Orders.");}else{message("areaMsg","Order rejected. Next online partner‌కు offer పంపబడుతుంది.");}
-  await loadOrders();await loadDeliveryOffers();
+  void loadOrders();void loadDeliveryOffers();
  }catch(e){message("areaMsg",e.message);if(accept)accept.disabled=false;if(reject)reject.disabled=false;await loadDeliveryOffers();}
 }
 
@@ -634,6 +634,10 @@ async function loadOrders(){
  window.ffLoadingDeliveryOrders=true;
  const keepScroll=window.scrollY,wasOrders=document.getElementById("view-orders")?.classList.contains("active");
  try{const r=await fetch(API+"/delivery/orders",{headers:{Authorization:"Bearer "+sessionToken}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Orders could not load");const stamp=v=>{if(v&&typeof v==="object"){if(Number.isFinite(v.seconds))return v.seconds*1000;if(Number.isFinite(v._seconds))return v._seconds*1000;}if(typeof v==="number")return v<1e12?v*1000:v;const n=Date.parse(v||"");return Number.isFinite(n)?n:0;};const list=(d.orders||[]).slice().sort((a,b)=>stamp(b.createdAt||b.orderCreatedAt||b.timestamp)-stamp(a.createdAt||a.orderCreatedAt||a.timestamp));
+ const fingerprint=JSON.stringify(list.map(o=>[o.id,o.status,o.sellerStatus,o.deliveryMobile,o.pickupConfirmedAt,o.deliveredAt,o.deliveryLocation?.latitude,o.deliveryLocation?.longitude,o.customerLocation?.latitude,o.customerLocation?.longitude,o.storeLocation?.latitude,o.storeLocation?.longitude]));
+ window.farmFreshDeliveryOrdersCache=list;
+ if(fingerprint===window.ffDeliveryOrdersFingerprint){return;}
+ window.ffDeliveryOrdersFingerprint=fingerprint;
  window.ffDeliveryExpandedMapIds=window.ffDeliveryExpandedMapIds||new Set();document.querySelectorAll(".tracking-live-map.ff-map-expanded").forEach(panel=>{const mapId=panel.querySelector(".ff-order-map")?.id;if(mapId)window.ffDeliveryExpandedMapIds.add(mapId)});Object.values(window.ffDeliveryOrderMaps||{}).forEach(entry=>{try{entry.map?.remove()}catch(e){}});window.ffDeliveryOrderMaps={};
  window.farmFreshDeliveryOrdersCache=list;
  activeDeliveryOrderIds=list.filter(o=>!o.deliveredAt&&String(o.status||"").toLowerCase()!=="delivered").map(o=>o.id);if(activeDeliveryOrderIds.length)startDeliveryLocationSharing();else if(deliveryLocationWatch!==null){navigator.geolocation.clearWatch(deliveryLocationWatch);deliveryLocationWatch=null;}
@@ -740,7 +744,7 @@ async function confirmPickup(orderId){
  try{
   const r=await fetch(API+"/delivery/pickup",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify({orderId})});
   const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Pickup confirmation failed");
-  showView("orders");speakRoadSafetyAlert();await loadOrders();
+  showView("orders");speakRoadSafetyAlert();void loadOrders();
   const safeOrderId=String(orderId).replace(/[^a-zA-Z0-9_-]/g,"");
   const card=document.getElementById("ff-delivery-order-card-"+safeOrderId);
   if(card){card.scrollIntoView({behavior:"smooth",block:"start"});const map=window.ffDeliveryOrderMaps?.["ff-delivery-map-"+safeOrderId]?.map;if(map)setTimeout(()=>map.invalidateSize(true),250);}
@@ -778,6 +782,6 @@ async function restoreDeliverySession(){
 }
 let deliverySettingsPollTick=0;
 document.addEventListener("DOMContentLoaded",()=>{restoreDeliverySession();if(sessionToken&&document.getElementById("onlineToggle")?.checked)loadDeliveryOffers();setInterval(()=>{if(sessionToken&&!document.getElementById("dashboard").classList.contains("hidden")&&document.getElementById("onlineToggle")?.checked&&Date.now()>Number(window.ffDeliveryPollBackoffUntil||0)){loadDeliveryOffers();deliverySettingsPollTick++;if(document.getElementById("view-orders")?.classList.contains("active")&&deliverySettingsPollTick%2===0)loadOrders();if(deliverySettingsPollTick%30===0&&!window.ffLoadingDeliverySettings)loadDeliverySettings()}},1500)});
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=66").catch(()=>{}));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=67").catch(()=>{}));
 </script>
 <script src="../farmfresh-ai-support.js?v=5"></script><script src="install-prompt.js?v=1"></script></body></html>
