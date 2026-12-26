@@ -1482,7 +1482,8 @@ document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0)
 window.addEventListener("pageshow",()=>{if(currentUser?.mobile&&document.getElementById("page-home")?.classList.contains("active")){try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){}void refreshCustomerTrackingStatus();loadOrders();}});
 // Poll the active order status every second instead of downloading the full order history repeatedly.
 if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden)void refreshCustomerTrackingStatus();},1000);}
-// Keep the full My Orders list in sync while the customer is viewing it (including Delivered).\nif(!window.ffCustomerOrdersListPollTimer){window.ffCustomerOrdersListPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&document.getElementById("page-orders")?.classList.contains("active"))void loadOrders();},3000);}
+// Keep the full My Orders list in sync while the customer is viewing it (including Delivered).
+if(!window.ffCustomerOrdersListPollTimer){window.ffCustomerOrdersListPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&document.getElementById("page-orders")?.classList.contains("active"))void loadOrders();},3000);}
 // Refresh status immediately when the customer returns to the app.
 if(!window.ffCustomerOrderVisibilityHandler){window.ffCustomerOrderVisibilityHandler=true;document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentUser?.mobile){void refreshCustomerTrackingStatus();loadOrders();}});}
 
