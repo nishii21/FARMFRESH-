@@ -417,6 +417,9 @@ const WORKER_URL="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let otpRequestId="",otpVerified=false,farmerOtpRequestId="",farmerOtpVerified=false;
 let cart=[],products=[];
 let currentUser={name:"",mobile:"",address:""},currentCoords=(()=>{try{const p=JSON.parse(localStorage.getItem("farmfreshDeliveryLocation")||"null");return p&&Number.isFinite(Number(p.latitude))&&Number.isFinite(Number(p.longitude))?{latitude:Number(p.latitude),longitude:Number(p.longitude)}:null}catch{return null}})(),deliveryWatch=null,unsubscribeOrder=null;
+const farmFreshCartStorageKey=()=> "farmfreshCart_"+String(currentUser?.mobile||"guest");
+function saveFarmFreshCart(){try{localStorage.setItem(farmFreshCartStorageKey(),JSON.stringify(cart));}catch(e){console.warn("Cart could not be saved:",e);}}
+function restoreFarmFreshCart(){try{const key=farmFreshCartStorageKey();let saved=JSON.parse(localStorage.getItem(key)||"null");if(!Array.isArray(saved)&&currentUser?.mobile){saved=JSON.parse(localStorage.getItem("farmfreshCart_guest")||"[]");if(Array.isArray(saved)&&saved.length){localStorage.setItem(key,JSON.stringify(saved));localStorage.removeItem("farmfreshCart_guest");}}cart=Array.isArray(saved)?saved.filter(p=>p&&p.id&&Number(p.count)>0).map(p=>({...p,count:Math.max(1,Math.floor(Number(p.count)||1))})):[];}catch(e){cart=[];console.warn("Saved cart could not be restored:",e);}}
 const $=id=>document.getElementById(id);
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
 let homeCategoryFilter="";
@@ -596,10 +599,11 @@ function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 function escapeAttr(s){return escapeHTML(s)}
 function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const stock=Number(p.stockQuantity??p.availableStock);if(Number.isFinite(stock)&&stock<=0){notify('ఈ Product ప్రస్తుతం NO STOCK.');return}const item=cart.find(x=>x.id===id);if(item){if(Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count++}else cart.push({...p,count:1});showCart();renderProducts()}
 function showCart(){
+saveFarmFreshCart();
 const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)badge.textContent=count;
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
-$("total").innerHTML="Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br><b>Grand Total: ₹"+(cartTotal+25).toFixed(2)+"</b>";
+$("total").innerHTML="<b>Products Total: ₹"+cartTotal.toFixed(2)+"</b>";
 const remaining=Math.max(0,100-cartTotal);
 const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹100 · Add items worth ₹100";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
@@ -1383,7 +1387,7 @@ function restoreUser(){
 try{
 const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");
 if(u?.name){
-currentUser=u;window.farmFreshCustomerSessionToken=localStorage.getItem("farmfreshCustomerSessionToken")||"";
+currentUser=u;window.farmFreshCustomerSessionToken=localStorage.getItem("farmfreshCustomerSessionToken")||"";restoreFarmFreshCart();showCart();
 renderDashboard();
 $("loginScreen").style.display="none";
 document.body.classList.remove("login-active");
