@@ -45,7 +45,7 @@ form.onsubmit=async function(e){e.preventDefault();const message=input.value.tri
  const normalizeStatus=o=>String(o&&o.status||"placed").toLowerCase().replace(/[ -]+/g,"_");
  const isDelivered=o=>!!(o&&o.deliveredAt)||normalizeStatus(o)==="delivered";
  const isCancelled=o=>normalizeStatus(o)==="cancelled"||String(o&&o.cancellationRequest&&o.cancellationRequest.status||"").toLowerCase()==="accepted";
- const stateKey=()=> "farmfreshCustomerPopupState_v1_"+String(window.currentUser&&window.currentUser.mobile||"");
+ const stateKey=()=>{let mobile="guest";try{const u=JSON.parse(localStorage.getItem("farmfreshUser")||"null");if(u&&u.mobile)mobile=String(u.mobile)}catch(_){}return "farmfreshCustomerPopupState_v1_"+mobile;};
  const readState=()=>{try{const v=JSON.parse(localStorage.getItem(stateKey())||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(_){return {}}};
  const writeState=s=>{try{const entries=Object.entries(s).slice(-500);localStorage.setItem(stateKey(),JSON.stringify(Object.fromEntries(entries)))}catch(e){console.warn("FarmFresh popup state save failed:",e)}};
  window.openFarmFreshHomeTracking=function(orders){
