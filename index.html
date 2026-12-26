@@ -603,7 +603,7 @@ saveFarmFreshCart();
 const count=cart.reduce((s,p)=>s+p.count,0);const badge=$("cartCount");if(badge)badge.textContent=count;
 $("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="status row" style="justify-content:space-between"><div style="flex:2"><b>'+escapeHTML(p.name)+'</b><br><span class="muted">₹'+p.price+' × '+p.count+' = ₹'+(p.price*p.count)+'</span></div><div class="row" style="flex:1;min-width:145px"><button class="secondary" onclick="changeCartQty(\''+p.id+'\',-1)">−</button><b style="text-align:center;flex:0 0 22px">'+p.count+'</b><button class="secondary" onclick="changeCartQty(\''+p.id+'\',1)">+</button><button class="danger" onclick="removeCart(\''+p.id+'\')">Remove</button></div></div>').join(""):"Your cart is empty.";
 const cartTotal=cart.reduce((s,p)=>s+Number(p.price)*Number(p.count),0);
-$("total").innerHTML="<b>Products Total: ₹"+cartTotal.toFixed(2)+"</b>";
+$("total").innerHTML=cart.length?"Products: ₹"+cartTotal.toFixed(2)+"<br>Delivery: ₹25.00<br><b>Grand Total: ₹"+(cartTotal+25).toFixed(2)+"</b>":"";
 const remaining=Math.max(0,100-cartTotal);
 const minimumText=cart.length?(remaining>0?"Add ₹"+remaining.toFixed(2)+" more · Minimum order ₹100":"✓ ₹100 minimum reached · You can place your order"):"Minimum order ₹100 · Add items worth ₹100";
 const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=minimumText;dockNotice.style.display=cart.length?"block":"none";dockNotice.classList.toggle("reached",cart.length>0&&remaining===0);}
@@ -765,6 +765,8 @@ async function placeOrder(){
   const cacheKey="farmfreshOrdersCache_"+String(currentUser.mobile);
   let savedOrders=[];try{savedOrders=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(savedOrders))savedOrders=[];}catch{savedOrders=[];}
   localStorage.setItem(cacheKey,JSON.stringify([placedOrder,...savedOrders.filter(x=>x.id!==placedOrder.id)]));
+  window.__ffCustomerNewOrderPopupId=String(placedOrder.id);
+  try{localStorage.setItem("farmfreshNewTrackingOrder_"+String(currentUser.mobile||""),String(placedOrder.id));}catch(e){console.warn("Could not save active customer tracking order:",e);}
   cart=[];
   showCart();
   renderProducts();
@@ -845,6 +847,14 @@ function renderFarmFreshOrders(orders,targetId="orderList"){
 function openFarmFreshHomeTracking(orders){
  const popup=$("homeOrderTrackingPopup");if(!popup){setTimeout(()=>openFarmFreshHomeTracking(orders),120);return;}
  const list=Array.isArray(orders)?orders:[];
+ // Only the latest order actually placed by this customer may appear in Home tracking.
+ const trackingKey="farmfreshNewTrackingOrder_"+String(currentUser?.mobile||"");
+ let trackedId=String(window.__ffCustomerNewOrderPopupId||"");
+ if(!trackedId){try{trackedId=String(localStorage.getItem(trackingKey)||"");}catch(e){trackedId="";}}
+ if(!trackedId){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
+ const trackedOrders=list.filter(o=>String(o&&o.id||"")===trackedId);
+ if(!trackedOrders.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
+ list.splice(0,list.length,...trackedOrders);
  // While the customer is building a new cart, keep older-order tracking out of the way.
  if(Array.isArray(cart)&&cart.length){popup.classList.add("hidden");popup.setAttribute("aria-hidden","true");return;}
  if(!list.length)return;
@@ -1425,7 +1435,7 @@ if(!window.ffCustomerOrderVisibilityHandler){window.ffCustomerOrderVisibilityHan
 <div id="homeOrderTrackingPopup" class="hidden ff-tracking-float" role="dialog" aria-modal="false" aria-labelledby="homeOrderTrackingTitle" aria-hidden="true"><section class="ff-tracking-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="homeOrderTrackingTitle" style="margin:4px 0;color:#176b3a">📦 Your Order Tracking</h3><div style="display:flex;gap:4px;align-items:center"><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(-1)" aria-label="Make order status smaller">A−</button><button type="button" class="secondary" onclick="resizeFarmFreshHomeTracking(1)" aria-label="Make order status bigger">A+</button><button type="button" class="secondary" onclick="closeFarmFreshHomeTracking()" aria-label="Close tracking">✕</button></div></div><p class="muted small">మీ Order status, Store, Bike location మరియు route ఇక్కడే కనిపిస్తాయి.</p><div id="homeOrderTrackingContent"></div><button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="loadOrders()">🔄 Refresh Tracking</button></section></div>
 <div id="mapPickerOverlay" class="map-picker-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mapPickerTitle"><div class="map-picker-card"><div class="map-picker-head"><h3 id="mapPickerTitle">📍 Choose your location</h3><button type="button" onclick="closeFarmMapPicker()" aria-label="Close map">×</button></div><p class="muted small">మీ ఇంటి దగ్గరికి మ్యాప్‌ను జరిపి మధ్యలోని pin‌ను సరైన చోట పెట్టండి.</p><div class="farm-map-search customer-google-search"><input id="farmMapSearchInput" type="search" placeholder="Search area, street or landmark" aria-label="Search delivery location" onkeydown="if(event.key==='Enter')searchFarmMapPlace()"><button type="button" onclick="searchFarmMapPlace()">Search</button></div><button type="button" class="secondary farm-map-current" onclick="getMyLocation()">📍 Use my current location</button><div id="farmMapSlot"><div id="farmMap"></div><div id="farmMapCenterPin" aria-hidden="true">📍</div><div id="farmMapplsZoom" aria-label="Map zoom controls"><button type="button" onclick="farmMapplsZoom(1)" aria-label="Zoom in">+</button><button type="button" onclick="farmMapplsZoom(-1)" aria-label="Zoom out">−</button></div></div><p id="mapPickerCoordinates" class="small muted">Map location ఇంకా select చేయలేదు.</p><div class="farm-google-preview"><div class="farm-google-preview-head"><b>🗺️ Google Maps — Your Selected Location</b><span class="small muted">GPS location auto-updates</span></div><iframe id="farmGoogleMapPreview" title="Google Maps delivery location preview" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><div id="googleSelectedAddress" class="google-selected-address" aria-live="polite">ఎంచుకున్న ప్రదేశం address ఇక్కడ కనిపిస్తుంది.</div><button type="button" class="secondary" onclick="openSelectedCustomerLocationInGoogleMaps()">📍 Open in Google Maps</button><button type="button" class="map-picker-confirm" onclick="confirmFarmMapLocation()">✓ Confirm Location</button><p id="mapPickerMessage" class="muted small" aria-live="polite">మీ current location కోసం permission ఇవ్వండి.</p></div></div>
 
-<script src="farmfresh-ai-support.js?v=5"></script>
+<script src="farmfresh-ai-support.js?v=6"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("PWA service worker:",e)));}</script>
 <script src="install-prompt.js?v=5"></script>
 </body>
