@@ -3,6 +3,17 @@ set -eu
 rm -rf dist
 mkdir -p dist/icons
 cp -R farmer/. dist/
+# Public search metadata for the Farmer Seller app (no app workflow changes).
+sed -i 's|<title>FarmFresh Farmer Portal</title>|<title>FarmFresh Farmer Seller App – Official App</title><meta name="description" content="Official FarmFresh Farmer Seller App. Farmers can register, manage farm products and handle incoming customer orders."><meta name="robots" content="index,follow"><link rel="canonical" href="https://farmfresh-farmer.pages.dev/"><meta property="og:title" content="FarmFresh Farmer Seller App"><meta property="og:description" content="Manage farm products and customer orders with FarmFresh."><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FarmFresh Farmer Seller App","applicationCategory":"BusinessApplication","operatingSystem":"Android, Web"}</script>|' dist/index.html
+cat > dist/robots.txt <<'ROBOTS'
+User-agent: *
+Allow: /
+Sitemap: https://farmfresh-farmer.pages.dev/sitemap.xml
+ROBOTS
+cat > dist/sitemap.xml <<'SITEMAP'
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://farmfresh-farmer.pages.dev/</loc></url><url><loc>https://farmfresh-farmer.pages.dev/register.html</loc></url></urlset>
+SITEMAP
 cp maps-config.js dist/maps-config.js
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
 cp icons/farmfresh-farmer-seller-app-192.png dist/icons/
