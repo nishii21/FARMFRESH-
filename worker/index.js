@@ -1550,6 +1550,15 @@ export default {
 
       const sessionToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const mobile = await verifyUserSession(sessionToken, env, "customer");
+      if (path === "/orders/status" && request.method === "GET") {
+        const orderId=String(url.searchParams.get("orderId")||"").trim();
+        if(!orderId)return json({success:false,error:"Order ID is required."},400,origin);
+        const current=await readDocumentWithVersion(env,"orders",orderId);
+        const order=current?.data;
+        const normalizeMobile=value=>String(value||"").replace(/\\D/g,"").slice(-10);
+        if(!order||normalizeMobile(order.customerMobile)!==normalizeMobile(mobile))return json({success:false,error:"Order not found."},404,origin);
+        return json({success:true,order:{id:orderId,status:order.status||"placed",sellerStatus:order.sellerStatus||"",deliveredAt:order.deliveredAt||null,pickupConfirmedAt:order.pickupConfirmedAt||null,deliveryMobile:order.deliveryMobile||"",deliveryAssignedAt:order.deliveryAssignedAt||null,deliveryOfferStatus:order.deliveryOfferStatus||"",cancellationRequest:order.cancellationRequest||null,updatedAt:order.updatedAt||order.deliveredAt||null}},200,origin);
+      }
       if (path === "/orders" && request.method === "POST") {
         const id=crypto.randomUUID();
         const orderCreatedAt=new Date().toISOString();
