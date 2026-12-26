@@ -5,6 +5,7 @@ mkdir -p dist/icons
 cp -R farmer/. dist/
 # Public search metadata for the Farmer Seller app (no app workflow changes).
 sed -i 's|<title>FarmFresh Farmer Portal</title>|<title>FarmFresh Farmer Seller App – Official App</title><meta name="description" content="Official FarmFresh Farmer Seller App. Farmers can register, manage farm products and handle incoming customer orders."><meta name="robots" content="index,follow"><link rel="canonical" href="https://farmfresh-farmer.pages.dev/"><meta property="og:title" content="FarmFresh Farmer Seller App"><meta property="og:description" content="Manage farm products and customer orders with FarmFresh."><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FarmFresh Farmer Seller App","applicationCategory":"BusinessApplication","operatingSystem":"Android, Web"}</script>|' dist/index.html
+sed -i 's|</head>|<meta name="google-site-verification" content="ZC1-fwKdXAag-dB8An_10G0cokyg0pBPci62ReZjpN4" /></head>|' dist/index.html
 cat > dist/robots.txt <<'ROBOTS'
 User-agent: *
 Allow: /
