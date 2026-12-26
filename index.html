@@ -488,7 +488,7 @@ function openFarmFreshFeature(feature){
  const messages={video:"Farm Videos section UI added. Video upload and playback will be connected in a later update.",updates:"Farm Updates section UI added. Farmer update publishing will be connected in a later update."};
  notify(messages[feature]||"FarmFresh feature selected.");
 }
-function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";if(currentUser?.mobile&&page!=="seller")localStorage.setItem("farmFreshCustomerLastPage",page);if(page!=="home")window.ffHomeTrackingDismissedUntilHomeReentry=false;pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const cartDock=$("cartBottomDock");if(cartDock)cartDock.style.display=page==="seller"?"none":"flex";if(page!=="home"){const extra=$("homeProductsVoiceRow");if(extra)extra.style.display="none";farmVoiceProductsMicArmed=false;}window.scrollTo({top:0,behavior:"smooth"});if(page==="home"&&currentUser?.mobile){try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+String(currentUser.mobile))||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}}if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken){loadFarmerProducts();loadSellerOrders();}if(page==="shop"||page==="search")renderProducts()}
+function showPage(page){const pages=["home","shop","search","seller","orders","cart","delivery","profile"];if(!pages.includes(page))page="home";if(currentUser?.mobile&&page!=="seller")localStorage.setItem("farmFreshCustomerLastPage",page);if(page!=="home")window.ffHomeTrackingDismissedUntilHomeReentry=false;pages.forEach(p=>{const el=$("page-"+p);if(el)el.classList.toggle("active",p===page)});document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const cartDock=$("cartBottomDock");if(cartDock)cartDock.style.display=page==="seller"?"none":"flex";if(page!=="home"){const extra=$("homeProductsVoiceRow");if(extra)extra.style.display="none";farmVoiceProductsMicArmed=false;}window.scrollTo({top:0,behavior:"smooth"});if(page==="home"&&currentUser?.mobile){try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+String(currentUser.mobile))||"[]");/* Do not restore tracking from stale local cache; wait for live server status. */}catch(e){console.warn("Home tracking restore failed:",e);}}if(page==="orders")loadOrders();if(page==="seller"&&window.farmFreshFarmerSessionToken){loadFarmerProducts();loadSellerOrders();}if(page==="shop"||page==="search")renderProducts()}
 function msg(text){const el=$("loginMessage");el.textContent=text;el.classList.remove("hidden")}
 window.showCustomerLogin=function(){const role=$("roleSelection"),title=$("loginTitle"),description=$("loginDescription"),phone=$("phoneSection"),otp=$("otpSection"),details=$("detailsSection");if(!role||!title||!description||!phone||!otp||!details){console.error("FarmFresh customer login elements are missing");return;}role.classList.add("hidden");title.classList.remove("hidden");description.classList.remove("hidden");phone.classList.remove("hidden");otp.classList.add("hidden");details.classList.add("hidden");title.textContent="Customer Login";description.textContent="Login with your mobile number";msg("Enter your mobile number.");}
 function openFarmerPortal(){$("loginScreen").style.display="none";document.body.classList.remove("login-active");document.querySelector("header").style.display="none";$("mainNavigation").style.display="none";document.querySelector("footer").style.display="none";showPage("seller");$("farmerLoginSection").style.display="block";$("farmerDetailsSection").style.display="none";$("farmer").style.display="none";window.scrollTo({top:0,behavior:"instant"});}
@@ -905,7 +905,7 @@ async function loadOrders(){
  const cacheKey="farmfreshOrdersCache_"+mobile;
  let cached=[];
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||"[]");if(!Array.isArray(cached))cached=[];}catch{cached=[];}
- if(cached.length){renderFarmFreshOrders(cached);if($("homeOrderTrackingPopup")?.classList.contains("hidden"))openFarmFreshHomeTracking(cached);}
+ if(cached.length){renderFarmFreshOrders(cached); /* cached orders are display-only until live status is fetched */ }
  else if(!window.farmFreshOrdersRequest)$("orderList").innerHTML='<p class="muted">⏳ మీ ఆర్డర్లు లోడ్ అవుతున్నాయి...</p>';
  if(window.farmFreshOrdersRequest)return window.farmFreshOrdersRequest;
  const token=window.farmFreshCustomerSessionToken||localStorage.getItem("farmfreshCustomerSessionToken")||"";
@@ -931,12 +931,12 @@ async function loadOrders(){
      try{localStorage.setItem(cacheKey,JSON.stringify(allOrders));}catch(e){console.warn("Could not update local order cache:",e);}
      renderFarmFreshOrders(allOrders);openFarmFreshHomeTracking(allOrders);
     }
-    else if(cached.length){renderFarmFreshOrders(cached);openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
+    else if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
    }catch(e){lastError=e;if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
   }
-  if(cached.length){renderFarmFreshOrders(cached);openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
+  if(cached.length){renderFarmFreshOrders(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
   else $("orderList").textContent="Orders unavailable: "+(lastError?.message||"Please check internet and retry.");
  })();
  window.farmFreshOrdersRequest=request;
@@ -1375,7 +1375,7 @@ loadOrders();
 setTimeout(()=>{
  try{
   const savedOrders=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");
-  if(Array.isArray(savedOrders)&&savedOrders.length)openFarmFreshHomeTracking(savedOrders);
+  /* Do not show a cached tracking popup before server status is verified. */
  }catch(e){console.warn("Saved order tracking could not be restored:",e);}
 },700);
 }
@@ -1392,7 +1392,7 @@ function restoreDeliveryAddress(){
 }
 window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();renderProducts();restoreUser();restoreDeliveryAddress();showPage(currentUser?.mobile?(localStorage.getItem("farmFreshCustomerLastPage")||"home"):"home");
-document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0);if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});
+document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0);if(currentUser?.mobile){loadOrders();setTimeout(()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");/* Live API response controls tracking popup; never reopen from cache. */}catch(e){console.warn("Home tracking restore failed:",e);}},900);}});
 // Keep customer order status near-real-time while the customer app is open.
 // Delivery completion is written by the Worker immediately; poll frequently so Delivered appears within a few seconds.
 if(!window.ffCustomerOrderPollTimer){window.ffCustomerOrderPollTimer=setInterval(()=>{if(currentUser?.mobile&&!document.hidden&&!window.farmFreshOrdersRequest)loadOrders();},2000);}
