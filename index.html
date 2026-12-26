@@ -216,6 +216,20 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 .ff-tutorial-note{font-size:11px;color:#6b7b6d;margin:8px 0}
 .ff-tutorial-actions{display:flex;gap:9px}.ff-tutorial-actions button{flex:1;border-radius:22px}
 @media(max-width:390px){.ff-howto-card{gap:8px;padding:10px}.ff-howto-icon{flex-basis:38px;width:38px;height:38px;font-size:21px}.ff-howto-copy h2{font-size:14px}.ff-howto-copy p{font-size:11px}.ff-howto-card>button{padding:9px 10px;font-size:11px}}
+
+/* Screenshot-style phone illustrations for login and ordering guides */
+.ff-tutorial-visual{height:210px!important;padding:8px;overflow:hidden}
+.ff-tutorial-phone{width:170px;height:194px;background:#fff;border:5px solid #253b2d;border-radius:20px;box-shadow:0 5px 13px #123d2430;overflow:hidden;text-align:left}
+.ff-phone-top{height:25px;background:#176b3a;color:white;font-size:10px;font-weight:bold;padding:6px 9px;display:flex;justify-content:space-between}
+.ff-phone-content{padding:9px 8px;color:#203326;font-size:9px}
+.ff-phone-logo{text-align:center;color:#176b3a;font-weight:bold;font-size:13px;margin:4px 0 7px}
+.ff-phone-field{border:1px solid #cbd9cb;border-radius:5px;padding:6px;margin:6px 0;color:#738276;background:#fff}
+.ff-phone-btn{background:#198447;color:#fff;border-radius:5px;padding:6px;text-align:center;font-weight:bold;margin:6px 0}
+.ff-phone-chip{display:inline-block;background:#e8f5e9;color:#176b3a;border-radius:8px;padding:5px;margin:2px;font-size:8px}
+.ff-phone-product{display:flex;align-items:center;gap:6px;border:1px solid #e1eee0;border-radius:6px;padding:5px;margin:5px 0}
+.ff-phone-product span{font-size:18px}.ff-phone-product b{font-size:9px;display:block}.ff-phone-product small{font-size:8px;color:#198447}
+.ff-phone-row{display:flex;gap:5px;justify-content:space-between}
+.ff-phone-order{border-left:3px solid #198447;background:#eef7ec;padding:6px;margin:5px 0;font-size:8px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
 <style>.farm-map-search{display:flex;gap:7px;margin:10px 0}.farm-map-search input{flex:1;min-width:0;border:1px solid #d5dfd4;border-radius:11px;padding:12px;font-size:14px}.farm-map-search button{width:auto;white-space:nowrap;padding:0 16px;border-radius:11px}.farm-map-current{width:100%;margin:0 0 6px;border-radius:11px}#farmMapSlot{position:relative}#farmMapCenterPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-100%);font-size:36px;line-height:1;filter:drop-shadow(0 2px 3px #0008);pointer-events:none;text-shadow:0 1px 2px #fff}#farmMap{touch-action:none;overscroll-behavior:contain; -webkit-user-select:none;user-select:none;width:100%;height:min(36vh,300px);min-height:210px;border-radius:13px;border:1px solid #cbdcc9;overflow:hidden;background:#eaf2e8;margin:10px 0}#farmMapplsZoom{position:absolute;right:12px;top:22px;z-index:1000;display:flex;flex-direction:column;gap:7px}#farmMapplsZoom button{width:42px;height:42px;padding:0;border:1px solid #d4ddd4;border-radius:9px;background:#fff;color:#176b3a;font-size:27px;line-height:1;box-shadow:0 2px 8px #0003}#farmMapplsZoom button:active{background:#e8f5e9}.leaflet-container{font-family:Arial,sans-serif}.leaflet-control-attribution{font-size:10px!important}.leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;font-size:22px!important}.farm-map-open{position:fixed!important;width:100%;overflow:hidden!important;overscroll-behavior:none}.map-picker-overlay{overscroll-behavior:contain;touch-action:pan-y;position:fixed;inset:0;z-index:100500;background:rgba(12,25,16,.48);display:flex;align-items:flex-end;justify-content:center;padding:12px}.map-picker-card{width:min(100%,680px);max-height:88dvh;overflow:auto;background:#fff;border-radius:20px 20px 14px 14px;padding:14px;box-shadow:0 8px 30px #0003}.map-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.map-picker-head h3{margin:2px 0;color:#176b3a}.map-picker-head button{border-radius:50%;padding:7px 12px;background:#edf5eb;color:#176b3a;font-size:20px}.map-picker-confirm{width:100%;margin-top:8px;border-radius:24px}@media(min-width:700px){.map-picker-overlay{align-items:center}.map-picker-card{border-radius:20px}}@media(max-width:480px){.map-picker-overlay{padding:0}.map-picker-card{width:100%;max-height:88dvh;border-radius:20px 20px 0 0;padding:12px}#farmMap{height:34vh;min-height:205px}}</style>
@@ -267,6 +281,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
    <h2>Welcome to FarmFresh!</h2>
    <p>మీరు ఎలా కొనసాగాలనుకుంటున్నారు?</p>
    <button id="customerLoginStartButton" type="button" style="position:relative;z-index:100001;pointer-events:auto;touch-action:manipulation" onclick="document.getElementById('roleSelection').classList.add('hidden');document.getElementById('loginTitle').classList.remove('hidden');document.getElementById('loginDescription').classList.remove('hidden');document.getElementById('phoneSection').classList.remove('hidden');document.getElementById('otpSection').classList.add('hidden');document.getElementById('detailsSection').classList.add('hidden');document.getElementById('loginTitle').textContent='Customer Login';document.getElementById('loginDescription').textContent='Login with your mobile number';document.getElementById('loginMessage').textContent='Enter your mobile number.';document.getElementById('loginMessage').classList.remove('hidden')">Customer Login</button>
+   <button type="button" class="secondary" style="width:100%;margin-top:9px" onclick="openFarmFreshTutorial('login')">🖼️ Login ఎలా చేయాలి? (చిత్రాలతో)</button>
   </div>
   <h2 id="loginTitle" class="hidden">Customer Login</h2>
   <p id="loginDescription" class="hidden">మీ మొబైల్ నంబర్‌తో Login అవ్వండి</p>
@@ -449,7 +464,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <section class="ff-tutorial-box">
   <div class="ff-tutorial-top"><b>🌿 FarmFresh Customer Guide</b><button type="button" class="ff-tutorial-close" onclick="closeFarmFreshTutorial()" aria-label="Close tutorial">✕</button></div>
   <div class="ff-tutorial-progress"><div id="ffTutorialProgressFill"></div></div>
-  <div class="ff-tutorial-visual"><span id="ffTutorialEmoji">📱</span></div>
+  <div class="ff-tutorial-visual"><div class="ff-tutorial-phone" id="ffTutorialPhone"><div class="ff-phone-top">🌿 FarmFresh <span>● ● ●</span></div><div id="ffTutorialMockContent" class="ff-phone-content"></div></div></div>
   <h2 id="ffTutorialTitle">FarmFresh‌కు స్వాగతం</h2>
   <p id="ffTutorialDescription">మీకు కావాల్సిన తాజా వస్తువులను స్థానిక రైతుల నుంచి ఇంటికే తెప్పించుకోండి.</p>
   <p class="ff-tutorial-note" id="ffTutorialCount">1 / 7</p>
@@ -1542,31 +1557,38 @@ if(!window.ffCustomerOrderVisibilityHandler){window.ffCustomerOrderVisibilityHan
 
 <script src="farmfresh-ai-support.js?v=6"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("PWA service worker:",e)));}</script>
-<script src="install-prompt.js?v=5">
+<script src="install-prompt.js?v=5"></script>
+<script>
 /* FarmFresh Telugu customer onboarding tutorial */
 const farmFreshTutorialSteps=[
- {emoji:"📱",title:"1. App Open & Login",description:"ముందుగా FarmFresh Customer App ఓపెన్ చేయండి. మీ మొబైల్ నంబర్ నమోదు చేసి OTPతో Login అవ్వండి.",voice:"మొదటి స్టెప్. FarmFresh Customer App ఓపెన్ చేసి, మీ మొబైల్ నంబర్‌తో OTP ద్వారా లాగిన్ అవ్వండి."},
- {emoji:"📍",title:"2. Delivery Address",description:"Home Pageలో Deliver to దగ్గర Change నొక్కి మీ ఇంటి చిరునామా ఎంచుకోండి. అవసరమైతే Current Location ఉపయోగించండి.",voice:"రెండవ స్టెప్. మీ డెలివరీ అడ్రస్ ఎంచుకోండి. Change బటన్ లేదా Current Location ఉపయోగించవచ్చు."},
- {emoji:"🥬",title:"3. Products వెతకండి",description:"Categoriesలో Vegetables, Fruits, Dairy వంటి విభాగాలు ఎంచుకోండి. లేదా Search బాక్స్‌లో వస్తువు పేరు టైప్ చేయండి.",voice:"మూడవ స్టెప్. మీకు కావాల్సిన కూరగాయలు, పండ్లు లేదా ఇతర వస్తువులను కేటగిరీలలో లేదా సెర్చ్‌లో వెతకండి."},
- {emoji:"🛒",title:"4. Cartలో Add చేయండి",description:"కావాల్సిన Product దగ్గర Add to Cart నొక్కండి. కావాల్సిన అన్ని వస్తువులను Cartలో చేర్చండి. Stock లేని వస్తువును ఆర్డర్ చేయలేరు.",voice:"నాలుగవ స్టెప్. కావాల్సిన వస్తువు దగ్గర Add to Cart నొక్కండి. స్టాక్‌లో ఉన్న వస్తువులనే కార్ట్‌లో చేర్చండి."},
- {emoji:"🧺",title:"5. Cart Check చేయండి",description:"కింద ఉన్న Cart బటన్ నొక్కి వస్తువులు, Quantity, మొత్తం ధర సరిచూసుకోండి. ఏదైనా మార్చాలంటే ఇక్కడే మార్చండి.",voice:"ఐదవ స్టెప్. కార్ట్ ఓపెన్ చేసి వస్తువులు, పరిమాణం మరియు మొత్తం ధర సరిచూసుకోండి."},
- {emoji:"✅",title:"6. Place Order",description:"Delivery Address మరియు Order వివరాలు సరిచూసి Place Order నొక్కండి. అందుబాటులో ఉన్న Payment విధానాన్ని ఎంచుకోండి.",voice:"ఆరవ స్టెప్. మీ అడ్రస్ మరియు ఆర్డర్ వివరాలు సరిగా ఉన్నాయో చూసి Place Order నొక్కండి."},
- {emoji:"🚚",title:"7. Order Track చేయండి",description:"Orders పేజీలో మీ ఆర్డర్ స్థితి చూడండి. Seller Accepted, Packed, Delivery Partner, Delivered వంటి అప్డేట్స్ కనిపిస్తాయి.",voice:"ఏడవ స్టెప్. Orders పేజీకి వెళ్లి మీ ఆర్డర్ ఎక్కడ ఉందో ట్రాక్ చేయండి. Delivered అయ్యే వరకు అప్డేట్స్ చూడవచ్చు."}
+ {emoji:"📍",title:"1. Delivery Address",description:"Home Pageలో Deliver to దగ్గర Change నొక్కి మీ ఇంటి చిరునామా ఎంచుకోండి. అవసరమైతే Current Location ఉపయోగించండి.",voice:"మొదటి స్టెప్. మీ డెలివరీ అడ్రస్ ఎంచుకోండి. Change బటన్ లేదా Current Location ఉపయోగించవచ్చు.",mock:'<div class="ff-phone-logo">📍 Deliver to</div><div class="ff-phone-field">Add your delivery address</div><div class="ff-phone-btn">Change Address</div><div class="ff-phone-btn" style="background:#e8f5e9;color:#176b3a">Current Location</div>'},
+ {emoji:"🥬",title:"2. Products వెతకండి",description:"Categoriesలో Vegetables, Fruits, Dairy వంటి విభాగాలు ఎంచుకోండి. లేదా Search బాక్స్‌లో వస్తువు పేరు టైప్ చేయండి.",voice:"రెండవ స్టెప్. మీకు కావాల్సిన కూరగాయలు, పండ్లు లేదా ఇతర వస్తువులను కేటగిరీలలో లేదా సెర్చ్‌లో వెతకండి.",mock:'<div class="ff-phone-field">🔍 Search vegetables, rice, milk...</div><div class="ff-phone-chip">🥬 Vegetables</div><div class="ff-phone-chip">🍎 Fruits</div><div class="ff-phone-chip">🥛 Dairy</div><div class="ff-phone-chip">🌾 Grains</div>'},
+ {emoji:"🛒",title:"3. Cartలో Add చేయండి",description:"కావాల్సిన Product దగ్గర Add to Cart నొక్కండి. కావాల్సిన అన్ని వస్తువులను Cartలో చేర్చండి. Stock లేని వస్తువును ఆర్డర్ చేయలేరు.",voice:"మూడవ స్టెప్. కావాల్సిన వస్తువు దగ్గర Add to Cart నొక్కండి. స్టాక్‌లో ఉన్న వస్తువులనే కార్ట్‌లో చేర్చండి.",mock:'<div class="ff-phone-logo">Fresh Products</div><div class="ff-phone-product"><span>🥬</span><div><b>Vegetables</b><small>₹ Price</small></div></div><div class="ff-phone-btn">+ Add to Cart</div>'},
+ {emoji:"🧺",title:"4. Cart Check చేయండి",description:"కింద ఉన్న Cart బటన్ నొక్కి వస్తువులు, Quantity, మొత్తం ధర సరిచూసుకోండి. ఏదైనా మార్చాలంటే ఇక్కడే మార్చండి.",voice:"నాలుగవ స్టెప్. కార్ట్ ఓపెన్ చేసి వస్తువులు, పరిమాణం మరియు మొత్తం ధర సరిచూసుకోండి.",mock:'<div class="ff-phone-logo">🛒 My Cart</div><div class="ff-phone-product"><span>🥬</span><div><b>Selected Product</b><small>Qty · Price</small></div></div><div class="ff-phone-order">Order Total: ₹ —</div><div class="ff-phone-btn">Proceed to Order</div>'},
+ {emoji:"✅",title:"5. Place Order",description:"Delivery Address మరియు Order వివరాలు సరిచూసి Place Order నొక్కండి. అందుబాటులో ఉన్న Payment విధానాన్ని ఎంచుకోండి.",voice:"ఐదవ స్టెప్. మీ అడ్రస్ మరియు ఆర్డర్ వివరాలు సరిగా ఉన్నాయో చూసి Place Order నొక్కండి.",mock:'<div class="ff-phone-logo">Confirm Order</div><div class="ff-phone-field">📍 Delivery Address</div><div class="ff-phone-order">Payment: Cash on Delivery (if available)</div><div class="ff-phone-btn">Place Order ✓</div>'},
+ {emoji:"🚚",title:"6. Order Track చేయండి",description:"Orders పేజీలో మీ ఆర్డర్ స్థితి చూడండి. Seller Accepted, Packed, Delivery Partner, Delivered వంటి అప్డేట్స్ కనిపిస్తాయి.",voice:"ఆరవ స్టెప్. Orders పేజీకి వెళ్లి మీ ఆర్డర్ ఎక్కడ ఉందో ట్రాక్ చేయండి. Delivered అయ్యే వరకు అప్డేట్స్ చూడవచ్చు.",mock:'<div class="ff-phone-logo">📦 My Orders</div><div class="ff-phone-order">✓ Order Placed</div><div class="ff-phone-order">✓ Seller Accepted · Packed</div><div class="ff-phone-order">🚚 Delivery Partner</div><div class="ff-phone-order">✓ Delivered</div>'}
 ];
-let farmFreshTutorialIndex=0,farmFreshTutorialVoice=true;
+const farmFreshLoginSteps=[
+ {emoji:"📲",title:"1. Customer Login ఎంచుకోండి",description:"App మొదట తెరిచినప్పుడు Customer Login బటన్ నొక్కండి. Login ఎలా చేయాలో ఈ చిత్రంలో చూపించాం.",mock:'<div class="ff-phone-logo">🌿 FarmFresh</div><div style="text-align:center;font-size:9px">Welcome to FarmFresh!</div><div class="ff-phone-btn">Customer Login</div><div style="text-align:center;color:#6b7b6d">కొనసాగడానికి Login ఎంచుకోండి</div>',voice:"మొదటి స్టెప్. యాప్ ఓపెన్ చేసినప్పుడు Customer Login బటన్ నొక్కండి."},
+ {emoji:"📱",title:"2. Mobile Number నమోదు చేయండి",description:"మీ 10 అంకెల మొబైల్ నంబర్ టైప్ చేసి Send OTP నొక్కండి. మీ ఫోన్‌కు OTP వస్తుంది.",mock:'<div class="ff-phone-logo">Customer Login</div><div class="ff-phone-field">10 digit mobile number</div><div class="ff-phone-btn">Send OTP</div><div style="font-size:8px;color:#68796b;text-align:center">మీ మొబైల్ నంబర్ నమోదు చేయండి</div>',voice:"రెండవ స్టెప్. మీ పది అంకెల మొబైల్ నంబర్ నమోదు చేసి Send OTP నొక్కండి."},
+ {emoji:"🔐",title:"3. OTP Verify చేసి Login అవ్వండి",description:"వచ్చిన OTP నమోదు చేసి Verify OTP నొక్కండి. కొత్త Customer అయితే పేరు, Delivery Address ఇచ్చి Continue to FarmFresh నొక్కండి.",mock:'<div class="ff-phone-logo">Verify OTP</div><div class="ff-phone-field">Enter OTP · · · ·</div><div class="ff-phone-btn">Verify OTP</div><div class="ff-phone-field">Your Name</div><div class="ff-phone-field">Delivery Address / Village</div><div class="ff-phone-btn">Continue to FarmFresh</div>',voice:"మూడవ స్టెప్. మీకు వచ్చిన OTP నమోదు చేసి Verify OTP నొక్కండి. కొత్త కస్టమర్ అయితే పేరు, అడ్రస్ ఇచ్చి Continue to FarmFresh నొక్కండి."}
+];
+let farmFreshTutorialMode="order",farmFreshTutorialIndex=0,farmFreshTutorialVoice=true;
+function activeFarmFreshTutorialSteps(){return farmFreshTutorialMode==="login"?farmFreshLoginSteps:farmFreshTutorialSteps;}
 function renderFarmFreshTutorial(){
- const step=farmFreshTutorialSteps[farmFreshTutorialIndex];if(!step)return;
- $("ffTutorialEmoji").textContent=step.emoji;$("ffTutorialTitle").textContent=step.title;$("ffTutorialDescription").textContent=step.description;
- $("ffTutorialCount").textContent=(farmFreshTutorialIndex+1)+" / "+farmFreshTutorialSteps.length;
- $("ffTutorialProgressFill").style.width=((farmFreshTutorialIndex+1)/farmFreshTutorialSteps.length*100)+"%";
+ const steps=activeFarmFreshTutorialSteps(),step=steps[farmFreshTutorialIndex];if(!step)return;
+ $("ffTutorialTitle").textContent=step.title;$("ffTutorialDescription").textContent=step.description;
+ $("ffTutorialMockContent").innerHTML=step.mock||'<div class="ff-phone-logo">🌿 FarmFresh</div><div class="ff-phone-chip">📍 Location</div><div class="ff-phone-chip">🥬 Products</div><div class="ff-phone-product"><span>🥬</span><div><b>Fresh Products</b><small>₹ Price · Add</small></div></div><div class="ff-phone-btn">🛒 Cart</div>';
+ $("ffTutorialCount").textContent=(farmFreshTutorialIndex+1)+" / "+steps.length;
+ $("ffTutorialProgressFill").style.width=((farmFreshTutorialIndex+1)/steps.length*100)+"%";
  $("ffTutorialPrev").disabled=farmFreshTutorialIndex===0;
- $("ffTutorialNext").textContent=farmFreshTutorialIndex===farmFreshTutorialSteps.length-1?"ముగించు ✓":"తర్వాత →";
+ $("ffTutorialNext").textContent=farmFreshTutorialIndex===steps.length-1?"ముగించు ✓":"తర్వాత →";
  $("ffTutorialVoice").textContent=farmFreshTutorialVoice?"🔊 వాయిస్ ఆన్":"🔇 వాయిస్ ఆఫ్";
  if(farmFreshTutorialVoice&&"speechSynthesis"in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(step.voice);u.lang="te-IN";u.rate=.88;window.speechSynthesis.speak(u);}
 }
-function openFarmFreshTutorial(){farmFreshTutorialIndex=0;const m=$("ffTutorialModal");if(m)m.classList.add("open");renderFarmFreshTutorial();}
+function openFarmFreshTutorial(mode="order"){farmFreshTutorialMode=mode==="login"?"login":"order";farmFreshTutorialIndex=0;const m=$("ffTutorialModal");if(m)m.classList.add("open");renderFarmFreshTutorial();}
 function closeFarmFreshTutorial(){if("speechSynthesis"in window)window.speechSynthesis.cancel();const m=$("ffTutorialModal");if(m)m.classList.remove("open");}
-function changeFarmFreshTutorial(delta){const next=farmFreshTutorialIndex+delta;if(next<0)return;if(next>=farmFreshTutorialSteps.length){closeFarmFreshTutorial();return;}farmFreshTutorialIndex=next;renderFarmFreshTutorial();}
+function changeFarmFreshTutorial(delta){const steps=activeFarmFreshTutorialSteps(),next=farmFreshTutorialIndex+delta;if(next<0)return;if(next>=steps.length){closeFarmFreshTutorial();return;}farmFreshTutorialIndex=next;renderFarmFreshTutorial();}
 function toggleFarmFreshTutorialVoice(){farmFreshTutorialVoice=!farmFreshTutorialVoice;if(!farmFreshTutorialVoice&&"speechSynthesis"in window)window.speechSynthesis.cancel();renderFarmFreshTutorial();}
 </script>
 </body>
