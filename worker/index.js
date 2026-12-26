@@ -899,16 +899,8 @@ export default {
       if (path === "/delivery/offers" && request.method === "GET") {
         const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
         const mobile=await verifyDeliverySession(token,env), now=Date.now();
-        // Re-check packed orders whenever an online partner polls. This recovers orders
-        // that were packed while every eligible partner was offline.
-        const waitingPackedOrders=(await readCollectionByField(env,"orders","sellerStatus","packed"))
-          .filter(o=>!o.deliveryMobile && o.deliveryOfferStatus!=="offered" &&
-            !["delivered","cancelled"].includes(String(o.status||"").toLowerCase()))
-          .slice(0,25);
-        for(const waitingOrder of waitingPackedOrders){
-          try{await dispatchNextDeliveryPartner(env,waitingOrder.id);}
-          catch(error){console.warn("Packed order redispatch failed:",waitingOrder.id,error.message);}
-        }
+        // Do not scan every packed order on each partner poll. Packed orders are
+        // dispatched by the seller pack action; polling only checks this partner's offers.
         // Query only offers assigned to this partner instead of downloading all orders.
         const orders=await readCollectionByField(env,"orders","deliveryOfferMobile",mobile);
         const expired=orders.filter(o=>o.deliveryOfferStatus==="offered" && Date.parse(o.deliveryOfferExpiresAt||"")<=now);
