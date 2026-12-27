@@ -1698,10 +1698,10 @@ export default {
     } catch (error) {
       const message = String(error?.message || "Request failed");
       // Quota takes precedence because Google can report RESOURCE_EXHAUSTED with HTTP 403.
-      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
       const authFailure = /Secure session (?:missing|expired|invalid)|UNAUTHENTICATED|Firestore HTTP 401/i.test(message);
       const permissionFailure = /PERMISSION_DENIED|Firestore HTTP 403/i.test(message);
-      const upstreamUnavailable = /Firestore HTTP 5\\d\\d|fetch failed|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+      const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
       const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : authFailure ? 401 : permissionFailure ? 403 : 400;
       const category = quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : authFailure ? "authentication" : permissionFailure ? "permission" : "application_error";
       console.error("FarmFresh Worker request failed", {
