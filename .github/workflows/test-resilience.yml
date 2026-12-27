@@ -23,5 +23,7 @@ jobs:
         run: node --test tests/worker-resilience.test.mjs
       - name: Validate inactive D1 shadow schema
         run: python tests/d1_shadow_schema_test.py
+      - name: Verify D1 binding is test-only
+        run: python tests/wrangler_config_test.py
       - name: Validate isolated test Worker and D1 binding (dry run only)
         run: npx --yes wrangler@4 deploy --dry-run --env test
