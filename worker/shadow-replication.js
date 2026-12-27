@@ -37,5 +37,5 @@ export async function replicateShadowPage({ db, collection, listPage, decodeDocu
   // until a separate consistency/deletion-reconciliation phase is implemented.
   writes.push(db.prepare("UPDATE firestore_shadow_replication_runs SET documents_seen=documents_seen+?, documents_written=documents_written+?, status=?, completed_at=?, error_message=? WHERE run_id=? AND status='scanning'").bind(documents.length, documents.length, nextToken ? "scanning" : "failed", nextToken ? null : now, nextToken ? null : "Paged copy completed but snapshot consistency and deletion reconciliation are not verified; fallback disabled.", runId));
   await db.batch(writes);
-  return { success: true, collection, generation, documentsCopiedThisPage: documents.length, hasMore: Boolean(nextToken), scanComplete: !nextToken, fallbackEligible: false };
+  return { success: true, collection, generation, documentsCopiedThisPage: documents.length, hasMore: Boolean(nextToken), scanComplete: !nextToken, status: nextToken ? "scanning" : "copied_unverified", message: nextToken ? "Page copied; continue the bounded scan. Fallback is disabled." : "Pages copied, but snapshot consistency and deletion reconciliation are not verified. Fallback is disabled.", fallbackEligible: false };
 }
