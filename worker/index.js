@@ -1697,13 +1697,17 @@ export default {
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
       const message = String(error?.message || "Request failed");
-      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
-      const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|network error|temporarily unavailable|upstream timeout/i.test(message);
-      const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : 400;
+      // Quota takes precedence because Google can report RESOURCE_EXHAUSTED with HTTP 403.
+      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+      const authFailure = /Secure session (?:missing|expired|invalid)|UNAUTHENTICATED|Firestore HTTP 401/i.test(message);
+      const permissionFailure = /PERMISSION_DENIED|Firestore HTTP 403/i.test(message);
+      const upstreamUnavailable = /Firestore HTTP 5\\d\\d|fetch failed|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+      const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : authFailure ? 401 : permissionFailure ? 403 : 400;
+      const category = quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : authFailure ? "authentication" : permissionFailure ? "permission" : "application_error";
       console.error("FarmFresh Worker request failed", {
         path: requestUrl.pathname,
         method: request.method,
-        category: quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : "application_error",
+        category,
         status,
         message: message.slice(0, 220)
       });
@@ -1713,7 +1717,11 @@ export default {
           ? "FarmFresh service quota is temporarily exhausted. Please retry shortly."
           : upstreamUnavailable
             ? "FarmFresh service is temporarily unavailable. Please retry shortly."
-            : message
+            : authFailure
+              ? "Your secure session is no longer valid. Please login again."
+              : permissionFailure
+                ? "This action is not permitted."
+                : message
       }, status, origin);
       if (quotaFailure || upstreamUnavailable) {
         response.headers.set("Retry-After", quotaFailure ? "30" : "10");
