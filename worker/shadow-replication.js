@@ -32,7 +32,10 @@ export async function replicateShadowPage({ db, collection, listPage, decodeDocu
     return db.prepare("INSERT INTO firestore_shadow_documents (source_collection, source_document_id, source_update_time, payload_json, replicated_at, schema_version, last_seen_generation) VALUES (?, ?, ?, ?, ?, 1, ?) ON CONFLICT(source_collection, source_document_id) DO UPDATE SET source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, replicated_at=excluded.replicated_at, schema_version=1, last_seen_generation=excluded.last_seen_generation").bind(collection, item.id, item.updateTime || null, JSON.stringify(item.data), now, generation);
   });
   writes.push(db.prepare("UPDATE firestore_shadow_collection_state SET next_page_token=?, scan_status=?, scan_completed_at=?, last_error=?, updated_at=? WHERE source_collection=? AND active_generation=?").bind(nextToken || null, nextToken ? "scanning" : "error", nextToken ? null : now, nextToken ? null : "Scan copied; deletion reconciliation and consistency verification are not implemented. Fallback remains disabled.", now, collection, generation));
-  writes.push(db.prepare("UPDATE firestore_shadow_replication_runs SET documents_seen=documents_seen+?, documents_written=documents_written+?, status=?, completed_at=? WHERE run_id=? AND status='scanning'").bind(documents.length, documents.length, nextToken ? "scanning" : "completed", nextToken ? null : now, runId));
+  // A fully paged scan is NOT a verified snapshot: documents may change or be deleted
+  // while pagination is in progress. Keep the collection in error and the run failed
+  // until a separate consistency/deletion-reconciliation phase is implemented.
+  writes.push(db.prepare("UPDATE firestore_shadow_replication_runs SET documents_seen=documents_seen+?, documents_written=documents_written+?, status=?, completed_at=?, error_message=? WHERE run_id=? AND status='scanning'").bind(documents.length, documents.length, nextToken ? "scanning" : "failed", nextToken ? null : now, nextToken ? null : "Paged copy completed but snapshot consistency and deletion reconciliation are not verified; fallback disabled.", runId));
   await db.batch(writes);
   return { success: true, collection, generation, documentsCopiedThisPage: documents.length, hasMore: Boolean(nextToken), scanComplete: !nextToken, fallbackEligible: false };
 }
