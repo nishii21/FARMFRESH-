@@ -61,3 +61,13 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - No frontend retry changes were made during this audit because the apps contain direct fetch calls and mixed GET/POST semantics; a blanket wrapper could replay financial or order mutations.
 - D1 provisioning cannot be completed from the repository alone: the Cloudflare account must expose D1 and the Worker must receive a real database binding. No D1 database/binding was found in the test branch's `wrangler.toml`; no data replication or fallback routing is active.
 - This audit is source inspection, not runtime/CI verification. Test branch remains unmerged and not deployed.
+
+
+## Test-only follow-up (2026-12-27)
+- Extracted the Worker read-retry decision and error classification into pure named helpers so their policy can be tested without live Firebase credentials.
+- Added Node built-in tests covering GET and read-only :runQuery retries, exclusion of POST/PATCH/DELETE writes, transient 5xx handling, quota 429 precedence (including RESOURCE_EXHAUSTED reported with HTTP 403), and distinct auth/permission/application errors.
+- Added a dedicated GitHub Actions workflow that runs Worker syntax validation and the resilience tests. It does not deploy the Worker.
+- Added migrations/0001_shadow_documents.sql as an inactive D1 shadow-store schema foundation. It is not provisioned, bound, populated, or used for app traffic.
+- Admin read reduction is not yet implemented: changing collection reads requires cursor pagination and matching Admin UI handling, plus response-contract and financial-ledger tests. A silent cap would hide historical orders or money records and is unsafe.
+- D1 replication and automatic failover remain blocked on an actual D1 database/binding, a verified replication trigger/queue, replay and reconciliation tests, and an explicit safe read-only endpoint allowlist. No order, stock, COD, wallet, payout, cancellation, or settlement writes may be failed over.
+- Release status: test branch only; do not merge or deploy to production. The new tests must pass before the next implementation phase.
