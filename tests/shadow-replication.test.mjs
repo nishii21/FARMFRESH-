@@ -26,3 +26,13 @@ test("rejects invalid collection identifiers", async () => {
   await assert.rejects(()=>replicateShadowPage({db,collection:"orders; DROP",listPage:async()=>({}),decodeDocument:()=>({})}),/Invalid collection/);
   assert.equal(db.calls.length,0);
 });
+
+test("rejects an upstream page larger than the 100-document safety limit", async () => {
+  const db=fakeDb({active_generation:3,scan_status:"scanning",next_page_token:"cursor"});
+  const documents=Array.from({length:101},(_,i)=>({name:"orders/o"+i,fields:{}}));
+  await assert.rejects(
+    ()=>replicateShadowPage({db,collection:"orders",listPage:async()=>({documents,nextPageToken:"next"}),decodeDocument:()=>({id:"x",data:{}})}),
+    /100-document safety limit/
+  );
+  assert.equal(db.calls.length,0,"oversized page must not be committed to D1");
+});
