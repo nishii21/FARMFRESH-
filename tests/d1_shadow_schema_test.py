@@ -6,7 +6,7 @@ from pathlib import Path
 MIGRATIONS = [
     Path(__file__).resolve().parents[1] / "migrations" / "0001_shadow_documents.sql",
     Path(__file__).resolve().parents[1] / "migrations" / "0002_replication_bookkeeping.sql",
-]"
+ ]
 
 class ShadowSchemaTests(unittest.TestCase):
     def setUp(self):
