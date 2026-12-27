@@ -11,7 +11,7 @@ Status: test-branch groundwork in progress; production remains unchanged and no 
 ## Current architecture findings
 - Customer, Farmer, Delivery Partner, and Admin apps call the same Cloudflare Worker API.
 - The Worker uses Firestore as its shared operational database.
-- Firestore access obtains a Google OAuth access token for each Worker request path that calls Firestore; token acquisition itself makes an external request.
+- The Worker now caches the short-lived Google OAuth access token in isolate memory, refreshes it with a one-minute safety margin, and coalesces concurrent refreshes. This reduces repeated OAuth token exchanges; it does not reduce Firestore document reads/writes or remove Firestore quota limits.
 - The Worker classifies caught quota errors as HTTP 429, transient upstream/network errors as HTTP 503, authentication failures as HTTP 401/403, and other application errors as HTTP 400.
 - The Worker has a full-collection pagination helper (up to 20 pages x 100 docs). Several Admin views call it for orders, wallet transactions, withdrawals, drivers, and settlement-related data. This can create avoidable read volume as collections grow.
 - Partner offer dispatch reads online drivers and performs per-driver COD collection queries. This can fan out into many Firestore reads.
@@ -22,7 +22,7 @@ Status: test-branch groundwork in progress; production remains unchanged and no 
 ### Phase 1 — Diagnose and reduce Firestore consumption
 1. Introduce typed error classification for Firestore HTTP status and Google error status (RESOURCE_EXHAUSTED, permission/authentication, transient 5xx, network).
 2. Return correct API statuses: quota/rate limit as 429 (with Retry-After), transient upstream failure as 503, auth as 401/403, validation as 4xx.
-3. Implemented on the test branch: bounded retries (up to 3 attempts, short fixed delays) for Firestore GET requests after network failures and HTTP 5xx only. Quota responses are not retried. Non-idempotent writes are never automatically retried. Remaining: validate route-level behavior and add targeted tests; jitter is not yet implemented.
+3. Implemented on the test branch: bounded retries (up to 3 attempts, short fixed delays) for Firestore GET requests after network failures and HTTP 5xx only. Quota responses are not retried. Non-idempotent writes are never automatically retried. Also implemented: per-isolate Google OAuth token caching with a one-minute expiry safety margin and concurrent refresh coalescing. Unit tests cover the expiry boundary; live credential/runtime behavior still needs test-environment verification. Jitter is not yet implemented.
 4. Replace Admin full-collection reads with bounded, filtered, paginated queries and indexes where supported; preserve the current response shape expected by each Admin page.
 5. Reduce partner-dispatch fan-out with a query strategy that preserves the COD-block rule and offer fairness.
 6. Cache only safe, non-sensitive reference/configuration data at the Worker edge with short TTLs; do not cache live order status, balances, COD state, or payment confirmation.
@@ -73,3 +73,11 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - Admin read reduction is not yet implemented: changing collection reads requires cursor pagination and matching Admin UI handling, plus response-contract and financial-ledger tests. A silent cap would hide historical orders or money records and is unsafe.
 - D1 replication and automatic failover remain blocked on an actual D1 database/binding, a verified replication trigger/queue, replay and reconciliation tests, and an explicit safe read-only endpoint allowlist. No order, stock, COD, wallet, payout, cancellation, or settlement writes may be failed over.
 - Release status: test branch only; do not merge or deploy to production. The new tests must pass before the next implementation phase.
+
+
+## OAuth request reduction (test branch, 2026-12-27)
+- Added an in-memory per-Worker-isolate cache for the Firebase Google OAuth access token.
+- Refresh starts when the token has one minute or less remaining; concurrent requests share one refresh promise.
+- This reduces calls to Google's OAuth token endpoint, not Firestore reads/writes. It does not extend token lifetime, bypass quotas, or provide database failover.
+- No app UI, routes, Firestore write semantics, D1 data mirroring, or production deployment were changed.
+- The helper's expiry boundary is covered by the Worker resilience unit tests. A live test Worker deployment and authenticated runtime test have not yet been performed.
