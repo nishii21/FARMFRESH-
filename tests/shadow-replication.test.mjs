@@ -15,7 +15,7 @@ test("completed scan remains explicitly ineligible for fallback", async () => {
   const db=fakeDb({active_generation:1,scan_status:"scanning",next_page_token:"last"});
   const result=await replicateShadowPage({db,collection:"products",listPage:async()=>({documents:[],nextPageToken:""}),decodeDocument:()=>({}),now:"2026-12-27T01:00:00Z"});
   assert.equal(result.scanComplete,true);assert.equal(result.fallbackEligible,false);
-  assert.ok(db.calls.some(x=>x.sql.includes("deletion reconciliation")));
+  assert.ok(db.calls.some(x=>x.values?.some(value => String(value).includes("deletion reconciliation"))));
 });
 test("rejects invalid collection identifiers", async () => {
   const db=fakeDb(null);
