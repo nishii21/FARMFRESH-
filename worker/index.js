@@ -1,4 +1,25 @@
-import { replicateShadowPage, compareShadowDocuments } from "./shadow-replication.js";
+import { replicateShadowPage } from "./shadow-replication.js";
+
+function stableShadowJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableShadowJson).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableShadowJson(value[k])).join(',') + '}';
+  return JSON.stringify(value);
+}
+async function compareShadowDocuments({ db, collection, documentIds, readPrimaryDocument }) {
+  if (!db || typeof db.prepare !== 'function') throw new Error('D1 shadow binding is unavailable.');
+  if (!Array.isArray(documentIds) || documentIds.length < 1 || documentIds.length > 25) throw new Error('Provide between 1 and 25 document IDs.');
+  if (new Set(documentIds).size !== documentIds.length || documentIds.some(id => typeof id !== 'string' || !id || id.length > 1500)) throw new Error('Document IDs must be unique, non-empty strings.');
+  const mismatches=[]; let matched=0, missingInShadow=0, missingInPrimary=0;
+  for (const id of documentIds) {
+    const primary=await readPrimaryDocument(id);
+    const shadow=await db.prepare('SELECT source_update_time, payload_json FROM firestore_shadow_documents WHERE source_collection=? AND source_document_id=?').bind(collection,id).first();
+    if (!primary) { missingInPrimary++; mismatches.push({id,reason:'missing_in_primary'}); continue; }
+    if (!shadow) { missingInShadow++; mismatches.push({id,reason:'missing_in_shadow'}); continue; }
+    let shadowPayload; try { shadowPayload=stableShadowJson(JSON.parse(shadow.payload_json)); } catch { mismatches.push({id,reason:'invalid_shadow_payload'}); continue; }
+    if ((primary.updateTime||null)!==(shadow.source_update_time||null) || stableShadowJson(primary.data)!==shadowPayload) mismatches.push({id,reason:'content_or_version_mismatch'}); else matched++;
+  }
+  return {success:true,collection,checked:documentIds.length,matched,missingInShadow,missingInPrimary,mismatchCount:mismatches.length,mismatches,readOnly:true,fallbackEligible:false};
+}
 // FarmFresh Worker — COD remittance and farmer settlement enabled.
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
