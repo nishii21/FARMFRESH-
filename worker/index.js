@@ -1696,13 +1696,29 @@ export default {
       }
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
+      const message = String(error?.message || "Request failed");
+      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+      const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|network error|temporarily unavailable|upstream timeout/i.test(message);
+      const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : 400;
       console.error("FarmFresh Worker request failed", {
         path: requestUrl.pathname,
         method: request.method,
-        message: error?.message || String(error),
-        stack: error?.stack || ""
+        category: quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : "application_error",
+        status,
+        message: message.slice(0, 220)
       });
-      return json({ success: false, error: error.message || "Request failed" }, 400, origin);
+      const response = json({
+        success: false,
+        error: quotaFailure
+          ? "FarmFresh service quota is temporarily exhausted. Please retry shortly."
+          : upstreamUnavailable
+            ? "FarmFresh service is temporarily unavailable. Please retry shortly."
+            : message
+      }, status, origin);
+      if (quotaFailure || upstreamUnavailable) {
+        response.headers.set("Retry-After", quotaFailure ? "30" : "10");
+      }
+      return response;
     }
   }
 };
