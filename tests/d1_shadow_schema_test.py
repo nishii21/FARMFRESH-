@@ -21,7 +21,7 @@ class ShadowSchemaTests(unittest.TestCase):
         self.db.close()
 
     def test_migration_is_idempotent(self):
-        self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
+        self.apply_migrations()
         names = {row[0] for row in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
