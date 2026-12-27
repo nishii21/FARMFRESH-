@@ -104,7 +104,7 @@ async function googleAccessToken(env) {
       exp: now + 3600
     }));
     const unsigned = header + "." + claim;
-    const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+    const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
     const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
     const key = await crypto.subtle.importKey(
       "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
