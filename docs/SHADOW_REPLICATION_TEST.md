@@ -10,4 +10,13 @@ Safety boundaries:
 - A completed scan is explicitly marked non-ready with a reconciliation warning. No read/write fallback, order/payment/COD/wallet failover, or scheduled trigger is enabled.
 - Repeated reconciliation, change/deletion capture, freshness checks, and data comparison are still required.
 
-Before testing, apply migrations 0001, 0002, and new migration 0003 to farmfresh_shadow. Set SHADOW_REPLICATION_SECRET only on the isolated test Worker, never production. Firebase service-account credentials must also be present in the test environment. Never commit secret values.
+Migration status (2026-12-27): the user confirmed that migrations 0001, 0002, and 0003 were successfully applied in the Cloudflare D1 Console for `farmfresh_shadow`. The generation marker column and index are present.
+
+Before live testing, configure the isolated `farmfresh-api-test` Worker only:
+1. Add `SHADOW_REPLICATION_SECRET` as a Worker secret. Generate a long random value locally; do not send it in chat or commit it.
+2. Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a Worker secret containing the Firebase service-account JSON for project `farmfresh-85d51`. Use a narrowly scoped service account with only the Firestore access required for the test. Do not reuse or expose a private key in GitHub/code.
+3. Deploy only with `wrangler deploy --env test` after verifying the active environment and D1 binding. Never deploy the root/production Worker as part of this test.
+4. Invoke one page for a low-risk allowlisted collection first, then verify D1 row count, page checkpoint, run status, and source document IDs. Do not start a full collection sweep until this passes.
+5. The route is manual only. Do not configure a cron trigger.
+
+Never commit secret values. The test Worker and D1 copy remain non-production; no fallback is enabled.
