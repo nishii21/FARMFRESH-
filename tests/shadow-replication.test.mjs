@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { replicateShadowPage } from "../worker/shadow-replication.js";
+import { replicateShadowPage, compareShadowDocuments } from "../worker/shadow-replication.js";
 function fakeDb(state) {
   const calls = [];
   return { calls, prepare(sql) { return { sql, bind(...values) { this.values=values; return this; }, async first() { return this.sql.includes("SELECT run_id") ? { run_id: "run-1" } : state; } }; }, async batch(items) { calls.push(...items); } };
@@ -35,4 +35,19 @@ test("rejects an upstream page larger than the 100-document safety limit", async
     /100-document safety limit/
   );
   assert.equal(db.calls.length,0,"oversized page must not be committed to D1");
+});
+
+test("sample comparison is read-only and reports stale/missing documents", async () => {
+  const rows = new Map([["a",{source_update_time:"v1",payload_json:'{"x":1,"y":2}'}],["b",{source_update_time:"old",payload_json:'{"state":"old"}'}]]);
+  const queries=[];
+  const db={prepare(sql){return {sql,values:[],bind(...v){this.values=v;return this;},async first(){queries.push(this.sql);return rows.get(this.values[1])||null;}};}};
+  const result=await compareShadowDocuments({db,collection:"orders",documentIds:["a","b","c"],readPrimaryDocument:async id=>({a:{updateTime:"v1",data:{y:2,x:1}},b:{updateTime:"new",data:{state:"new"}}})[id]||null});
+  assert.equal(result.checked,3); assert.equal(result.matched,1); assert.equal(result.missingInShadow,1); assert.equal(result.missingInPrimary,1);
+  assert.equal(result.mismatchCount,2); assert.equal(result.readOnly,true); assert.equal(result.fallbackEligible,false);
+  assert.equal(queries.length,3); assert.ok(queries.every(q=>q.startsWith("SELECT")));
+});
+test("sample comparison bounds and validates document IDs", async () => {
+  const db={prepare(){throw new Error("unexpected query");}};
+  await assert.rejects(()=>compareShadowDocuments({db,collection:"orders",documentIds:Array(26).fill("x"),readPrimaryDocument:async()=>null}),/between 1 and 25/);
+  await assert.rejects(()=>compareShadowDocuments({db,collection:"orders",documentIds:["x","x"],readPrimaryDocument:async()=>null}),/unique/);
 });
