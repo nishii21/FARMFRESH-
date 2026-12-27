@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { replicateShadowPage } from "../worker/shadow-replication.js";
 function fakeDb(state) {
   const calls = [];
-  return { calls, prepare(sql) { return { sql, bind(...values) { this.values=values; return this; }, async first() { return state; } }; }, async batch(items) { calls.push(...items); } };
+  return { calls, prepare(sql) { return { sql, bind(...values) { this.values=values; return this; }, async first() { return this.sql.includes("SELECT run_id") ? { run_id: "run-1" } : state; } }; }, async batch(items) { calls.push(...items); } };
 }
 test("resumes a bounded page and stores generation marker/checkpoint", async () => {
   const db=fakeDb({active_generation:2,scan_status:"scanning",next_page_token:"cursor"});
