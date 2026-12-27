@@ -6,6 +6,7 @@ from pathlib import Path
 MIGRATIONS = [
     Path(__file__).resolve().parents[1] / "migrations" / "0001_shadow_documents.sql",
     Path(__file__).resolve().parents[1] / "migrations" / "0002_replication_bookkeeping.sql",
+    Path(__file__).resolve().parents[1] / "migrations" / "0003_shadow_generation.sql",
  ]
 
 class ShadowSchemaTests(unittest.TestCase):
@@ -29,6 +30,8 @@ class ShadowSchemaTests(unittest.TestCase):
         self.assertIn("firestore_shadow_collection_state", names)
         self.assertIn("firestore_shadow_replication_runs", names)
         self.assertIn("firestore_shadow_tombstones", names)
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(firestore_shadow_documents)")}
+        self.assertIn("last_seen_generation", columns)
 
     def test_stable_source_document_key_prevents_duplicates(self):
         row = ("orders", "order-123", "2026-12-27T00:00:00Z",
@@ -63,6 +66,7 @@ class ShadowSchemaTests(unittest.TestCase):
         self.assertIn("idx_shadow_replicated_at", names)
         self.assertIn("idx_shadow_runs_collection_started", names)
         self.assertIn("idx_shadow_tombstones_detected", names)
+        self.assertIn("idx_shadow_collection_generation", names)
 
 
     def test_collection_state_rejects_unknown_status(self):
