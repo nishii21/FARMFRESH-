@@ -82,3 +82,24 @@ test("large collection reads fail closed instead of silently truncating after 20
     /orders exceeds the safe 2000-document read limit; refusing to return incomplete results/
   );
 });
+
+
+test("shadow replication rejects browser-originated requests before reading secrets or D1", async () => {
+  const response = await worker.default.fetch(new Request("https://test.example/internal/shadow/replicate", {
+    method: "POST",
+    headers: { Origin: "https://farmfresh.pages.dev", "Content-Type": "application/json" },
+    body: JSON.stringify({ collection: "products" })
+  }), {});
+  assert.equal(response.status, 403);
+  const payload = await response.json();
+  assert.match(payload.error, /server-to-server only/i);
+});
+
+test("shadow replication without the server secret remains inaccessible", async () => {
+  const response = await worker.default.fetch(new Request("https://test.example/internal/shadow/replicate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ collection: "products" })
+  }), {});
+  assert.equal(response.status, 404);
+});
