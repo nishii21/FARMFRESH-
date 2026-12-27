@@ -75,36 +75,62 @@ function fromFirestore(value) {
   return null;
 }
 
+// Cloudflare Worker isolates are reused across requests. Cache the short-lived
+// Google OAuth token in isolate memory to avoid one token exchange per Firestore call.
+// Keep a one-minute safety margin and coalesce concurrent refreshes.
+let cachedGoogleAccessToken = "";
+let cachedGoogleAccessTokenExpiresAt = 0;
+let googleAccessTokenRefresh = null;
+
+export function isGoogleTokenUsable(expiresAt, now = Date.now()) {
+  return Number.isFinite(expiresAt) && expiresAt - now > 60_000;
+}
+
 async function googleAccessToken(env) {
-  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  const now = Math.floor(Date.now() / 1000);
-  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = b64url(JSON.stringify({
-    iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/datastore",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600
-  }));
-  const unsigned = header + "." + claim;
-  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
-  );
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
-  const assertion = unsigned + "." + b64url(new Uint8Array(signature));
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion
-    })
-  });
-  const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Firebase service authentication failed");
-  return data.access_token;
+  if (isGoogleTokenUsable(cachedGoogleAccessTokenExpiresAt) && cachedGoogleAccessToken) {
+    return cachedGoogleAccessToken;
+  }
+  if (googleAccessTokenRefresh) return googleAccessTokenRefresh;
+
+  googleAccessTokenRefresh = (async () => {
+    const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    const now = Math.floor(Date.now() / 1000);
+    const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claim = b64url(JSON.stringify({
+      iss: account.client_email,
+      scope: "https://www.googleapis.com/auth/datastore",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600
+    }));
+    const unsigned = header + "." + claim;
+    const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+    const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
+    );
+    const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+    const assertion = unsigned + "." + b64url(new Uint8Array(signature));
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.access_token) throw new Error("Firebase service authentication failed");
+    cachedGoogleAccessToken = data.access_token;
+    cachedGoogleAccessTokenExpiresAt = Date.now() + Math.max(0, Number(data.expires_in) || 3600) * 1000;
+    return cachedGoogleAccessToken;
+  })();
+
+  try {
+    return await googleAccessTokenRefresh;
+  } finally {
+    googleAccessTokenRefresh = null;
+  }
 }
 
 async function verifyMsg91(accessToken, env) {
