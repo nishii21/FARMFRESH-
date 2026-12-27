@@ -1,6 +1,6 @@
 # FarmFresh Free-Quota Resilience Plan
 
-Status: test-branch implementation in progress; no production runtime changes or deployment.
+Status: test-branch groundwork in progress; production remains unchanged and no production deployment has occurred.
 
 ## Non-negotiable constraints
 - Preserve all four existing app UIs, routes, PWA install identity, login/session behavior, alerts, order lifecycle, COD controls, wallets, and farmer settlements.
@@ -29,7 +29,9 @@ Status: test-branch implementation in progress; no production runtime changes or
 7. Add privacy-safe counters for route, status class, latency, and read/write operation counts. Never log OTPs, tokens, customer data, phone numbers, addresses, payment references, or document contents.
 
 ### Phase 2 — Build and validate a D1 shadow data model
-1. Create D1 only as a test/shadow store first; do not make it a live fallback for writes.
+1. Completed foundation: created the Cloudflare D1 database `farmfresh_shadow`, ran the initial schema, and verified the document table plus both secondary indexes. The database is currently empty.
+2. Completed isolation: `wrangler.toml` binds `SHADOW_DB` only in `[env.test]` under the separate Worker name `farmfresh-api-test`; root/production has no D1 binding. CI checks this isolation and runs a Wrangler dry-run only.
+3. Create D1 only as a test/shadow store first; do not make it a live fallback for writes.
 2. Define normalized tables and indexes for orders, order events, products/stock, farmer/driver profiles, COD collections, wallet transactions, withdrawals, settlements, and verification metadata.
 3. Use stable Firestore document IDs as external IDs and add idempotency keys/version fields.
 4. Design a reliable replication/reconciliation mechanism. Firestore and D1 do not share a transaction, so naive dual writes can diverge. Reconciliation must detect missing, duplicate, stale, and conflicting records.
