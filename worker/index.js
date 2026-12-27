@@ -1,3 +1,4 @@
+import { replicateShadowPage } from "./shadow-replication.js";
 // FarmFresh Worker — COD remittance and farmer settlement enabled.
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
@@ -382,6 +383,28 @@ export default {
     try {
       const url = new URL(request.url);
       const path = url.pathname.replace(/\/$/, "") || "/";
+      if (path === "/internal/shadow/replicate" && request.method === "POST") {
+        const supplied = request.headers.get("X-Shadow-Replication-Secret") || "";
+        const expected = env.SHADOW_REPLICATION_SECRET || "";
+        if (origin || !expected || supplied !== expected) return json({ success: false, error: "Not found" }, 404, "");
+        if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
+        const collection = String(body.collection || "");
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
+        const result = await replicateShadowPage({
+          db: env.SHADOW_DB, collection,
+          listPage: async (pageToken, pageSize) => {
+            const query = "?pageSize=" + pageSize + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+            return firestoreRequest(env, collection + query, "GET");
+          },
+          decodeDocument: doc => ({
+            id: String(doc.name || "").split("/").pop(),
+            updateTime: doc.updateTime || null,
+            data: Object.fromEntries(Object.entries(doc.fields || {}).map(([key, value]) => [key, fromFirestore(value)]))
+          })
+        });
+        return json(result, 200, "");
+      }
       if (request.method === "GET" && path === "/health") {
         return json({ success: true, service: "FarmFresh API" }, 200, origin);
       }
