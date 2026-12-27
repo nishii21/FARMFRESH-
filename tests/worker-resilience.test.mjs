@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker/index.js", import.meta.url), "utf8");
 const worker = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError } = worker;
+const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable } = worker;
 
 test("only GET and Firestore read-only runQuery are retryable", () => {
   assert.equal(isRetryableFirestoreRead("GET", "orders"), true);
@@ -52,4 +52,13 @@ test("ordinary application errors are not mislabeled as quota or outage", () => 
   assert.equal(result.status, 400);
   assert.equal(result.category, "application_error");
   assert.equal(result.retryAfter, null);
+});
+
+test("Google OAuth token cache refreshes before expiry with a safety margin", () => {
+  const now = 1_000_000;
+  assert.equal(isGoogleTokenUsable(now + 60_001, now), true);
+  assert.equal(isGoogleTokenUsable(now + 60_000, now), false);
+  assert.equal(isGoogleTokenUsable(now + 30_000, now), false);
+  assert.equal(isGoogleTokenUsable(0, now), false);
+  assert.equal(isGoogleTokenUsable(Number.NaN, now), false);
 });
