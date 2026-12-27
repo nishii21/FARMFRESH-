@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../worker/index.js", import.meta.url), "utf8");
+const worker = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError } = worker;
+
+test("only GET and Firestore read-only runQuery are retryable", () => {
+  assert.equal(isRetryableFirestoreRead("GET", "orders"), true);
+  assert.equal(isRetryableFirestoreRead("POST", ":runQuery"), true);
+  assert.equal(isRetryableFirestoreRead("POST", "orders"), false);
+  assert.equal(isRetryableFirestoreRead("PATCH", "orders/123"), false);
+  assert.equal(isRetryableFirestoreRead("DELETE", "orders/123"), false);
+});
+
+test("retryable reads retry only transient server errors", () => {
+  for (const status of [500, 502, 503, 504]) {
+    assert.equal(shouldRetryFirestoreRead("GET", "orders", status), true);
+    assert.equal(shouldRetryFirestoreRead("POST", ":runQuery", status), true);
+  }
+  for (const status of [400, 401, 403, 404, 409, 429]) {
+    assert.equal(shouldRetryFirestoreRead("GET", "orders", status), false);
+  }
+  assert.equal(shouldRetryFirestoreRead("POST", "orders", 503), false);
+  assert.equal(shouldRetryFirestoreRead("PATCH", "orders/123", 503), false);
+});
+
+test("Firestore quota exhaustion maps to 429 even when Google returns 403", () => {
+  assert.deepEqual(classifyWorkerError(new Error("Firestore HTTP 403 (RESOURCE_EXHAUSTED): quota exceeded")), {
+    message: "Firestore HTTP 403 (RESOURCE_EXHAUSTED): quota exceeded",
+    status: 429,
+    category: "quota",
+    retryAfter: "30"
+  });
+});
+
+test("transient upstream failures map to 503 with Retry-After", () => {
+  const result = classifyWorkerError(new Error("Firestore HTTP 503: backend unavailable"));
+  assert.equal(result.status, 503);
+  assert.equal(result.category, "upstream_unavailable");
+  assert.equal(result.retryAfter, "10");
+});
+
+test("authentication and permission errors remain distinct", () => {
+  assert.equal(classifyWorkerError(new Error("Secure session expired")).status, 401);
+  assert.equal(classifyWorkerError(new Error("PERMISSION_DENIED")).status, 403);
+});
+
+test("ordinary application errors are not mislabeled as quota or outage", () => {
+  const result = classifyWorkerError(new Error("Invalid order status"));
+  assert.equal(result.status, 400);
+  assert.equal(result.category, "application_error");
+  assert.equal(result.retryAfter, null);
+});
