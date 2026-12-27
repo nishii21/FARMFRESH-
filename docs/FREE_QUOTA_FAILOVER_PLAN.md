@@ -81,3 +81,10 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - This reduces calls to Google's OAuth token endpoint, not Firestore reads/writes. It does not extend token lifetime, bypass quotas, or provide database failover.
 - No app UI, routes, Firestore write semantics, D1 data mirroring, or production deployment were changed.
 - The helper's expiry boundary is covered by the Worker resilience unit tests. A live test Worker deployment and authenticated runtime test have not yet been performed.
+
+
+## Replication bookkeeping schema (test branch, 2026-12-27)
+- Added inactive migration `0002_replication_bookkeeping.sql` with per-collection scan state, durable run records, and separate tombstones. The original document table is not altered, preserving compatibility with the D1 schema already created manually.
+- Added schema tests for allowed scan states, unique run/tombstone identities, and required indexes.
+- This is metadata groundwork only: there is still no Firestore copier, scheduled trigger, durable page processor, reconciliation algorithm, or D1 fallback reader/writer. The new migration has not been applied to the user's Cloudflare D1 database; only the original document table and indexes are known to exist there.
+- A collection is not eligible for fallback merely because a scan says ready. A safe implementation still needs repeated full-scan reconciliation, race/deletion handling, freshness thresholds, and proof against Firestore before any read route can use D1.
