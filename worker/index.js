@@ -326,6 +326,13 @@ async function readCollectionByField(env, collection, field, value) {
   }));
 }
 
+export function assertCollectionReadComplete(pageToken, collection) {
+  if (pageToken) {
+    throw new Error("Firestore collection " + collection +
+      " exceeds the safe 2000-document read limit; refusing to return incomplete results.");
+  }
+}
+
 async function readCollection(env, collection) {
   const all = [];
   let pageToken = "";
@@ -339,6 +346,8 @@ async function readCollection(env, collection) {
     pageToken = result.nextPageToken || "";
     if (!pageToken) break;
   }
+  // Never silently omit older orders or financial ledger records.
+  assertCollectionReadComplete(pageToken, collection);
   return all;
 }
 
