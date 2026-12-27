@@ -1,4 +1,4 @@
-import { replicateShadowPage } from "./shadow-replication.js";
+import { replicateShadowPage, compareShadowDocuments } from "./shadow-replication.js";
 // FarmFresh Worker — COD remittance and farmer settlement enabled.
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
@@ -372,14 +372,14 @@ export default {
     // Apps Script UrlFetchApp is a server-to-server request and sends no Origin header.
     // Permit only the email-ingest POST without Origin; the route still requires the shared secret.
     const normalizedPath = requestUrl.pathname.replace(/\/$/, "");
-    const isShadowReplicationRoute = normalizedPath === "/internal/shadow/replicate" && request.method === "POST";
+    const isShadowInternalRoute = ["/internal/shadow/replicate", "/internal/shadow/compare"].includes(normalizedPath) && request.method === "POST";
     // Shadow replication is intentionally server-to-server only. Never expose
     // the replication secret to browser JavaScript or weaken CORS for this route.
-    if (isShadowReplicationRoute && origin) {
+    if (isShadowInternalRoute && origin) {
       return json({ success: false, error: "Shadow replication is server-to-server only; do not call it from a browser." }, 403, "");
     }
     const isServerToServerPost = !origin && request.method === "POST" &&
-      ["/support/email-ingest", "/internal/shadow/replicate"].includes(normalizedPath);
+      ["/support/email-ingest", "/internal/shadow/replicate", "/internal/shadow/compare"].includes(normalizedPath);
     if (!isAllowedOrigin(origin) && !isServerToServerPost) {
       return json({ success: false, error: "Origin not allowed" }, 403, origin);
     }
@@ -390,6 +390,29 @@ export default {
     try {
       const url = new URL(request.url);
       const path = url.pathname.replace(/\/$/, "") || "/";
+      if (path === "/internal/shadow/compare" && request.method === "POST") {
+        const supplied = request.headers.get("X-Shadow-Replication-Secret") || "";
+        const expected = env.SHADOW_REPLICATION_SECRET || "";
+        if (origin || !expected || supplied !== expected) return json({ success: false, error: "Not found" }, 404, "");
+        if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
+        const comparisonRequest = await request.clone().json().catch(() => ({}));
+        const collection = String(comparisonRequest.collection || "");
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
+        const result = await compareShadowDocuments({
+          db: env.SHADOW_DB, collection, documentIds: comparisonRequest.documentIds,
+          readPrimaryDocument: async id => {
+            try {
+              const doc = await firestoreRequest(env, collection + "/" + encodeURIComponent(id), "GET");
+              return {updateTime: doc.updateTime || null, data: Object.fromEntries(Object.entries(doc.fields || {}).map(([key, value]) => [key, fromFirestore(value)]))};
+            } catch (error) {
+              if (error?.status === 404 || error?.code === 404) return null;
+              throw error;
+            }
+          }
+        });
+        return json(result, 200, "");
+      }
       if (path === "/internal/shadow/replicate" && request.method === "POST") {
         const supplied = request.headers.get("X-Shadow-Replication-Secret") || "";
         const expected = env.SHADOW_REPLICATION_SECRET || "";
