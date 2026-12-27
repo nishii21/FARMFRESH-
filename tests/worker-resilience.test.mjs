@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker/index.js", import.meta.url), "utf8");
 const worker = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable } = worker;
+const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable, assertCollectionReadComplete } = worker;
 
 test("only GET and Firestore read-only runQuery are retryable", () => {
   assert.equal(isRetryableFirestoreRead("GET", "orders"), true);
@@ -66,4 +66,13 @@ test("Google OAuth token cache refreshes before expiry with a safety margin", ()
 test("Worker error response defines authentication and permission category flags", () => {
   assert.match(source, /const authFailure = category === "authentication";/);
   assert.match(source, /const permissionFailure = category === "permission";/);
+});
+
+
+test("large collection reads fail closed instead of silently truncating after 2000 documents", () => {
+  assert.equal(assertCollectionReadComplete("", "orders"), undefined);
+  assert.throws(
+    () => assertCollectionReadComplete("next-page-token", "orders"),
+    /orders exceeds the safe 2000-document read limit; refusing to return incomplete results/
+  );
 });
