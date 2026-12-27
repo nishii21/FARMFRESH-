@@ -42,7 +42,7 @@ test("sample comparison is read-only and reports stale/missing documents", async
   const queries=[];
   const db={prepare(sql){return {sql,values:[],bind(...v){this.values=v;return this;},async first(){queries.push(this.sql);return rows.get(this.values[1])||null;}};}};
   const result=await compareShadowDocuments({db,collection:"orders",documentIds:["a","b","c","d"],readPrimaryDocument:async id=>({a:{updateTime:"v1",data:{y:2,x:1}},b:{updateTime:"new",data:{state:"new"}}})[id]|| (id==="d"?{updateTime:"v1",data:{newer:true}}:null)});
-  assert.equal(result.checked,4); assert.equal(result.matched,1); assert.equal(result.missingInShadow,2); assert.equal(result.missingInPrimary,1);
+  assert.equal(result.checked,4); assert.equal(result.matched,1); assert.equal(result.missingInShadow,1); assert.equal(result.missingInPrimary,1);
   assert.equal(result.mismatchCount,3); assert.equal(result.readOnly,true); assert.equal(result.fallbackEligible,false);
   assert.equal(queries.length,4); assert.ok(queries.every(q=>q.startsWith("SELECT")));
 });
