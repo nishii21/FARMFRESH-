@@ -388,7 +388,8 @@ export default {
         const expected = env.SHADOW_REPLICATION_SECRET || "";
         if (origin || !expected || supplied !== expected) return json({ success: false, error: "Not found" }, 404, "");
         if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
-        const collection = String(body.collection || "");
+        const replicationRequest = await request.clone().json().catch(() => ({}));
+        const collection = String(replicationRequest.collection || "");
         const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
         if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
         const result = await replicateShadowPage({
