@@ -19,8 +19,10 @@ jobs:
           node-version: 22
       - name: Check Worker syntax
         run: node --check worker/index.js
-      - name: Run Worker resilience policy tests
-        run: node --test tests/worker-resilience.test.mjs
+      - name: Run Worker resilience and shadow replication tests
+        run: node --test tests/worker-resilience.test.mjs tests/shadow-replication.test.mjs
+      - name: Check shadow replication module syntax
+        run: node --check worker/shadow-replication.js
       - name: Validate inactive D1 shadow schema
         run: python tests/d1_shadow_schema_test.py
       - name: Verify D1 binding is test-only
