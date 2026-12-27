@@ -25,6 +25,9 @@ export async function replicateShadowPage({ db, collection, listPage, decodeDocu
   // contents and the next cursor, so a crash can safely replay the same page.
   const page = await listPage(pageToken, 100);
   const documents = Array.isArray(page?.documents) ? page.documents : [];
+  // Enforce the page bound even if the upstream adapter ignores pageSize.
+  // This prevents unexpectedly large D1 batches and keeps each invocation bounded.
+  if (documents.length > 100) throw new Error("Firestore page exceeded the 100-document safety limit.");
   const nextToken = String(page?.nextPageToken || "");
   const writes = documents.map(doc => {
     const item = decodeDocument(doc);
