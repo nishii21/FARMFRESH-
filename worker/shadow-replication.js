@@ -1,0 +1,28 @@
+// Test-only bounded Firestore -> D1 copier. Never deletes rows or enables fallback.
+export async function replicateShadowPage({ db, collection, listPage, decodeDocument, now = new Date().toISOString() }) {
+  if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") throw new Error("D1 shadow binding is unavailable.");
+  if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(collection)) throw new Error("Invalid collection.");
+  const state = await db.prepare("SELECT active_generation, scan_status, next_page_token FROM firestore_shadow_collection_state WHERE source_collection = ?").bind(collection).first();
+  let generation = Number(state?.active_generation || 0);
+  let pageToken = state?.next_page_token || "";
+  const startNew = !state || state.scan_status !== "scanning";
+  const statements = [];
+  if (startNew) {
+    generation += 1;
+    pageToken = "";
+    statements.push(db.prepare("INSERT INTO firestore_shadow_replication_runs (run_id, source_collection, generation, status, started_at) VALUES (?, ?, ?, 'scanning', ?)").bind(crypto.randomUUID(), collection, generation, now));
+    statements.push(db.prepare("INSERT INTO firestore_shadow_collection_state (source_collection, active_generation, scan_status, scan_started_at, scan_completed_at, next_page_token, last_error, updated_at) VALUES (?, ?, 'scanning', ?, NULL, NULL, NULL, ?) ON CONFLICT(source_collection) DO UPDATE SET active_generation=excluded.active_generation, scan_status='scanning', scan_started_at=excluded.scan_started_at, scan_completed_at=NULL, next_page_token=NULL, last_error=NULL, updated_at=excluded.updated_at").bind(collection, generation, now, now));
+  }
+  if (statements.length) await db.batch(statements);
+  const page = await listPage(pageToken, 100);
+  const documents = Array.isArray(page?.documents) ? page.documents : [];
+  const nextToken = String(page?.nextPageToken || "");
+  const writes = documents.map(doc => {
+    const item = decodeDocument(doc);
+    return db.prepare("INSERT INTO firestore_shadow_documents (source_collection, source_document_id, source_update_time, payload_json, replicated_at, schema_version, last_seen_generation) VALUES (?, ?, ?, ?, ?, 1, ?) ON CONFLICT(source_collection, source_document_id) DO UPDATE SET source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, replicated_at=excluded.replicated_at, schema_version=1, last_seen_generation=excluded.last_seen_generation").bind(collection, item.id, item.updateTime || null, JSON.stringify(item.data), now, generation);
+  });
+  writes.push(db.prepare("UPDATE firestore_shadow_collection_state SET next_page_token=?, scan_status=?, scan_completed_at=?, last_error=?, updated_at=? WHERE source_collection=? AND active_generation=?").bind(nextToken || null, nextToken ? "scanning" : "error", nextToken ? null : now, nextToken ? null : "Scan copied; deletion reconciliation and consistency verification are not implemented. Fallback remains disabled.", now, collection, generation));
+  writes.push(db.prepare("UPDATE firestore_shadow_replication_runs SET documents_seen=documents_seen+?, documents_written=documents_written+?, status=?, completed_at=? WHERE source_collection=? AND generation=? AND status='scanning'").bind(documents.length, documents.length, nextToken ? "scanning" : "completed", nextToken ? null : now, collection, generation));
+  await db.batch(writes);
+  return { success: true, collection, generation, documentsCopiedThisPage: documents.length, hasMore: Boolean(nextToken), scanComplete: !nextToken, fallbackEligible: false };
+}
