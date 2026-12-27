@@ -19,5 +19,7 @@ jobs:
           node-version: 22
       - name: Check Worker syntax
         run: node --check worker/index.js
-      - name: Run resilience policy tests
+      - name: Run Worker resilience policy tests
         run: node --test tests/worker-resilience.test.mjs
+      - name: Validate inactive D1 shadow schema
+        run: python -m unittest tests/d1_shadow_schema_test.py
