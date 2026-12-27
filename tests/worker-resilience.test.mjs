@@ -62,3 +62,8 @@ test("Google OAuth token cache refreshes before expiry with a safety margin", ()
   assert.equal(isGoogleTokenUsable(0, now), false);
   assert.equal(isGoogleTokenUsable(Number.NaN, now), false);
 });
+
+test("Worker error response defines authentication and permission category flags", () => {
+  assert.match(source, /const authFailure = category === "authentication";/);
+  assert.match(source, /const permissionFailure = category === "permission";/);
+});
