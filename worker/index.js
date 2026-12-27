@@ -188,7 +188,7 @@ async function firestoreRequest(env, path, method = "GET", body) {
   // not be replayed without an operation-level idempotency guarantee.
   // Firestore :runQuery uses POST but is read-only; retry it like GET.
   const retryableRead = method.toUpperCase() === "GET" ||
-    (method.toUpperCase() === "POST" && path === ":runQuery);
+    (method.toUpperCase() === "POST" && path === ":runQuery");
   let response;
   let lastNetworkError;
   for (let attempt = 0; attempt < (retryableRead ? 3 : 1); attempt++) {
