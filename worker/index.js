@@ -1,3 +1,25 @@
+import { replicateShadowPage } from "./shadow-replication.js";
+
+function stableShadowJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableShadowJson).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableShadowJson(value[k])).join(',') + '}';
+  return JSON.stringify(value);
+}
+async function compareShadowDocuments({ db, collection, documentIds, readPrimaryDocument }) {
+  if (!db || typeof db.prepare !== 'function') throw new Error('D1 shadow binding is unavailable.');
+  if (!Array.isArray(documentIds) || documentIds.length < 1 || documentIds.length > 25) throw new Error('Provide between 1 and 25 document IDs.');
+  if (new Set(documentIds).size !== documentIds.length || documentIds.some(id => typeof id !== 'string' || !id || id.length > 1500)) throw new Error('Document IDs must be unique, non-empty strings.');
+  const mismatches=[]; let matched=0, missingInShadow=0, missingInPrimary=0;
+  for (const id of documentIds) {
+    const primary=await readPrimaryDocument(id);
+    const shadow=await db.prepare('SELECT source_update_time, payload_json FROM firestore_shadow_documents WHERE source_collection=? AND source_document_id=?').bind(collection,id).first();
+    if (!primary) { missingInPrimary++; mismatches.push({id,reason:'missing_in_primary'}); continue; }
+    if (!shadow) { missingInShadow++; mismatches.push({id,reason:'missing_in_shadow'}); continue; }
+    let shadowPayload; try { shadowPayload=stableShadowJson(JSON.parse(shadow.payload_json)); } catch { mismatches.push({id,reason:'invalid_shadow_payload'}); continue; }
+    if ((primary.updateTime||null)!==(shadow.source_update_time||null) || stableShadowJson(primary.data)!==shadowPayload) mismatches.push({id,reason:'content_or_version_mismatch'}); else matched++;
+  }
+  return {success:true,collection,checked:documentIds.length,matched,missingInShadow,missingInPrimary,mismatchCount:mismatches.length,mismatches,readOnly:true,fallbackEligible:false};
+}
 // FarmFresh Worker — COD remittance and farmer settlement enabled.
 const PROJECT_ID = "farmfresh-85d51";
 const ALLOWED_ORIGINS = new Set([
@@ -75,36 +97,62 @@ function fromFirestore(value) {
   return null;
 }
 
+// Cloudflare Worker isolates are reused across requests. Cache the short-lived
+// Google OAuth token in isolate memory to avoid one token exchange per Firestore call.
+// Keep a one-minute safety margin and coalesce concurrent refreshes.
+let cachedGoogleAccessToken = "";
+let cachedGoogleAccessTokenExpiresAt = 0;
+let googleAccessTokenRefresh = null;
+
+export function isGoogleTokenUsable(expiresAt, now = Date.now()) {
+  return Number.isFinite(expiresAt) && expiresAt - now > 60_000;
+}
+
 async function googleAccessToken(env) {
-  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  const now = Math.floor(Date.now() / 1000);
-  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = b64url(JSON.stringify({
-    iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/datastore",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600
-  }));
-  const unsigned = header + "." + claim;
-  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
-  );
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
-  const assertion = unsigned + "." + b64url(new Uint8Array(signature));
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion
-    })
-  });
-  const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Firebase service authentication failed");
-  return data.access_token;
+  if (isGoogleTokenUsable(cachedGoogleAccessTokenExpiresAt) && cachedGoogleAccessToken) {
+    return cachedGoogleAccessToken;
+  }
+  if (googleAccessTokenRefresh) return googleAccessTokenRefresh;
+
+  googleAccessTokenRefresh = (async () => {
+    const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    const now = Math.floor(Date.now() / 1000);
+    const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claim = b64url(JSON.stringify({
+      iss: account.client_email,
+      scope: "https://www.googleapis.com/auth/datastore",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600
+    }));
+    const unsigned = header + "." + claim;
+    const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+    const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      "pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
+    );
+    const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
+    const assertion = unsigned + "." + b64url(new Uint8Array(signature));
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.access_token) throw new Error("Firebase service authentication failed");
+    cachedGoogleAccessToken = data.access_token;
+    cachedGoogleAccessTokenExpiresAt = Date.now() + Math.max(0, Number(data.expires_in) || 3600) * 1000;
+    return cachedGoogleAccessToken;
+  })();
+
+  try {
+    return await googleAccessTokenRefresh;
+  } finally {
+    googleAccessTokenRefresh = null;
+  }
 }
 
 async function verifyMsg91(accessToken, env) {
@@ -170,17 +218,61 @@ async function verifyDeliverySession(token, env) {
   return verifyUserSession(token, env, "delivery");
 }
 
+// Keep retry policy pure and independently testable. Quota (429/403) and
+// application/auth failures are deliberately never retried here.
+export function isRetryableFirestoreRead(method, path) {
+  const verb = String(method || "GET").toUpperCase();
+  return verb === "GET" || (verb === "POST" && path === ":runQuery");
+}
+
+export function shouldRetryFirestoreRead(method, path, status) {
+  return isRetryableFirestoreRead(method, path) &&
+    [500, 502, 503, 504].includes(Number(status));
+}
+
+export function classifyWorkerError(error) {
+  const message = String(error?.message || error || "Request failed");
+  // Quota takes precedence because Google can report RESOURCE_EXHAUSTED with HTTP 403.
+  const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+  const authFailure = /Secure session (?:missing|expired|invalid)|UNAUTHENTICATED|Firestore HTTP 401/i.test(message);
+  const permissionFailure = /PERMISSION_DENIED|Firestore HTTP 403/i.test(message);
+  const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+  const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : authFailure ? 401 : permissionFailure ? 403 : 400;
+  const category = quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : authFailure ? "authentication" : permissionFailure ? "permission" : "application_error";
+  return { message, status, category, retryAfter: quotaFailure ? "30" : upstreamUnavailable ? "10" : null };
+}
+
 async function firestoreRequest(env, path, method = "GET", body) {
   const token = await googleAccessToken(env);
-  const response = await fetch("https://firestore.googleapis.com/v1/projects/" +
-    PROJECT_ID + "/databases/(default)/documents/" + path, {
+  const url = "https://firestore.googleapis.com/v1/projects/" +
+    PROJECT_ID + "/databases/(default)/documents/" + path;
+  const requestOptions = {
     method,
     headers: {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json"
     },
     body: body ? JSON.stringify(body) : undefined
-  });
+  };
+
+  // Reads are safe to retry after transient transport/server failures.
+  // Never automatically retry writes: order, COD, and wallet mutations must
+  // not be replayed without an operation-level idempotency guarantee.
+  // Firestore :runQuery uses POST but is read-only; retry it like GET.
+  const retryableRead = isRetryableFirestoreRead(method, path);
+  let response;
+  let lastNetworkError;
+  for (let attempt = 0; attempt < (retryableRead ? 3 : 1); attempt++) {
+    try {
+      response = await fetch(url, requestOptions);
+      if (response.ok || !shouldRetryFirestoreRead(method, path, response.status) || attempt === 2) break;
+    } catch (error) {
+      lastNetworkError = error;
+      if (!retryableRead || attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 250 : 750));
+  }
+  if (!response && lastNetworkError) throw lastNetworkError;
   const responseText = await response.text();
   let data = {};
   try { data = responseText ? JSON.parse(responseText) : {}; } catch {}
@@ -256,6 +348,13 @@ async function readCollectionByField(env, collection, field, value) {
   }));
 }
 
+export function assertCollectionReadComplete(pageToken, collection) {
+  if (pageToken) {
+    throw new Error("Firestore collection " + collection +
+      " exceeds the safe 2000-document read limit; refusing to return incomplete results.");
+  }
+}
+
 async function readCollection(env, collection) {
   const all = [];
   let pageToken = "";
@@ -269,6 +368,8 @@ async function readCollection(env, collection) {
     pageToken = result.nextPageToken || "";
     if (!pageToken) break;
   }
+  // Never silently omit older orders or financial ledger records.
+  assertCollectionReadComplete(pageToken, collection);
   return all;
 }
 
@@ -291,9 +392,16 @@ export default {
     }
     // Apps Script UrlFetchApp is a server-to-server request and sends no Origin header.
     // Permit only the email-ingest POST without Origin; the route still requires the shared secret.
-    const isServerToServerEmailIngest = !origin && request.method === "POST" &&
-      requestUrl.pathname.replace(/\/$/, "") === "/support/email-ingest";
-    if (!isAllowedOrigin(origin) && !isServerToServerEmailIngest) {
+    const normalizedPath = requestUrl.pathname.replace(/\/$/, "");
+    const isShadowInternalRoute = ["/internal/shadow/replicate", "/internal/shadow/compare"].includes(normalizedPath) && request.method === "POST";
+    // Shadow replication is intentionally server-to-server only. Never expose
+    // the replication secret to browser JavaScript or weaken CORS for this route.
+    if (isShadowInternalRoute && origin) {
+      return json({ success: false, error: "Shadow replication is server-to-server only; do not call it from a browser." }, 403, "");
+    }
+    const isServerToServerPost = !origin && request.method === "POST" &&
+      ["/support/email-ingest", "/internal/shadow/replicate", "/internal/shadow/compare"].includes(normalizedPath);
+    if (!isAllowedOrigin(origin) && !isServerToServerPost) {
       return json({ success: false, error: "Origin not allowed" }, 403, origin);
     }
     if (request.method !== "POST" && request.method !== "GET") {
@@ -303,6 +411,52 @@ export default {
     try {
       const url = new URL(request.url);
       const path = url.pathname.replace(/\/$/, "") || "/";
+      if (path === "/internal/shadow/compare" && request.method === "POST") {
+        const supplied = request.headers.get("X-Shadow-Replication-Secret") || "";
+        const expected = env.SHADOW_REPLICATION_SECRET || "";
+        if (origin || !expected || supplied !== expected) return json({ success: false, error: "Not found" }, 404, "");
+        if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
+        const comparisonRequest = await request.clone().json().catch(() => ({}));
+        const collection = String(comparisonRequest.collection || "");
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
+        const result = await compareShadowDocuments({
+          db: env.SHADOW_DB, collection, documentIds: comparisonRequest.documentIds,
+          readPrimaryDocument: async id => {
+            try {
+              const doc = await firestoreRequest(env, collection + "/" + encodeURIComponent(id), "GET");
+              return {updateTime: doc.updateTime || null, data: Object.fromEntries(Object.entries(doc.fields || {}).map(([key, value]) => [key, fromFirestore(value)]))};
+            } catch (error) {
+              if (error?.status === 404 || error?.code === 404) return null;
+              throw error;
+            }
+          }
+        });
+        return json(result, 200, "");
+      }
+      if (path === "/internal/shadow/replicate" && request.method === "POST") {
+        const supplied = request.headers.get("X-Shadow-Replication-Secret") || "";
+        const expected = env.SHADOW_REPLICATION_SECRET || "";
+        if (origin || !expected || supplied !== expected) return json({ success: false, error: "Not found" }, 404, "");
+        if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
+        const replicationRequest = await request.clone().json().catch(() => ({}));
+        const collection = String(replicationRequest.collection || "");
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
+        const result = await replicateShadowPage({
+          db: env.SHADOW_DB, collection,
+          listPage: async (pageToken, pageSize) => {
+            const query = "?pageSize=" + pageSize + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+            return firestoreRequest(env, collection + query, "GET");
+          },
+          decodeDocument: doc => ({
+            id: String(doc.name || "").split("/").pop(),
+            updateTime: doc.updateTime || null,
+            data: Object.fromEntries(Object.entries(doc.fields || {}).map(([key, value]) => [key, fromFirestore(value)]))
+          })
+        });
+        return json(result, 200, "");
+      }
       if (request.method === "GET" && path === "/health") {
         return json({ success: true, service: "FarmFresh API" }, 200, origin);
       }
@@ -1696,13 +1850,32 @@ export default {
       }
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
+      const { message, status, category, retryAfter } = classifyWorkerError(error);
+      const quotaFailure = category === "quota";
+      const upstreamUnavailable = category === "upstream_unavailable";
+      const authFailure = category === "authentication";
+      const permissionFailure = category === "permission";
       console.error("FarmFresh Worker request failed", {
         path: requestUrl.pathname,
         method: request.method,
-        message: error?.message || String(error),
-        stack: error?.stack || ""
+        category,
+        status,
+        message: message.slice(0, 220)
       });
-      return json({ success: false, error: error.message || "Request failed" }, 400, origin);
+      const response = json({
+        success: false,
+        error: quotaFailure
+          ? "FarmFresh service quota is temporarily exhausted. Please retry shortly."
+          : upstreamUnavailable
+            ? "FarmFresh service is temporarily unavailable. Please retry shortly."
+            : authFailure
+              ? "Your secure session is no longer valid. Please login again."
+              : permissionFailure
+                ? "This action is not permitted."
+                : message
+      }, status, origin);
+      if (retryAfter) response.headers.set("Retry-After", retryAfter);
+      return response;
     }
   }
 };

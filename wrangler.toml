@@ -5,3 +5,16 @@ workers_dev = true
 
 [ai]
 binding = "AI"
+
+[previews.ai]
+binding = "AI"
+
+# Isolated test-only environment. This does not change the production Worker.
+[env.test]
+name = "farmfresh-api-test"
+
+[[env.test.d1_databases]]
+binding = "SHADOW_DB"
+database_name = "farmfresh_shadow"
+database_id = "36ba727c-e08b-4863-b766-86178ebfaa7d"
+migrations_dir = "migrations"

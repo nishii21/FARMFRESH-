@@ -1,0 +1,56 @@
+name: FarmFresh shadow replication — one-page test
+
+on:
+  workflow_dispatch:
+    inputs:
+      collection:
+        description: "One allowlisted Firestore collection (copies at most 100 documents)"
+        required: true
+        type: choice
+        options:
+          - customers
+          - deliveryDrivers
+          - deliveryVerifications
+          - deliveryWalletTransactions
+          - farmers
+          - orders
+          - products
+          - deliveryWithdrawals
+          - codCollections
+      confirm_one_page:
+        description: "Confirm one request may read up to 100 Firestore documents"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  replicate-one-page:
+    if: ${{ inputs.confirm_one_page == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call isolated test Worker once
+        env:
+          SHADOW_REPLICATION_SECRET: ${{ secrets.SHADOW_REPLICATION_SECRET }}
+          COLLECTION: ${{ inputs.collection }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SHADOW_REPLICATION_SECRET}" ]]; then
+            echo "::error::Missing repository secret SHADOW_REPLICATION_SECRET"
+            exit 1
+          fi
+          case "${COLLECTION}" in
+            customers|deliveryDrivers|deliveryVerifications|deliveryWalletTransactions|farmers|orders|products|deliveryWithdrawals|codCollections) ;;
+            *) echo "::error::Collection is not allowlisted"; exit 1 ;;
+          esac
+          curl --fail-with-body --silent --show-error --max-time 45 \
+            -X POST "https://farmfresh-api-test.nishanthgangadhari666.workers.dev/internal/shadow/replicate" \
+            -H "Content-Type: application/json" \
+            -H "X-Shadow-Replication-Secret: ${SHADOW_REPLICATION_SECRET}" \
+            --data "{\"collection\":\"${COLLECTION}\"}" \
+            | tee replication-result.json
+          echo "One page request finished. Review documentsCopiedThisPage, hasMore, and fallbackEligible."
