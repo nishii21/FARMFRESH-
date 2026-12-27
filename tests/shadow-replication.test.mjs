@@ -15,7 +15,11 @@ test("completed scan remains explicitly ineligible for fallback", async () => {
   const db=fakeDb({active_generation:1,scan_status:"scanning",next_page_token:"last"});
   const result=await replicateShadowPage({db,collection:"products",listPage:async()=>({documents:[],nextPageToken:""}),decodeDocument:()=>({}),now:"2026-12-27T01:00:00Z"});
   assert.equal(result.scanComplete,true);assert.equal(result.fallbackEligible,false);
+  const runUpdate=db.calls.find(x=>x.sql.includes("UPDATE firestore_shadow_replication_runs"));
+  assert.equal(runUpdate.values[2],"failed");
+  assert.match(runUpdate.values[4],/snapshot consistency and deletion reconciliation are not verified/);
   assert.ok(db.calls.some(x=>x.values?.some(value => String(value).includes("deletion reconciliation"))));
+  assert.equal(db.calls.some(x=>/DELETE FROM firestore_shadow_documents/i.test(x.sql)),false);
 });
 test("rejects invalid collection identifiers", async () => {
   const db=fakeDb(null);
