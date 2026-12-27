@@ -3,12 +3,19 @@ import sqlite3
 import unittest
 from pathlib import Path
 
-MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "0001_shadow_documents.sql"
+MIGRATIONS = [
+    Path(__file__).resolve().parents[1] / "migrations" / "0001_shadow_documents.sql",
+    Path(__file__).resolve().parents[1] / "migrations" / "0002_replication_bookkeeping.sql",
+]"
 
 class ShadowSchemaTests(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
-        self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
+        self.apply_migrations()
+
+    def apply_migrations(self):
+        for migration in MIGRATIONS:
+            self.db.executescript(migration.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -19,6 +26,9 @@ class ShadowSchemaTests(unittest.TestCase):
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
         self.assertIn("firestore_shadow_documents", names)
+        self.assertIn("firestore_shadow_collection_state", names)
+        self.assertIn("firestore_shadow_replication_runs", names)
+        self.assertIn("firestore_shadow_tombstones", names)
 
     def test_stable_source_document_key_prevents_duplicates(self):
         row = ("orders", "order-123", "2026-12-27T00:00:00Z",
@@ -51,6 +61,41 @@ class ShadowSchemaTests(unittest.TestCase):
         )}
         self.assertIn("idx_shadow_collection_update", names)
         self.assertIn("idx_shadow_replicated_at", names)
+        self.assertIn("idx_shadow_runs_collection_started", names)
+        self.assertIn("idx_shadow_tombstones_detected", names)
+
+
+    def test_collection_state_rejects_unknown_status(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO firestore_shadow_collection_state
+                   (source_collection, scan_status, updated_at)
+                   VALUES ('orders', 'fallback_enabled', '2026-12-27T00:00:00Z')"""
+            )
+
+    def test_replication_run_and_tombstone_are_idempotently_keyed(self):
+        self.db.execute(
+            """INSERT INTO firestore_shadow_replication_runs
+               (run_id, source_collection, generation, status, started_at)
+               VALUES ('run-1', 'orders', 1, 'scanning', '2026-12-27T00:00:00Z')"""
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO firestore_shadow_replication_runs
+                   (run_id, source_collection, generation, status, started_at)
+                   VALUES ('run-1', 'orders', 1, 'scanning', '2026-12-27T00:00:00Z')"""
+            )
+        self.db.execute(
+            """INSERT INTO firestore_shadow_tombstones
+               (source_collection, source_document_id, deleted_generation, detected_at)
+               VALUES ('orders', 'order-1', 1, '2026-12-27T00:00:00Z')"""
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO firestore_shadow_tombstones
+                   (source_collection, source_document_id, deleted_generation, detected_at)
+                   VALUES ('orders', 'order-1', 1, '2026-12-27T00:00:01Z')"""
+            )
 
 if __name__ == "__main__":
     unittest.main()
