@@ -84,9 +84,9 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 
 
 ## Replication bookkeeping schema (test branch, 2026-12-27)
-- Added inactive migration `0002_replication_bookkeeping.sql` with per-collection scan state, durable run records, and separate tombstones. The original document table is not altered, preserving compatibility with the D1 schema already created manually.
+- Added migration `0002_replication_bookkeeping.sql` with per-collection scan state, durable run records, and separate tombstones. The original document table is not altered. The user subsequently applied the corresponding SQL successfully in the Cloudflare D1 Console on 2026-12-27.
 - Added schema tests for allowed scan states, unique run/tombstone identities, and required indexes.
-- This is metadata groundwork only: there is still no Firestore copier, scheduled trigger, durable page processor, reconciliation algorithm, or D1 fallback reader/writer. The new migration has not been applied to the user's Cloudflare D1 database; only the original document table and indexes are known to exist there.
+- This is metadata groundwork only: there is still no Firestore copier, scheduled trigger, durable page processor, reconciliation algorithm, or D1 fallback reader/writer. The user confirmed that both the document schema and bookkeeping tables/indexes were successfully applied in the Cloudflare D1 Console on 2026-12-27. D1 remains empty of Firestore data.
 - A collection is not eligible for fallback merely because a scan says ready. A safe implementation still needs repeated full-scan reconciliation, race/deletion handling, freshness thresholds, and proof against Firestore before any read route can use D1.
 
 
@@ -95,3 +95,10 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - Updated the helper to fail closed with an explicit error whenever a next-page token remains after the safe 2,000-document request budget. It no longer reports an incomplete collection as complete.
 - Added a unit test for both complete and truncated collection states.
 - This is a safety guard, not full cursor pagination. Large collections still need endpoint-specific cursor pagination and matching Admin UI support before they can be read completely within Worker request limits. No production deploy or database failover is enabled.
+
+
+## Latest verified state (2026-12-27)
+- Cloudflare D1 Console confirmed successful execution of the bookkeeping SQL (query time 0.37 ms). Both the document table/indexes and the three bookkeeping tables/two indexes are present according to the user's console screenshots/text.
+- GitHub Actions run `52068822902` completed successfully: Worker syntax, resilience policy tests, D1 schema tests, test-only binding isolation, and Wrangler test-environment dry-run all passed.
+- This CI run validates syntax/policy/schema/configuration only. It does not prove authenticated Firestore-to-D1 replication, live test Worker behavior, quota-exhaustion recovery, or end-to-end app flows.
+- Cloudflare created preview deployments for the PR branch; these are previews only and are not evidence that D1 replication is active. Production app data and financial writes remain on Firestore.
