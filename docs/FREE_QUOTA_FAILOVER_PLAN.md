@@ -88,3 +88,10 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - Added schema tests for allowed scan states, unique run/tombstone identities, and required indexes.
 - This is metadata groundwork only: there is still no Firestore copier, scheduled trigger, durable page processor, reconciliation algorithm, or D1 fallback reader/writer. The new migration has not been applied to the user's Cloudflare D1 database; only the original document table and indexes are known to exist there.
 - A collection is not eligible for fallback merely because a scan says ready. A safe implementation still needs repeated full-scan reconciliation, race/deletion handling, freshness thresholds, and proof against Firestore before any read route can use D1.
+
+
+## Collection completeness guard (test branch, 2026-12-27)
+- The Worker previously stopped after 20 pages (2,000 documents) and returned the partial array even when Firestore supplied another page token. That could silently omit older order or financial history in Admin collection reads.
+- Updated the helper to fail closed with an explicit error whenever a next-page token remains after the safe 2,000-document request budget. It no longer reports an incomplete collection as complete.
+- Added a unit test for both complete and truncated collection states.
+- This is a safety guard, not full cursor pagination. Large collections still need endpoint-specific cursor pagination and matching Admin UI support before they can be read completely within Worker request limits. No production deploy or database failover is enabled.
