@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../worker/index.js", import.meta.url), "utf8");
-const worker = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const shadowSource = await readFile(new URL("../worker/shadow-replication.js", import.meta.url), "utf8");
+const shadowUrl = "data:text/javascript;base64," + Buffer.from(shadowSource).toString("base64");
+const workerSource = source.replace(
+  'import { replicateShadowPage } from "./shadow-replication.js";',
+  'const { replicateShadowPage } = await import("' + shadowUrl + '");'
+);
+const worker = await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"));
 const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable, assertCollectionReadComplete } = worker;
 
 test("only GET and Firestore read-only runQuery are retryable", () => {
