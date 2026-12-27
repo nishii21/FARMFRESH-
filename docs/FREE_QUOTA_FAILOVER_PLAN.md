@@ -31,12 +31,12 @@ Status: test-branch groundwork in progress; production remains unchanged and no 
 ### Phase 2 — Build and validate a D1 shadow data model
 1. Completed foundation: created the Cloudflare D1 database `farmfresh_shadow`, ran the initial schema, and verified the document table plus both secondary indexes. The database is currently empty.
 2. Completed isolation: `wrangler.toml` binds `SHADOW_DB` only in `[env.test]` under the separate Worker name `farmfresh-api-test`; root/production has no D1 binding. CI checks this isolation and runs a Wrangler dry-run only.
-3. Create D1 only as a test/shadow store first; do not make it a live fallback for writes.
-2. Define normalized tables and indexes for orders, order events, products/stock, farmer/driver profiles, COD collections, wallet transactions, withdrawals, settlements, and verification metadata.
-3. Use stable Firestore document IDs as external IDs and add idempotency keys/version fields.
-4. Design a reliable replication/reconciliation mechanism. Firestore and D1 do not share a transaction, so naive dual writes can diverge. Reconciliation must detect missing, duplicate, stale, and conflicting records.
-5. Compare D1 shadow reads against Firestore results without changing app responses. Report mismatches before any cutover.
-6. Exclude private selfie/photo blobs from D1; preserve existing storage/security handling.
+3. Keep D1 as a test/shadow store only; do not make it a live fallback for writes.
+4. Define normalized tables and indexes for orders, order events, products/stock, farmer/driver profiles, COD collections, wallet transactions, withdrawals, settlements, and verification metadata.
+5. Use stable Firestore document IDs as external IDs and add idempotency keys/version fields.
+6. Design a reliable replication/reconciliation mechanism. Firestore and D1 do not share a transaction, so naive dual writes can diverge. Reconciliation must detect missing, duplicate, stale, and conflicting records.
+7. Compare D1 shadow reads against Firestore results without changing app responses. Report mismatches before any cutover.
+8. Exclude private selfie/photo blobs from D1; preserve existing storage/security handling.
 
 ### Phase 3 — Controlled failover and automatic recovery
 1. Permit read-only fallback only for endpoints proven safe and only when the shadow data is fresh enough.
@@ -61,7 +61,7 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - Admin app: the shared `api(path, options)` helper performs one fetch and throws on non-success; no bounded retry/backoff is present.
 - Safety decision: do not automatically retry POST/PATCH/DELETE mutations (including order creation, offer acceptance, COD, wallet, payout, or settlement). Only explicitly read-only operations may be retried, and only after confirming the route is read-only and idempotent.
 - No frontend retry changes were made during this audit because the apps contain direct fetch calls and mixed GET/POST semantics; a blanket wrapper could replay financial or order mutations.
-- D1 provisioning cannot be completed from the repository alone: the Cloudflare account must expose D1 and the Worker must receive a real database binding. No D1 database/binding was found in the test branch's `wrangler.toml`; no data replication or fallback routing is active.
+- D1 `farmfresh_shadow` has now been created in Cloudflare, and its document and replication-bookkeeping schemas were applied manually in the D1 Console. The `[env.test]` Worker configuration has a test-only D1 binding; production/root configuration has no D1 binding. No data replication or fallback routing is active.
 - This audit is source inspection, not runtime/CI verification. Test branch remains unmerged and not deployed.
 
 
@@ -69,9 +69,9 @@ A free-tier secondary database does not create unlimited capacity or guaranteed 
 - Extracted the Worker read-retry decision and error classification into pure named helpers so their policy can be tested without live Firebase credentials.
 - Added Node built-in tests covering GET and read-only :runQuery retries, exclusion of POST/PATCH/DELETE writes, transient 5xx handling, quota 429 precedence (including RESOURCE_EXHAUSTED reported with HTTP 403), and distinct auth/permission/application errors.
 - Added a dedicated GitHub Actions workflow that runs Worker syntax validation and the resilience tests. It does not deploy the Worker.
-- Added migrations/0001_shadow_documents.sql as an inactive D1 shadow-store schema foundation. It is not provisioned, bound, populated, or used for app traffic.
+- Added migrations/0001_shadow_documents.sql as the D1 shadow-store schema foundation. The user provisioned `farmfresh_shadow` and applied its initial document schema in Cloudflare; it remains empty and unused for app traffic.
 - Admin read reduction is not yet implemented: changing collection reads requires cursor pagination and matching Admin UI handling, plus response-contract and financial-ledger tests. A silent cap would hide historical orders or money records and is unsafe.
-- D1 replication and automatic failover remain blocked on an actual D1 database/binding, a verified replication trigger/queue, replay and reconciliation tests, and an explicit safe read-only endpoint allowlist. No order, stock, COD, wallet, payout, cancellation, or settlement writes may be failed over.
+- D1 replication and automatic failover remain blocked on a verified replication trigger/queue, replay and reconciliation tests, and an explicit safe read-only endpoint allowlist. No order, stock, COD, wallet, payout, cancellation, or settlement writes may be failed over.
 - Release status: test branch only; do not merge or deploy to production. The new tests must pass before the next implementation phase.
 
 
