@@ -371,8 +371,15 @@ export default {
     }
     // Apps Script UrlFetchApp is a server-to-server request and sends no Origin header.
     // Permit only the email-ingest POST without Origin; the route still requires the shared secret.
+    const normalizedPath = requestUrl.pathname.replace(/\/$/, "");
+    const isShadowReplicationRoute = normalizedPath === "/internal/shadow/replicate" && request.method === "POST";
+    // Shadow replication is intentionally server-to-server only. Never expose
+    // the replication secret to browser JavaScript or weaken CORS for this route.
+    if (isShadowReplicationRoute && origin) {
+      return json({ success: false, error: "Shadow replication is server-to-server only; do not call it from a browser." }, 403, "");
+    }
     const isServerToServerPost = !origin && request.method === "POST" &&
-      ["/support/email-ingest", "/internal/shadow/replicate"].includes(requestUrl.pathname.replace(/\/$/, ""));
+      ["/support/email-ingest", "/internal/shadow/replicate"].includes(normalizedPath);
     if (!isAllowedOrigin(origin) && !isServerToServerPost) {
       return json({ success: false, error: "Origin not allowed" }, 403, origin);
     }
