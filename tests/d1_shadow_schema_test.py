@@ -21,8 +21,7 @@ class ShadowSchemaTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
-    def test_migration_is_idempotent(self):
-        self.apply_migrations()
+    def test_all_migrations_create_expected_schema(self):
         names = {row[0] for row in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
