@@ -20,3 +20,10 @@ Before live testing, configure the isolated `farmfresh-api-test` Worker only:
 5. The route is manual only. Do not configure a cron trigger.
 
 Never commit secret values. The test Worker and D1 copy remain non-production; no fallback is enabled.
+
+## Read-only primary/shadow sample comparison (test branch)
+- Added POST /internal/shadow/compare for a server-to-server comparison of 1–25 explicit document IDs in an allowlisted collection.
+- The route reads current Firestore documents and matching D1 rows, then reports exact content/version matches, missing rows, and mismatch reasons without returning document payloads.
+- It uses the existing SHADOW_REPLICATION_SECRET header and rejects browser Origin requests. Never put the secret in browser or app code.
+- This is a bounded sample only. It does not alter D1, create tombstones, change scan state, or make any collection eligible for fallback.
+- Example JSON body: {"collection":"products","documentIds":["known-product-id-1","known-product-id-2"]}.
