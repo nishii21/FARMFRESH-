@@ -170,6 +170,30 @@ async function verifyDeliverySession(token, env) {
   return verifyUserSession(token, env, "delivery");
 }
 
+// Keep retry policy pure and independently testable. Quota (429/403) and
+// application/auth failures are deliberately never retried here.
+export function isRetryableFirestoreRead(method, path) {
+  const verb = String(method || "GET").toUpperCase();
+  return verb === "GET" || (verb === "POST" && path === ":runQuery");
+}
+
+export function shouldRetryFirestoreRead(method, path, status) {
+  return isRetryableFirestoreRead(method, path) &&
+    [500, 502, 503, 504].includes(Number(status));
+}
+
+export function classifyWorkerError(error) {
+  const message = String(error?.message || error || "Request failed");
+  // Quota takes precedence because Google can report RESOURCE_EXHAUSTED with HTTP 403.
+  const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+  const authFailure = /Secure session (?:missing|expired|invalid)|UNAUTHENTICATED|Firestore HTTP 401/i.test(message);
+  const permissionFailure = /PERMISSION_DENIED|Firestore HTTP 403/i.test(message);
+  const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+  const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : authFailure ? 401 : permissionFailure ? 403 : 400;
+  const category = quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : authFailure ? "authentication" : permissionFailure ? "permission" : "application_error";
+  return { message, status, category, retryAfter: quotaFailure ? "30" : upstreamUnavailable ? "10" : null };
+}
+
 async function firestoreRequest(env, path, method = "GET", body) {
   const token = await googleAccessToken(env);
   const url = "https://firestore.googleapis.com/v1/projects/" +
@@ -187,15 +211,13 @@ async function firestoreRequest(env, path, method = "GET", body) {
   // Never automatically retry writes: order, COD, and wallet mutations must
   // not be replayed without an operation-level idempotency guarantee.
   // Firestore :runQuery uses POST but is read-only; retry it like GET.
-  const retryableRead = method.toUpperCase() === "GET" ||
-    (method.toUpperCase() === "POST" && path === ":runQuery");
+  const retryableRead = isRetryableFirestoreRead(method, path);
   let response;
   let lastNetworkError;
   for (let attempt = 0; attempt < (retryableRead ? 3 : 1); attempt++) {
     try {
       response = await fetch(url, requestOptions);
-      if (response.ok || !retryableRead ||
-          ![500, 502, 503, 504].includes(response.status) || attempt === 2) break;
+      if (response.ok || !shouldRetryFirestoreRead(method, path, response.status) || attempt === 2) break;
     } catch (error) {
       lastNetworkError = error;
       if (!retryableRead || attempt === 2) throw error;
@@ -1718,14 +1740,9 @@ export default {
       }
       return json({ success: false, error: "Route not found" }, 404, origin);
     } catch (error) {
-      const message = String(error?.message || "Request failed");
-      // Quota takes precedence because Google can report RESOURCE_EXHAUSTED with HTTP 403.
-      const quotaFailure = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
-      const authFailure = /Secure session (?:missing|expired|invalid)|UNAUTHENTICATED|Firestore HTTP 401/i.test(message);
-      const permissionFailure = /PERMISSION_DENIED|Firestore HTTP 403/i.test(message);
-      const upstreamUnavailable = /Firestore HTTP 5\d\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
-      const status = quotaFailure ? 429 : upstreamUnavailable ? 503 : authFailure ? 401 : permissionFailure ? 403 : 400;
-      const category = quotaFailure ? "quota" : upstreamUnavailable ? "upstream_unavailable" : authFailure ? "authentication" : permissionFailure ? "permission" : "application_error";
+      const { message, status, category, retryAfter } = classifyWorkerError(error);
+      const quotaFailure = category === "quota";
+      const upstreamUnavailable = category === "upstream_unavailable";
       console.error("FarmFresh Worker request failed", {
         path: requestUrl.pathname,
         method: request.method,
@@ -1745,9 +1762,7 @@ export default {
                 ? "This action is not permitted."
                 : message
       }, status, origin);
-      if (quotaFailure || upstreamUnavailable) {
-        response.headers.set("Retry-After", quotaFailure ? "30" : "10");
-      }
+      if (retryAfter) response.headers.set("Retry-After", retryAfter);
       return response;
     }
   }
