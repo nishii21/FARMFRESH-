@@ -52,3 +52,12 @@ Status: test-branch implementation in progress; no production runtime changes or
 
 ## Limitations
 A free-tier secondary database does not create unlimited capacity or guaranteed uptime. If both providers exhaust their quotas, if the shadow copy is stale, or if the replication path is unavailable, safe automatic write failover cannot be guaranteed. The goal is lower usage, clearer diagnosis, safe read resilience where proven, and automatic return to the primary after quota recovery—not an unsafe promise of 100% uptime.
+## API retry audit (test branch, read-only inspection)
+- Customer app: API calls are made directly from multiple functions; no shared bounded retry wrapper is present. Product loading has a local cache fallback, but order/status/support/OTP paths handle errors individually.
+- Farmer app: a shared `api(path, opts)` helper exists, but the inspected helper performs one fetch and does not implement bounded 429/503 retry. Other customer/farmer registration flows in the shared customer page also use direct fetch calls.
+- Delivery Partner app: wallet and most route calls use direct fetch/helper calls. Offer/order polling catches quota errors and applies a 30-second polling backoff; this is not a general API retry policy.
+- Admin app: the shared `api(path, options)` helper performs one fetch and throws on non-success; no bounded retry/backoff is present.
+- Safety decision: do not automatically retry POST/PATCH/DELETE mutations (including order creation, offer acceptance, COD, wallet, payout, or settlement). Only explicitly read-only operations may be retried, and only after confirming the route is read-only and idempotent.
+- No frontend retry changes were made during this audit because the apps contain direct fetch calls and mixed GET/POST semantics; a blanket wrapper could replay financial or order mutations.
+- D1 provisioning cannot be completed from the repository alone: the Cloudflare account must expose D1 and the Worker must receive a real database binding. No D1 database/binding was found in the test branch's `wrangler.toml`; no data replication or fallback routing is active.
+- This audit is source inspection, not runtime/CI verification. Test branch remains unmerged and not deployed.
