@@ -186,7 +186,9 @@ async function firestoreRequest(env, path, method = "GET", body) {
   // Reads are safe to retry after transient transport/server failures.
   // Never automatically retry writes: order, COD, and wallet mutations must
   // not be replayed without an operation-level idempotency guarantee.
-  const retryableRead = method.toUpperCase() === "GET";
+  // Firestore :runQuery uses POST but is read-only; retry it like GET.
+  const retryableRead = method.toUpperCase() === "GET" ||
+    (method.toUpperCase() === "POST" && path === ":runQuery);
   let response;
   let lastNetworkError;
   for (let attempt = 0; attempt < (retryableRead ? 3 : 1); attempt++) {
