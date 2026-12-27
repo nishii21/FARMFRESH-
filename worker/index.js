@@ -1769,6 +1769,8 @@ export default {
       const { message, status, category, retryAfter } = classifyWorkerError(error);
       const quotaFailure = category === "quota";
       const upstreamUnavailable = category === "upstream_unavailable";
+      const authFailure = category === "authentication";
+      const permissionFailure = category === "permission";
       console.error("FarmFresh Worker request failed", {
         path: requestUrl.pathname,
         method: request.method,
