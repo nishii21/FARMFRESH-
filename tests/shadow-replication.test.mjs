@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { replicateShadowPage } from "../worker/shadow-replication.js";
+function fakeDb(state) {
+  const calls = [];
+  return { calls, prepare(sql) { return { sql, bind(...values) { this.values=values; return this; }, async first() { return state; } }; }, async batch(items) { calls.push(...items); } };
+}
+test("resumes a bounded page and stores generation marker/checkpoint", async () => {
+  const db=fakeDb({active_generation:2,scan_status:"scanning",next_page_token:"cursor"});
+  const result=await replicateShadowPage({db,collection:"orders",listPage:async(token,size)=>{assert.equal(token,"cursor");assert.equal(size,100);return {documents:[{name:"orders/o1",updateTime:"t1",fields:{}}],nextPageToken:"next"};},decodeDocument:()=>({id:"o1",updateTime:"t1",data:{status:"delivered"}}),now:"2026-12-27T01:00:00Z"});
+  assert.equal(result.generation,2);assert.equal(result.documentsCopiedThisPage,1);assert.equal(result.hasMore,true);assert.equal(result.fallbackEligible,false);
+  assert.ok(db.calls.some(x=>x.sql.includes("last_seen_generation")));assert.ok(db.calls.some(x=>x.sql.includes("next_page_token")));
+});
+test("completed scan remains explicitly ineligible for fallback", async () => {
+  const db=fakeDb({active_generation:1,scan_status:"scanning",next_page_token:"last"});
+  const result=await replicateShadowPage({db,collection:"products",listPage:async()=>({documents:[],nextPageToken:""}),decodeDocument:()=>({}),now:"2026-12-27T01:00:00Z"});
+  assert.equal(result.scanComplete,true);assert.equal(result.fallbackEligible,false);
+  assert.ok(db.calls.some(x=>x.sql.includes("deletion reconciliation")));
+});
+test("rejects invalid collection identifiers", async () => {
+  const db=fakeDb(null);
+  await assert.rejects(()=>replicateShadowPage({db,collection:"orders; DROP",listPage:async()=>({}),decodeDocument:()=>({})}),/Invalid collection/);
+  assert.equal(db.calls.length,0);
+});
