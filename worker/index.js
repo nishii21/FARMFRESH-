@@ -172,15 +172,35 @@ async function verifyDeliverySession(token, env) {
 
 async function firestoreRequest(env, path, method = "GET", body) {
   const token = await googleAccessToken(env);
-  const response = await fetch("https://firestore.googleapis.com/v1/projects/" +
-    PROJECT_ID + "/databases/(default)/documents/" + path, {
+  const url = "https://firestore.googleapis.com/v1/projects/" +
+    PROJECT_ID + "/databases/(default)/documents/" + path;
+  const requestOptions = {
     method,
     headers: {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json"
     },
     body: body ? JSON.stringify(body) : undefined
-  });
+  };
+
+  // Reads are safe to retry after transient transport/server failures.
+  // Never automatically retry writes: order, COD, and wallet mutations must
+  // not be replayed without an operation-level idempotency guarantee.
+  const retryableRead = method.toUpperCase() === "GET";
+  let response;
+  let lastNetworkError;
+  for (let attempt = 0; attempt < (retryableRead ? 3 : 1); attempt++) {
+    try {
+      response = await fetch(url, requestOptions);
+      if (response.ok || !retryableRead ||
+          ![500, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    } catch (error) {
+      lastNetworkError = error;
+      if (!retryableRead || attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 250 : 750));
+  }
+  if (!response && lastNetworkError) throw lastNetworkError;
   const responseText = await response.text();
   let data = {};
   try { data = responseText ? JSON.parse(responseText) : {}; } catch {}
