@@ -24,9 +24,9 @@ function fakeDb(state, clock = () => Date.parse("2026-12-27T01:00:00.000Z")) {
           return state;
         },
         async run() {
-          if (this.sql.includes("DELETE FROM firestore_shadow_replication_leases")) {
-            const [collection, owner, token] = this.values;
-            if (lease?.collection === collection && lease.owner === owner && lease.token === token) lease = null;
+          if (this.sql.includes("UPDATE firestore_shadow_replication_leases")) {
+            const [, collection, owner, token] = this.values;
+            if (lease?.collection === collection && lease.owner === owner && lease.token === token) lease.expires = "1970-01-01T00:00:00.000Z";
           }
           return { meta: { changes: 1 } };
         }
@@ -63,7 +63,7 @@ test("resumes a bounded page and stores generation marker/checkpoint under a lea
   });
   assert.equal(result.generation, 2); assert.equal(result.fencingToken, 1);
   assert.equal(result.documentsCopiedThisPage, 1); assert.equal(result.hasMore, true);
-  assert.equal(result.fallbackEligible, false); assert.equal(db.lease, null);
+  assert.equal(result.fallbackEligible, false); assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
   assert.ok(db.calls.some(x => x.sql.includes("last_seen_generation")));
   assert.ok(db.calls.some(x => x.sql.includes("lease_owner") && x.sql.includes("fencing_token")));
   assert.ok(db.calls.some(x => x.sql.includes("next_page_token")));
@@ -130,7 +130,7 @@ test("does not checkpoint a page when Firestore pagination fails", async () => {
     db, collection: "orders", clock: fixedClock,
     listPage: async () => { throw new Error("upstream unavailable"); }, decodeDocument: () => ({})
   }), /upstream unavailable/);
-  assert.equal(db.calls.length, 0); assert.equal(db.lease, null);
+  assert.equal(db.calls.length, 0); assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
 });
 
 test("does not checkpoint a page when a document cannot be decoded", async () => {
