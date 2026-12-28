@@ -115,9 +115,9 @@ const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
 window.setAdminSessionKey=function(key){adminKey=key;};
 const $=id=>document.getElementById(id);
-function saveAdminSession(key){localStorage.setItem("farmfreshAdminKey",key);try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}}
-function readAdminSession(){let key=localStorage.getItem("farmfreshAdminKey")||"";if(!key){try{key=sessionStorage.getItem("farmfreshAdminKey")||""}catch(e){}}if(key){saveAdminSession(key);try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}}return key;}
-function clearAdminSession(){localStorage.removeItem("farmfreshAdminKey");try{sessionStorage.removeItem("farmfreshAdminKey")}catch(e){}}
+function saveAdminSession(key){try{localStorage.setItem("farmfreshAdminKey",key)}catch(e){}try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}}
+function readAdminSession(){let key="";try{key=localStorage.getItem("farmfreshAdminKey")||""}catch(e){}if(!key){try{key=sessionStorage.getItem("farmfreshAdminKey")||""}catch(e){}}if(key)saveAdminSession(key);return key;}
+function clearAdminSession(){try{localStorage.removeItem("farmfreshAdminKey")}catch(e){}try{sessionStorage.removeItem("farmfreshAdminKey")}catch(e){}}
 window.completeAdminLogin=async function(key){
  adminKey=key;
  saveAdminSession(key);
@@ -365,7 +365,7 @@ async function restoreAdminSession(){
 }
 document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="login-handler.js?v=11"></script>
+</script><script src="login-handler.js?v=12"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=11").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=12").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
