@@ -112,3 +112,11 @@ test("replication upsert is fenced on both insert and conflict-update paths", ()
   assert.match(source, /INSERT INTO firestore_shadow_documents[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases[\s\S]*?ON CONFLICT\(source_collection, source_document_id\) DO UPDATE SET[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases/);
   assert.match(source, /last_seen_generation=excluded\.last_seen_generation[\s\S]*?lease_expires_at>strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });
+
+test("replication state and document writes are fenced by the current D1 lease", () => {
+  const source = readFileSync(new URL("../worker/shadow-replication.js", import.meta.url), "utf8");
+  assert.match(source, /ON CONFLICT\(source_collection\) DO UPDATE SET[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases/);
+  assert.match(source, /ON CONFLICT\(source_collection, source_document_id\) DO UPDATE SET[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases/);
+  assert.match(source, /lease_expires_at>strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
+  assert.match(source, /leaseMs > 15 \* 60 \* 1000/);
+});
