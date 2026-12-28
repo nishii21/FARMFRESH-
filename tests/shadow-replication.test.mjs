@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { isShadowCollectionApproved, projectShadowDocument, replicateShadowPage, compareShadowDocuments } from "../worker/shadow-replication.js";
 
 function fakeDb() {
@@ -104,4 +105,10 @@ test("products projection rejects malformed records and unreviewed collections",
   assert.throws(() => projectShadowDocument("products", { name: "", price: 1 }), /invalid name/);
   assert.throws(() => projectShadowDocument("products", { name: "Tomato", price: "35" }), /invalid price/);
   assert.throws(() => projectShadowDocument("products", { name: "Tomato", price: 35, stockQuantity: "12" }), /invalid stockQuantity/);
+});
+
+test("replication upsert is fenced on both insert and conflict-update paths", () => {
+  const source = readFileSync(new URL("../worker/shadow-replication.js", import.meta.url), "utf8");
+  assert.match(source, /INSERT INTO firestore_shadow_documents[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases[\s\S]*?ON CONFLICT\(source_collection, source_document_id\) DO UPDATE SET[\s\S]*?WHERE EXISTS \(SELECT 1 FROM firestore_shadow_replication_leases/);
+  assert.match(source, /last_seen_generation=excluded\.last_seen_generation[\s\S]*?lease_expires_at>strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });
