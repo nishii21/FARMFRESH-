@@ -10,7 +10,7 @@ const workerSource = source.replace(
   'const { replicateShadowPage } = await import("' + shadowUrl + '");'
 );
 const worker = await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"));
-const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable, assertCollectionReadComplete } = worker;
+const { isRetryableFirestoreRead, shouldRetryFirestoreRead, classifyWorkerError, isGoogleTokenUsable, assertCollectionReadComplete, isValidUserSessionPayload } = worker;
 
 test("only GET and Firestore read-only runQuery are retryable", () => {
   assert.equal(isRetryableFirestoreRead("GET", "orders"), true);
@@ -129,4 +129,21 @@ test("customer app does not initialize or expose direct Firebase client access",
   for (const forbidden of ["firebase-firestore.js","firebase-auth.js","getFirestore(","getAuth(","farmFreshFirestore","farmFreshDB","farmFreshAuth","farmfresh-firebase-ready"]) {
     assert.equal(page.includes(forbidden), false, `unexpected direct Firebase client access: ${forbidden}`);
   }
+});
+
+
+test("session claims require a numeric mobile, exact role, and future integer expiry", () => {
+  const now = 1_800_000_000;
+  const valid = { sub: "9876543210", role: "customer", exp: now + 60 };
+  assert.equal(isValidUserSessionPayload(valid, "customer", now), true);
+  assert.equal(isValidUserSessionPayload({ ...valid, exp: now }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, exp: "1800000060" }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, exp: Number.NaN }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, exp: Number.MAX_SAFE_INTEGER + 1 }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, sub: "" }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, sub: "abc1234567" }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, sub: "123456789" }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload({ ...valid, role: "farmer" }, "customer", now), false);
+  assert.equal(isValidUserSessionPayload(null, "customer", now), false);
+  assert.equal(isValidUserSessionPayload([], "customer", now), false);
 });
