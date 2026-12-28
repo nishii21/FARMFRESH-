@@ -71,3 +71,21 @@ test("refuses incomplete generations and financial collections", async () => {
   await assert.rejects(finalizeSnapshotGeneration({db:incomplete,collection:"customers",generation:5}),/fully scanned/);
   await assert.rejects(beginSnapshotGeneration({db:fakeDb(),collection:"deliveryWalletTransactions",readTime}),/Financial collection/);
 });
+
+
+test("rejects expired fixed readTime before starting a generation", async () => {
+  const db = fakeDb({active_generation:4,candidate_generation:null,status:"complete"});
+  await assert.rejects(beginSnapshotGeneration({db,collection:"customers",readTime,now:"2026-12-28T05:00:00.000Z"}),/expired/);
+});
+
+test("requires the expected persisted cursor before staging the next page", async () => {
+  const db = fakeDb({candidate_generation:5,snapshot_read_time:readTime,snapshot_cursor:"cursor-a",status:"scanning"});
+  const page = {documents:[],nextCursor:"cursor-b",scanComplete:false};
+  await assert.rejects(stageSnapshotPage({db,collection:"customers",generation:5,readTime,page,expectedCursor:""}),/does not match/);
+});
+
+test("rejects a cursor that does not advance", async () => {
+  const db = fakeDb({candidate_generation:5,snapshot_read_time:readTime,snapshot_cursor:"cursor-a",status:"scanning"});
+  const page = {documents:[],nextCursor:"cursor-a",scanComplete:false};
+  await assert.rejects(stageSnapshotPage({db,collection:"customers",generation:5,readTime,page,expectedCursor:"cursor-a"}),/advance monotonically/);
+});
