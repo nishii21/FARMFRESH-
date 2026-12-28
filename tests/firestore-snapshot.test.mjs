@@ -102,7 +102,7 @@ test("surfaces Firestore HTTP errors without treating them as empty pages", asyn
 });
 
 test("requires exact readTime on the terminal marker and rejects trailing items", () => {
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true }], { projectId, collection, readTime }), /terminal marker/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true }], { projectId, collection, readTime }), /exact requested readTime/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime }, { readTime }], { projectId, collection, readTime }), /final response item/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime: "2026-12-28T00:00:01.123456Z" }], { projectId, collection, readTime }), /exact requested readTime/);
 });
