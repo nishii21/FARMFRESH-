@@ -4,6 +4,8 @@ import { validateSnapshotReadTime } from "./firestore-snapshot.js";
 
 const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
+// No collection has an approved privacy projection plus same-readTime verification yet.
+// Keep snapshot persistence disabled until both controls are implemented and reviewed.
 
 export function planSnapshotReconciliation(previousIds, candidateIds) {
   if (!Array.isArray(previousIds) || !Array.isArray(candidateIds)) throw new Error("Snapshot ID sets must be arrays.");
@@ -14,6 +16,7 @@ export function planSnapshotReconciliation(previousIds, candidateIds) {
 function validateCollection(collection) {
   if (typeof collection !== "string" || !COLLECTION_RE.test(collection)) throw new Error("Invalid snapshot collection.");
   if (BLOCKED.has(collection)) throw new Error("Financial collection snapshot staging is disabled pending schema review.");
+  throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection, same-readTime verification, and lease fencing are implemented.");
 }
 
 function validateDocuments(documents) {
