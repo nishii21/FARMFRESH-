@@ -35,7 +35,7 @@ test("rejects invalid project, collection, cursor and page size", () => {
   assert.throws(() => buildFirestoreSnapshotQuery({ projectId: "bad", collection, readTime, nowMs: now }), /project ID/);
   assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection: "customers;drop", readTime, nowMs: now }), /collection/);
   assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, pageSize: 101, nowMs: now }), /between 1 and 100/);
-  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName: "other/path", nowMs: now }), /full document name/);
+  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName: "other/path", nowMs: now }), /full document name/);\n  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName: doc("parent/child").name, nowMs: now }), /full document name/);
 });
 
 test("parses terminal page and returns exclusive resume cursor", () => {
