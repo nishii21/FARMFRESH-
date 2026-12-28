@@ -566,7 +566,7 @@ nav button.active{box-shadow:0 4px 12px rgba(18,79,44,.2)}
   <section class="panel" id="dashboard">
    <div class="ff-profile-heading"><span class="ff-profile-icon">👤</span><div><h2>My Profile</h2><p>Your FarmFresh account details</p></div><button type="button" class="ff-profile-back" onclick="showPage('home')">← Home</button></div>
    <div class="ff-profile-details"><div class="ff-profile-detail"><span>Full Name</span><strong id="profileName">—</strong></div><div class="ff-profile-detail"><span>Mobile Number</span><strong id="profileMobile">—</strong></div><div class="ff-profile-detail ff-profile-address"><span>Delivery Address</span><strong id="profileAddress">—</strong></div></div>
-   <div class="ff-profile-edit"><label for="profileAddressEdit">📍 Update Delivery Address</label><input id="profileAddressEdit" placeholder="Enter your delivery address"><button class="ff-save-address" onclick="saveProfileAddress()">Save Address</button><p id="profileMessage" class="muted small"></p></div>
+   <div class="ff-profile-edit"><label for="profileAddressEdit">📍 Update Delivery Address</label><input id="profileAddressEdit" placeholder="Enter your delivery address"><button class="ff-save-address" onclick="saveProfileAddress()">Save Address</button><p id="profileMessage" class="muted small"></p><button type="button" class="danger ff-profile-logout" onclick="logoutFarmFresh()">🚪 Log Out</button></div>
   </section>
  </div>
 </main>
