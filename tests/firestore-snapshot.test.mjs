@@ -30,6 +30,8 @@ test("rejects stale, future, malformed and non-microsecond snapshot timestamps",
   assert.throws(() => validateSnapshotReadTime("2026-12-28T00:31:00.000000Z", now), /expired/);
   assert.throws(() => validateSnapshotReadTime("2026-12-27T22:00:00.000000Z", now), /expired/);
   assert.throws(() => validateSnapshotReadTime("2026-02-31T00:00:00.000000Z", now), /expired/);
+  assert.throws(() => validateSnapshotReadTime(readTime, Number.NaN), /clock or maximum age/);
+  assert.throws(() => validateSnapshotReadTime(readTime, now, 0), /clock or maximum age/);
 });
 
 test("rejects invalid project, collection, cursor and page size", () => {
