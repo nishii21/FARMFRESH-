@@ -404,9 +404,11 @@ nav button.active{box-shadow:0 4px 12px rgba(18,79,44,.2)}
 #orderListCurrent,#orderListHistory{min-height:36px}
 #orderListCurrent>p,#orderListHistory>p{margin:14px 2px;padding:14px;border:1px dashed #cbdcc8;border-radius:12px;color:#718174;text-align:center;background:#fbfdf9}
 
-/* Full-page Orders experience and stable page restoration */
-#page-orders{width:100%;min-height:calc(100dvh - 120px);padding:6px 0 18px;animation:ffOrdersEnter .22s ease-out}
-#page-orders #orders{width:calc(100% - 12px);max-width:none;min-height:calc(100dvh - 145px);margin:0 auto;padding:clamp(16px,2.5vw,28px);border:1px solid #dcebd8;border-radius:18px;background:linear-gradient(180deg,#fff 0%,#fbfef9 100%);box-shadow:0 8px 28px #174b2510}
+/* Full-screen Orders experience: remove the Home shortcut while Orders is open */
+body:has(#page-orders.active) #mainNavigation button[data-page="home"]{display:none!important}
+#page-orders{display:none;width:100%;min-height:calc(100dvh - 120px);padding:0;animation:ffOrdersEnter .22s ease-out}
+#page-orders.active{display:block}
+#page-orders #orders{width:100%;max-width:none;min-height:calc(100dvh - 120px);margin:0;padding:clamp(16px,3vw,30px);border:0;border-radius:0;background:linear-gradient(180deg,#fff 0%,#fbfef9 100%);box-shadow:none}
 #page-orders #orders>.section{text-align:left;margin:2px 0 16px;font-size:clamp(22px,3vw,29px);letter-spacing:-.35px}
 #page-orders #orders>button.secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:8px 0 14px;border:1px solid #cfe3ca;border-radius:13px;background:#edf7e9;color:#176b3a;padding:11px 15px;transition:transform .18s ease,background .18s ease}
 #page-orders #orders>button.secondary:active{transform:scale(.97)}
@@ -415,8 +417,9 @@ nav button.active{box-shadow:0 4px 12px rgba(18,79,44,.2)}
 #page-orders .ff-orders-tabs{position:sticky;top:8px;z-index:10;margin:12px 0 16px;padding:6px;border-radius:16px;box-shadow:0 3px 12px #174b250d}
 #page-orders .ff-orders-tabs button{min-height:44px;font-size:14px}
 #page-orders #orders>.muted.small{margin-top:18px;padding:12px 14px;border-radius:12px;background:#f3f8f0;line-height:1.55}
+#page-orders #orderList>div,#page-orders #orderList article{border:1px solid #e0ebdc;border-radius:15px;background:#fff;padding:14px;margin:10px 0;box-shadow:0 3px 12px #174b2510}
 @keyframes ffOrdersEnter{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){#page-orders{padding:3px 0 12px}#page-orders #orders{width:calc(100% - 8px);min-height:calc(100dvh - 130px);padding:16px 12px;border-radius:15px}#page-orders #orders>.section{font-size:22px;margin-bottom:12px}#page-orders .ff-orders-tabs{top:4px}#page-orders #orders>button.secondary{width:100%;margin:6px 0 12px}}
+@media(max-width:600px){#page-orders{padding:0}#page-orders #orders{width:100%;min-height:calc(100dvh - 112px);padding:16px 13px 26px}#page-orders #orders>.section{font-size:22px;margin-bottom:12px}#page-orders .ff-orders-tabs{top:4px}#page-orders #orders>button.secondary{width:100%;margin:6px 0 12px}}
 @media(prefers-reduced-motion:reduce){#page-orders{animation:none}}
 </style>
 </head>
