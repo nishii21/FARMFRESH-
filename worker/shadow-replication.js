@@ -49,11 +49,17 @@ export function isShadowCollectionApproved(collection) {
   return typeof collection === "string" && APPROVED_SHADOW_COLLECTIONS.has(collection);
 }
 
-function isoAt(clock) { return new Date(clock()).toISOString(); }
+function isoAt(clock) {
+  const value = clock();
+  if (!Number.isFinite(value)) throw new Error("Replication lease clock is invalid.");
+  return new Date(value).toISOString();
+}
 
 async function acquireLease(db, collection, owner, clock, leaseMs) {
-  const now = isoAt(clock);
-  const expires = new Date(clock() + leaseMs).toISOString();
+  const nowMs = clock();
+  if (!Number.isFinite(nowMs)) throw new Error("Replication lease clock is invalid.");
+  const now = new Date(nowMs).toISOString();
+  const expires = new Date(nowMs + leaseMs).toISOString();
   return db.prepare(`
     INSERT INTO firestore_shadow_replication_leases
       (source_collection, lease_owner, fencing_token, lease_expires_at, updated_at)
@@ -88,7 +94,7 @@ export async function replicateShadowPage({
     throw new Error("Shadow replication is disabled until a reviewed field-level projection and redaction tests are approved.");
   }
   if (typeof listPage !== "function" || typeof decodeDocument !== "function") throw new Error("Replication adapters are unavailable.");
-  if (!Number.isSafeInteger(leaseMs) || leaseMs < 1000) throw new Error("Lease duration must be at least 1000 ms.");
+  if (!Number.isSafeInteger(leaseMs) || leaseMs < 1000 || leaseMs > 15 * 60 * 1000) throw new Error("Lease duration must be between 1000 and 900000 ms.");
 
   const owner = createOwner();
   const lease = await acquireLease(db, collection, owner, clock, leaseMs);
