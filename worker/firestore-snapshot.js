@@ -43,12 +43,15 @@ export function buildFirestoreSnapshotQuery({ projectId, collection, readTime, c
 
 export function parseFirestoreSnapshotPage(response, { projectId, collection, readTime, previousCursor = "", pageSize = 100 }) {
   if (!Array.isArray(response)) throw new Error("Firestore runQuery response must be an array.");
+  if (typeof readTime !== "string") throw new Error("A fixed Firestore snapshot readTime is required.");
   const prefix = `projects/${projectId}/databases/(default)/documents/${collection}/`;
   const documents = [];
   let done = false;
-  for (const item of response) {
+  for (let index = 0; index < response.length; index++) {
+    const item = response[index];
     if (!item || typeof item !== "object" || item.error) throw new Error("Firestore runQuery returned an invalid or failed response item.");
-    if (item.readTime && readTime && item.readTime !== readTime) throw new Error("Firestore snapshot response readTime did not match the requested snapshot.");
+    if (item.readTime && item.readTime !== readTime) throw new Error("Firestore snapshot response readTime did not match the requested snapshot.");
+    if (done) throw new Error("Firestore snapshot returned data after its terminal done marker.");
     if (item.document) {
       const name = item.document.name;
       if (typeof name !== "string" || !name.startsWith(prefix) || name.length <= prefix.length || name.slice(prefix.length).includes("/")) {
@@ -59,7 +62,11 @@ export function parseFirestoreSnapshotPage(response, { projectId, collection, re
       if (previous && name <= previous) throw new Error("Firestore snapshot document names are not strictly increasing.");
       documents.push(item.document);
     }
-    if (item.done === true) done = true;
+    if (item.done === true) {
+      if (index !== response.length - 1) throw new Error("Firestore snapshot terminal done marker must be the final response item.");
+      if (item.readTime !== readTime) throw new Error("Firestore snapshot terminal marker must confirm the exact requested readTime.");
+      done = true;
+    }
   }
   if (!done) throw new Error("Firestore runQuery response did not include its terminal done marker.");
   const lastName = documents.at(-1)?.name || previousCursor;
