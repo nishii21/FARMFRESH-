@@ -147,3 +147,35 @@ test("session claims require a numeric mobile, exact role, and future integer ex
   assert.equal(isValidUserSessionPayload(null, "customer", now), false);
   assert.equal(isValidUserSessionPayload([], "customer", now), false);
 });
+
+
+test("CORS preflight permits only configured FarmFresh app origins", async () => {
+  const allowed = await worker.default.fetch(new Request("https://test.example/orders", {
+    method: "OPTIONS",
+    headers: { Origin: "https://farmfresh.pages.dev", "Access-Control-Request-Method": "POST" }
+  }), {});
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://farmfresh.pages.dev");
+  assert.match(allowed.headers.get("Access-Control-Allow-Methods") || "", /POST/);
+  assert.match(allowed.headers.get("Access-Control-Allow-Headers") || "", /Authorization/);
+
+  const denied = await worker.default.fetch(new Request("https://test.example/orders", {
+    method: "OPTIONS",
+    headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "POST" }
+  }), {});
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("CORS does not treat a Pages lookalike hostname as an allowed origin", async () => {
+  for (const origin of [
+    "https://farmfresh.pages.dev.evil.example",
+    "https://not-farmfresh.pages.dev",
+    "http://farmfresh.pages.dev"
+  ]) {
+    const response = await worker.default.fetch(new Request("https://test.example/orders", {
+      method: "OPTIONS", headers: { Origin: origin }
+    }), {});
+    assert.equal(response.status, 403, origin);
+  }
+});
