@@ -531,14 +531,6 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  </section>
 </div>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-import {getFirestore,collection,addDoc,getDocs,doc,onSnapshot,updateDoc,serverTimestamp,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-import {getAuth} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-const firebaseConfig={apiKey:"AIzaSyA-VJLDtgrFAmIF8sEPZ1t_2bbjOksMaDM",authDomain:"farmfresh-85d51.firebaseapp.com",projectId:"farmfresh-85d51",storageBucket:"farmfresh-85d51.firebasestorage.app",messagingSenderId:"654306257247",appId:"1:654306257247:web:43ec1a465b19dc1ff3aeea",measurementId:"G-QSXN6REK2D"};
-try{const app=initializeApp(firebaseConfig);window.farmFreshDB=getFirestore(app);window.farmFreshAuth=getAuth(app);window.farmFreshFirestore={collection,addDoc,getDocs,doc,onSnapshot,updateDoc,serverTimestamp,query,orderBy,limit};window.dispatchEvent(new Event("farmfresh-firebase-ready"))}catch(e){console.error("Firebase init:",e);window.farmFreshFirebaseError=e}
-</script>
-
 <script>
 const WORKER_URL="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let otpRequestId="",otpVerified=false,farmerOtpRequestId="",farmerOtpVerified=false;
@@ -737,7 +729,6 @@ const dockNotice=$("cartBottomMinimum");if(dockNotice){dockNotice.textContent=mi
 }
 function changeCartQty(id,change){const item=cart.find(p=>p.id===id);if(!item)return;const stock=Number(item.stockQuantity??item.availableStock);if(change>0&&Number.isFinite(stock)&&item.count>=stock){notify('Available stock మాత్రమే add చేయగలరు.');return}item.count+=change;if(item.count<=0)cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
 function removeCart(id){cart=cart.filter(p=>p.id!==id);showCart();renderProducts()}
-async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 let farmFreshProductsRequest=null;
 async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;try{if(!products.length){const saved=JSON.parse(localStorage.getItem("farmFreshProductsCache_v1")||"[]");if(Array.isArray(saved)&&saved.length){products=saved;renderProducts();}}}catch(e){console.warn("Saved products cache could not load:",e)}farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products",{cache:"no-store"});const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=Array.isArray(data.products)?data.products:[];products=remote;try{localStorage.setItem("farmFreshProductsCache_v1",JSON.stringify(remote));}catch(e){console.warn("Products cache could not save:",e)}renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
 let selectedProductPhoto="";
@@ -1580,7 +1571,6 @@ function restoreDeliveryAddress(){
    ["homeLocationLabel","farmMenuAddressLabel","profileAddress","profileAddressEdit","checkoutAddress","deliveryAddress"].forEach(id=>{const el=$(id);if(!el)return;if("value" in el)el.value=saved.address;else el.textContent=id==="farmMenuAddressLabel"?"📍 "+saved.address:saved.address;});}
  }catch(e){console.warn("Saved delivery address could not be restored:",e);}
 }
-window.addEventListener("farmfresh-firebase-ready",()=>{loadProducts()});
 showCart();loadProducts();renderProducts();restoreUser();restoreDeliveryAddress();showPage("home");
 document.addEventListener("DOMContentLoaded",()=>{resizeFarmFreshHomeTracking(0);if(currentUser?.mobile){const restore=()=>{try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length&&document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(saved);}catch(e){console.warn("Home tracking restore failed:",e);}void refreshCustomerTrackingStatus();};restore();setTimeout(restore,300);setTimeout(restore,1000);loadOrders();}});
 window.addEventListener("pageshow",()=>{if(currentUser?.mobile&&document.getElementById("page-home")?.classList.contains("active")){try{const saved=JSON.parse(localStorage.getItem("farmfreshOrdersCache_"+currentUser.mobile)||"[]");if(Array.isArray(saved)&&saved.length)openFarmFreshHomeTracking(saved);}catch(e){}void refreshCustomerTrackingStatus();loadOrders();}});
