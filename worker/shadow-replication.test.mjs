@@ -44,7 +44,7 @@ test("products projection keeps only approved catalog fields and strips identity
   const projected = projectShadowDocument("products", {
     name: "Tomato", price: 35, qty: "1 kg", stockQuantity: 12,
     availableStock: 12, stockUnit: "kg", village: "Posanipeta",
-    category: "Vegetables", details: "Fresh", status: "active",
+    category: "Vegetables", status: "active",
     createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00:00:00.000Z",
     farmerMobile: "9999999999", farmerName: "Seller Name",
     shopName: "Private Shop Name", shopAddress: "Full home address",
@@ -54,7 +54,7 @@ test("products projection keeps only approved catalog fields and strips identity
   assert.deepEqual(projected, {
     name: "Tomato", price: 35, qty: "1 kg", stockQuantity: 12,
     availableStock: 12, stockUnit: "kg", village: "Posanipeta",
-    category: "Vegetables", details: "Fresh", status: "active",
+    category: "Vegetables", status: "active",
     createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00:00:00.000Z"
   });
   for (const forbidden of ["farmerMobile", "farmerName", "shopName", "shopAddress", "storeLocation", "image", "secret"]) {
