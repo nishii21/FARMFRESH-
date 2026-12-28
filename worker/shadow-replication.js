@@ -30,7 +30,7 @@ export function projectShadowDocument(collection, data) {
   const projected = { name: data.name.trim(), price: data.price };
   for (const key of PRODUCT_SHADOW_STRING_FIELDS) {
     if (key === "name" || data[key] === undefined || data[key] === null) continue;
-    if (typeof data[key] !== "string" || data[key].length > (key === "details" ? 2000 : 600)) {
+    if (typeof data[key] !== "string" || data[key].length > 600) {
       throw new Error("Product shadow document has an invalid " + key + " field.");
     }
     projected[key] = data[key];
