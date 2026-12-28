@@ -108,6 +108,7 @@ test("shadow replication without the server secret remains inaccessible", async 
 test("customer delivery-location updates are authenticated and ownership-scoped in the Worker", () => {
   assert.ok(source.includes('path === "/orders/delivery-location" && request.method === "POST"'));
   assert.match(source, /verifyCustomerSession\(customerToken, env\)/);
+  assert.match(source, /replace\(\/\^Bearer\\\\s\+\/i, ""\)/, "Authorization Bearer parsing must strip the scheme and whitespace");
   assert.match(source, /normalizeMobile\(order\.customerMobile\) !== normalizeMobile\(customerMobile\)/);
   assert.match(source, /saveDocumentIfUnchanged\(env,"orders",orderId/);
   assert.match(source, /deliveryLocation:\{latitude,longitude\}/);
