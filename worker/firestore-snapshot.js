@@ -1,0 +1,65 @@
+// Firestore fixed-readTime query primitives for the test-only shadow snapshot path.
+// Not wired to production routes. Callers must persist readTime and cursor per generation.
+const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const MAX_PAGE_SIZE = 100;
+
+export function validateSnapshotReadTime(readTime, nowMs = Date.now(), maxAgeMs = 55 * 60 * 1000) {
+  if (typeof readTime !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$/.test(readTime)) {
+    throw new Error("Snapshot readTime must be RFC3339 UTC with microsecond precision.");
+  }
+  const parsed = Date.parse(readTime);
+  if (!Number.isFinite(parsed) || parsed > nowMs || nowMs - parsed > maxAgeMs) {
+    throw new Error("Snapshot readTime is expired or outside the safe execution window.");
+  }
+  return readTime;
+}
+
+export function buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName = "", pageSize = 100, nowMs = Date.now() }) {
+  if (typeof projectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) throw new Error("Invalid Firestore project ID.");
+  if (typeof collection !== "string" || !COLLECTION_RE.test(collection)) throw new Error("Invalid Firestore collection.");
+  validateSnapshotReadTime(readTime, nowMs);
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) throw new Error("Snapshot page size must be between 1 and 100.");
+  const query = {
+    structuredQuery: {
+      from: [{ collectionId: collection }],
+      orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+      limit: pageSize
+    },
+    readTime
+  };
+  if (cursorName) {
+    const prefix = `projects/${projectId}/databases/(default)/documents/${collection}/`;
+    if (typeof cursorName !== "string" || !cursorName.startsWith(prefix) || cursorName.length <= prefix.length) {
+      throw new Error("Snapshot cursor must be a full document name in the selected collection.");
+    }
+    query.structuredQuery.startAt = {
+      values: [{ referenceValue: cursorName }],
+      before: false
+    };
+  }
+  return query;
+}
+
+export function parseFirestoreSnapshotPage(response, { projectId, collection, previousCursor = "", pageSize = 100 }) {
+  if (!Array.isArray(response)) throw new Error("Firestore runQuery response must be an array.");
+  const prefix = `projects/${projectId}/databases/(default)/documents/${collection}/`;
+  const documents = [];
+  let done = false;
+  for (const item of response) {
+    if (!item || typeof item !== "object" || item.error) throw new Error("Firestore runQuery returned an invalid or failed response item.");
+    if (item.document) {
+      const name = item.document.name;
+      if (typeof name !== "string" || !name.startsWith(prefix) || name.length <= prefix.length) {
+        throw new Error("Firestore snapshot returned a document outside the requested collection.");
+      }
+      if (documents.length >= pageSize) throw new Error("Firestore snapshot page exceeded its requested limit.");
+      const previous = documents.at(-1)?.name || previousCursor;
+      if (previous && name <= previous) throw new Error("Firestore snapshot document names are not strictly increasing.");
+      documents.push(item.document);
+    }
+    if (item.done === true) done = true;
+  }
+  if (!done) throw new Error("Firestore runQuery response did not include its terminal done marker.");
+  const lastName = documents.at(-1)?.name || previousCursor;
+  return { documents, nextCursor: documents.length === pageSize ? lastName : "", scanComplete: documents.length < pageSize };
+}
