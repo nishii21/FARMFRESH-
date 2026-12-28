@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = [
     ROOT / "migrations" / "0001_shadow_documents.sql",
     ROOT / "migrations" / "0002_replication_bookkeeping.sql",
+    ROOT / "migrations" / "0002_shadow_replication_leases.sql",
     ROOT / "migrations" / "0003_shadow_generation.sql",
     ROOT / "migrations" / "0004_point_in_time_snapshot_staging.sql",
 ]
@@ -25,6 +26,12 @@ class SnapshotSchemaTests(unittest.TestCase):
         self.assertIn("firestore_shadow_snapshot_documents", tables)
         indexes = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
         self.assertIn("idx_snapshot_generation_live", indexes)
+
+    def test_snapshot_lease_table_has_monotonic_fencing_columns(self):
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(firestore_shadow_replication_leases)")}
+        self.assertEqual(columns, {"source_collection", "lease_owner", "fencing_token", "lease_expires_at", "updated_at"})
+        indexes = {row[1] for row in self.db.execute("PRAGMA index_list(firestore_shadow_replication_leases)")}
+        self.assertIn("idx_shadow_replication_lease_expiry", indexes)
 
     def test_create_update_and_delete_reconciliation_is_generation_scoped(self):
         self.db.execute("""INSERT INTO firestore_shadow_snapshot_state
