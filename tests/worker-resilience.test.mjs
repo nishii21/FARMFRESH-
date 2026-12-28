@@ -122,3 +122,8 @@ test("customer delivery-location sharing no longer writes directly through Fireb
   assert.ok(sharingFunction.includes('"/orders/delivery-location"'));
   assert.doesNotMatch(sharingFunction, /updateDoc|farmFreshFirestore|farmFreshDB/);
 });
+
+test("customer app does not initialize or expose direct Firebase client access", async () => {
+  const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /firebase-firestore\\.js|firebase-auth\\.js|getFirestore\\(|getAuth\\(|farmFreshFirestore|farmFreshDB|farmFreshAuth|farmfresh-firebase-ready/);
+});
