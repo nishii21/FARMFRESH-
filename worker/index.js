@@ -180,6 +180,19 @@ async function createUserSession(mobile, role, env) {
   return payload + "." + b64url(new Uint8Array(signature));
 }
 
+export function isValidUserSessionPayload(payload, expectedRole, nowSeconds = Math.floor(Date.now() / 1000)) {
+  return Boolean(
+    payload &&
+    typeof payload === "object" &&
+    !Array.isArray(payload) &&
+    typeof payload.sub === "string" &&
+    /^\\d{10,15}$/.test(payload.sub) &&
+    payload.role === expectedRole &&
+    Number.isSafeInteger(payload.exp) &&
+    payload.exp > nowSeconds
+  );
+}
+
 async function verifyUserSession(token, env, expectedRole) {
   if (!token || typeof token !== "string") throw new Error("Secure session missing. Please login again with OTP.");
   const parts = token.split(".");
@@ -196,7 +209,7 @@ async function verifyUserSession(token, env, expectedRole) {
     signature = Uint8Array.from(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[1].length % 4) % 4)), ch => ch.charCodeAt(0));
   } catch { throw new Error("Invalid secure session. Please login again."); }
   const valid = await crypto.subtle.verify("HMAC", key, signature, new TextEncoder().encode(parts[0]));
-  if (!valid || payload.role !== expectedRole || !payload.sub || payload.exp < Math.floor(Date.now() / 1000)) {
+  if (!valid || !isValidUserSessionPayload(payload, expectedRole)) {
     throw new Error("Secure session expired or invalid. Please login again.");
   }
   return payload.sub;
