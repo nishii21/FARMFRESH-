@@ -28,6 +28,12 @@ function decodeSafeValue(value, fieldName) {
   throw new Error("Unsupported Firestore value type in product field " + fieldName + ".");
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stableJson(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+
 export function projectFirestoreSnapshotDocuments(collection, documents) {
   if (collection !== "products") throw new Error("No reviewed snapshot projection exists for this collection.");
   if (!Array.isArray(documents)) throw new Error("Firestore snapshot documents must be an array.");
@@ -48,7 +54,7 @@ export function projectFirestoreSnapshotDocuments(collection, documents) {
     return {
       id: match[1],
       updateTime: typeof document.updateTime === "string" ? document.updateTime : null,
-      payload: JSON.stringify(projected)
+      payload: stableJson(projected)
     };
   });
 }
