@@ -8,7 +8,8 @@ export function validateSnapshotReadTime(readTime, nowMs = Date.now(), maxAgeMs 
     throw new Error("Snapshot readTime must be RFC3339 UTC with microsecond precision.");
   }
   const parsed = Date.parse(readTime);
-  if (!Number.isFinite(parsed) || parsed > nowMs || nowMs - parsed > maxAgeMs) {
+  const normalized = new Date(parsed).toISOString().replace(/(\\.\\d{3})Z$/, "$1000Z");
+  if (!Number.isFinite(parsed) || normalized !== readTime || parsed > nowMs || nowMs - parsed > maxAgeMs) {
     throw new Error("Snapshot readTime is expired or outside the safe execution window.");
   }
   return readTime;
@@ -40,13 +41,14 @@ export function buildFirestoreSnapshotQuery({ projectId, collection, readTime, c
   return query;
 }
 
-export function parseFirestoreSnapshotPage(response, { projectId, collection, previousCursor = "", pageSize = 100 }) {
+export function parseFirestoreSnapshotPage(response, { projectId, collection, readTime, previousCursor = "", pageSize = 100 }) {
   if (!Array.isArray(response)) throw new Error("Firestore runQuery response must be an array.");
   const prefix = `projects/${projectId}/databases/(default)/documents/${collection}/`;
   const documents = [];
   let done = false;
   for (const item of response) {
     if (!item || typeof item !== "object" || item.error) throw new Error("Firestore runQuery returned an invalid or failed response item.");
+    if (item.readTime && readTime && item.readTime !== readTime) throw new Error("Firestore snapshot response readTime did not match the requested snapshot.");
     if (item.document) {
       const name = item.document.name;
       if (typeof name !== "string" || !name.startsWith(prefix) || name.length <= prefix.length || name.slice(prefix.length).includes("/")) {
