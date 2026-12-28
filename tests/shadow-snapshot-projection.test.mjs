@@ -58,3 +58,17 @@ test("does not project unreviewed collections or invalid product rows", () => {
     name: { stringValue: "Tomato" }, price: { stringValue: "10" }
   })]), /invalid price/);
 });
+
+test("rejects ambiguous typed values, malformed scalar values and missing updateTime", () => {
+  assert.throws(() => projectFirestoreSnapshotDocuments("products", [doc("p1", {
+    name: { stringValue: "Tomato", integerValue: "1" }, price: { integerValue: "10" }
+  })]), /exactly one typed value/);
+  assert.throws(() => projectFirestoreSnapshotDocuments("products", [doc("p1", {
+    name: { stringValue: 42 }, price: { integerValue: "10" }
+  })]), /Invalid string/);
+  assert.throws(() => projectFirestoreSnapshotDocuments("products", [doc("p1", {
+    name: { stringValue: "Tomato" }, price: { integerValue: "1.5" }
+  })]), /Invalid integer/);
+  const invalid = { ...doc("p1", { name: { stringValue: "Tomato" }, price: { integerValue: "10" } }), updateTime: null };
+  assert.throws(() => projectFirestoreSnapshotDocuments("products", [invalid]), /updateTime is missing or invalid/);
+});
