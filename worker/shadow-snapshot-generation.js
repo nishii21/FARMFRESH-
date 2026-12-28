@@ -127,7 +127,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
   validateCollection(collection);
   await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
-  const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  const state = await db.prepare("SELECT active_generation, candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile" || !state.snapshot_read_time) throw new Error("Only a fully scanned candidate can be reconciled.");
   validateSnapshotReadTime(state.snapshot_read_time, Date.parse(now));
   const previous = Number(state.active_generation || 0);
@@ -153,7 +153,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
       )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
-  `).bind(generation, collection, previous, generation, collection, generation,
+  `).bind(generation, collection, previous, generation, collection, generation, state.snapshot_read_time,
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const promote = db.prepare(`
     UPDATE firestore_shadow_snapshot_state
@@ -165,7 +165,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
           AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
-  `).bind(now, collection, generation,
+  `).bind(now, collection, generation, state.snapshot_read_time,
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const results = await db.batch([reconcile, promote]);
   const promotion = results?.[1];
