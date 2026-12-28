@@ -14,7 +14,7 @@ Firestore's paginated list operation does not provide a collection-wide snapshot
 
 The `last_seen_generation` field is currently an observation marker only. It must not be used to delete or hide rows, or treated as proof of completeness.
 
-## Required gates before fallback can be considered
+## Candidate snapshot design\n\nA proposed fixed-\`readTime\` + stable \`__name__\` cursor protocol is documented in [firestore-point-in-time-shadow-snapshot-protocol.md](./firestore-point-in-time-shadow-snapshot-protocol.md). It is design-only and must be validated against the actual Firebase project before code is written.\n\n## Required gates before fallback can be considered
 
 1. Define a consistency protocol that detects concurrent writes/deletes across the collection, or document a bounded-staleness model with a safe recovery procedure.
 2. Prove all supported collections can be enumerated within free-tier limits and pagination resumes without gaps.
