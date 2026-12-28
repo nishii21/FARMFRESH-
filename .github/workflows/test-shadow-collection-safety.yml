@@ -1,0 +1,29 @@
+name: Test-only shadow replication collection safety
+
+on:
+  push:
+    branches:
+      - farmfresh-quota-failover-test-20261227
+    paths:
+      - worker/shadow-replication.js
+      - worker/shadow-replication.test.mjs
+      - .github/workflows/test-shadow-collection-safety.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collection-safety:
+    if: github.ref == 'refs/heads/farmfresh-quota-failover-test-20261227'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated test branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run collection allowlist and no-access tests
+        run: node --experimental-default-type=module --test worker/shadow-replication.test.mjs
