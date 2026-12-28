@@ -140,7 +140,7 @@ test("does not checkpoint a page when a document cannot be decoded", async () =>
     listPage: async () => ({ documents: [{ name: "orders/o1" }], nextPageToken: "next" }),
     decodeDocument: () => { throw new Error("decode failed"); }
   }), /decode failed/);
-  assert.equal(db.calls.length, 0); assert.equal(db.lease, null);
+  assert.equal(db.calls.length, 0); assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
 });
 
 test("surfaces D1 batch failure and releases its lease", async () => {
@@ -151,7 +151,7 @@ test("surfaces D1 batch failure and releases its lease", async () => {
     listPage: async () => ({ documents: [{ name: "orders/o1" }], nextPageToken: "next" }),
     decodeDocument: () => ({ id: "o1", data: { status: "new" } })
   }), /D1 batch failed/);
-  assert.equal(db.lease, null);
+  assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
 });
 
 test("a second invocation cannot acquire a live collection lease", async () => {
@@ -172,7 +172,7 @@ test("a second invocation cannot acquire a live collection lease", async () => {
   }), /live collection lease/);
   resume();
   await first;
-  assert.equal(db.lease, null);
+  assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
 });
 
 test("expired lease takeover increments fencing token and stale owner cannot checkpoint or release successor", async () => {
@@ -197,7 +197,8 @@ test("expired lease takeover increments fencing token and stale owner cannot che
   assert.equal(newRun.fencingToken, 2);
   resumeOld();
   await assert.rejects(() => oldRun, /lease was lost before checkpoint/);
-  assert.equal(db.lease, null);
+  assert.equal(db.lease.owner, "new-owner");
+  assert.equal(db.lease.token, 2);
   const checkpoint = db.calls.filter(x => x.sql.includes("UPDATE firestore_shadow_collection_state")).at(-1);
   assert.ok(checkpoint.sql.includes("lease_owner=?") && checkpoint.sql.includes("fencing_token=?"));
 });
