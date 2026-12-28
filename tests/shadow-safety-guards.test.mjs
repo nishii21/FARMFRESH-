@@ -16,7 +16,7 @@ test("shadow replication remains explicitly non-authoritative", () => {
 test("financial collections are blocked in copier and internal routes", () => {
   for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
     assert.match(copier, new RegExp(name));
-    assert.doesNotMatch(worker, new RegExp('["']' + name + '["']'));
+    assert.doesNotMatch(worker, new RegExp(name));
   }
 });
 
