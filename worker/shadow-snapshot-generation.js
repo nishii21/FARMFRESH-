@@ -1,5 +1,7 @@
 // Test-only point-in-time snapshot staging and reconciliation primitives.
 // This module is intentionally not wired to production reads or fallback.
+import { validateSnapshotReadTime } from "./firestore-snapshot.js";
+
 const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
 
@@ -49,13 +51,15 @@ export async function beginSnapshotGeneration({ db, collection, readTime, now = 
   return { collection, generation, readTime, status: "scanning", fallbackEligible: false };
 }
 
-export async function stageSnapshotPage({ db, collection, generation, readTime, page, now = new Date().toISOString() }) {
+export async function stageSnapshotPage({ db, collection, generation, readTime, page, expectedCursor = "", now = new Date().toISOString() }) {
   validateCollection(collection);
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean") throw new Error("A validated Firestore snapshot page is required.");
+  if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
+  if (page.nextCursor && page.nextCursor <= expectedCursor) throw new Error("Snapshot cursor must advance monotonically.");
   const rows = validateDocuments(page.documents);
-  const state = await db.prepare("SELECT candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
-  if (!state || Number(state.candidate_generation) !== Number(generation) || state.snapshot_read_time !== readTime || state.status !== "scanning") throw new Error("Snapshot generation or fixed readTime does not match the active candidate.");
+  const state = await db.prepare("SELECT candidate_generation, snapshot_read_time, snapshot_cursor, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  if (!state || Number(state.candidate_generation) !== Number(generation) || state.snapshot_read_time !== readTime || (state.snapshot_cursor || "") !== expectedCursor || state.status !== "scanning") throw new Error("Snapshot generation or fixed readTime does not match the active candidate.");
   const statements = rows.map(row => db.prepare(`
     INSERT INTO firestore_shadow_snapshot_documents
       (source_collection, generation, source_document_id, source_update_time, payload_json, is_deleted)
@@ -65,8 +69,8 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   `).bind(collection, generation, row.id, row.updateTime, row.payload));
   statements.push(db.prepare(`
     UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
-    WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND status='scanning'
-  `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now, collection, generation, readTime));
+    WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND snapshot_cursor IS ? AND status='scanning'
+  `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now, collection, generation, readTime, expectedCursor || null));
   const results = await db.batch(statements);
   const checkpoint = results?.[results.length - 1];
   if (checkpoint?.meta && Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
