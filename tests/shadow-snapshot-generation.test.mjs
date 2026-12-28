@@ -76,3 +76,12 @@ test("every snapshot D1 write is fenced by the exact live lease in SQL", () => {
   assert.match(source, /UPDATE firestore_shadow_snapshot_state SET snapshot_cursor[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
   assert.match(source, /SET active_generation=candidate_generation[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
 });
+
+test("snapshot staging and promotion retain one readTime and reject stale candidates", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.match(source, /page\.readTime !== readTime/);
+  assert.match(source, /SELECT active_generation, candidate_generation, snapshot_read_time, status/);
+  assert.match(source, /validateSnapshotReadTime\(state\.snapshot_read_time, Date\.parse\(now\)\)/);
+  assert.match(source, /state\.snapshot_read_time=\?/);
+  assert.match(source, /candidate_generation=\? AND snapshot_read_time=\? AND status='ready_to_reconcile'/);
+});
