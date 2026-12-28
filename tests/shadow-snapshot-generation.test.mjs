@@ -94,17 +94,17 @@ test("snapshot staging and promotion retain one readTime and reject stale candid
 
 test("snapshot page requires a confirmed result for every staged document and its checkpoint", () => {
   const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
-  assert.match(source, /results\.length !== statements\.length/);
-  assert.match(source, /results\.slice\(0, rows\.length\)/);
-  assert.match(source, /documentResults\.some\(result => !result\?\.meta \|\| Number\(result\.meta\.changes\) !== 1\)/);
-  assert.match(source, /const checkpoint = results\[rows\.length\]/);
+  assert.match(source, /verifySnapshotPageBatchResults\(results, rows\.length\)/);
+  assert.match(source, /results\.slice\(0, documentWriteCount\)/);
+  assert.match(source, /Number\(result\.meta\.changes\) !== 1/);
+  assert.match(source, /const checkpoint = results\[documentWriteCount\]/);
 });
 
 test("snapshot reconciliation result is verified before promotion is accepted", () => {
   const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
-  assert.match(source, /results\.length !== 2/);
+  assert.match(source, /verifySnapshotFinalizationBatchResults\(results\)/);
   assert.match(source, /Snapshot reconciliation result could not be verified/);
-  assert.match(source, /Number\(promotion\.meta\.changes\) !== 1/);
+  assert.match(source, /Number\(results\[1\]\.meta\.changes\) !== 1/);
 });
 
 test("failed candidate generations are never reused", () => {
