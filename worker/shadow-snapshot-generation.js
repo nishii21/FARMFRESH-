@@ -20,15 +20,19 @@ function validateCollection(collection) {
   throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection and same-readTime verification are implemented and reviewed.");
 }
 
-async function requireCurrentLease({ db, collection, lease }) {
+async function requireCurrentLease({ db, collection, lease, now = new Date().toISOString() }) {
   if (!lease || lease.collection !== collection ||
       typeof lease.owner !== "string" ||
-      !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken < 1) {
+      !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken < 1 ||
+      typeof lease.expiresAt !== "string" || !Number.isFinite(Date.parse(lease.expiresAt))) {
     throw new Error("A valid collection-scoped snapshot lease is required.");
   }
   await assertSnapshotLease({
     db, collection, owner: lease.owner, fencingToken: lease.fencingToken
   });
+  if (Date.parse(lease.expiresAt) <= Date.parse(now)) {
+    throw new Error("Snapshot lease is expired before the D1 operation.");
+  }
 }
 
 function validateDocuments(_documents) {
@@ -39,7 +43,7 @@ function validateDocuments(_documents) {
 
 export async function beginSnapshotGeneration({ db, collection, readTime, lease, now = new Date().toISOString() }) {
   validateCollection(collection);
-  await requireCurrentLease({ db, collection, lease });
+  await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   validateSnapshotReadTime(readTime, Date.parse(now));
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
@@ -48,13 +52,25 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
   const result = await db.prepare(`
     INSERT INTO firestore_shadow_snapshot_state
       (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
-    VALUES (?, ?, ?, ?, NULL, 'scanning', ?)
+    SELECT ?, ?, ?, ?, NULL, 'scanning', ?
+    WHERE EXISTS (
+      SELECT 1 FROM firestore_shadow_replication_leases lease
+      WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+        AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+    )
     ON CONFLICT(source_collection) DO UPDATE SET
       candidate_generation=excluded.candidate_generation,
       snapshot_read_time=excluded.snapshot_read_time,
       snapshot_cursor=NULL, status='scanning', updated_at=excluded.updated_at
     WHERE firestore_shadow_snapshot_state.status NOT IN ('scanning', 'ready_to_reconcile')
-  `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now).run();
+      AND EXISTS (
+        SELECT 1 FROM firestore_shadow_replication_leases lease
+        WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+      )
+  `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now).run();
   if (result?.meta && Number(result.meta.changes) !== 1) {
     throw new Error("Another snapshot generation started concurrently; this candidate was not created.");
   }
@@ -74,14 +90,33 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   const statements = rows.map(row => db.prepare(`
     INSERT INTO firestore_shadow_snapshot_documents
       (source_collection, generation, source_document_id, source_update_time, payload_json, is_deleted)
-    VALUES (?, ?, ?, ?, ?, 0)
+    SELECT ?, ?, ?, ?, ?, 0
+    WHERE EXISTS (
+      SELECT 1 FROM firestore_shadow_replication_leases lease
+      WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+        AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+    )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, is_deleted=0
-  `).bind(collection, generation, row.id, row.updateTime, row.payload));
+      WHERE EXISTS (
+        SELECT 1 FROM firestore_shadow_replication_leases lease
+        WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+      )
+  `).bind(collection, generation, row.id, row.updateTime, row.payload,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now));
   statements.push(db.prepare(`
     UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
     WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND snapshot_cursor IS ? AND status='scanning'
-  `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now, collection, generation, readTime, expectedCursor || null));
+      AND EXISTS (
+        SELECT 1 FROM firestore_shadow_replication_leases lease
+        WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+      )
+  `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now,
+    collection, generation, readTime, expectedCursor || null,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now));
   const results = await db.batch(statements);
   const checkpoint = results?.[results.length - 1];
   if (checkpoint?.meta && Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
@@ -110,15 +145,27 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
         SELECT 1 FROM firestore_shadow_snapshot_state state
         WHERE state.source_collection=? AND state.candidate_generation=? AND state.status='ready_to_reconcile'
       )
+      AND EXISTS (
+        SELECT 1 FROM firestore_shadow_replication_leases lease
+        WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+      )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
-  `).bind(generation, collection, previous, generation, collection, generation);
+  `).bind(generation, collection, previous, generation, collection, generation,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now);
   const promote = db.prepare(`
     UPDATE firestore_shadow_snapshot_state
     SET active_generation=candidate_generation, candidate_generation=NULL,
         snapshot_cursor=NULL, status='complete', updated_at=?
     WHERE source_collection=? AND candidate_generation=? AND status='ready_to_reconcile'
-  `).bind(now, collection, generation);
+      AND EXISTS (
+        SELECT 1 FROM firestore_shadow_replication_leases lease
+        WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+      )
+  `).bind(now, collection, generation,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt, now);
   const results = await db.batch([reconcile, promote]);
   const promotion = results?.[1];
   if (promotion?.meta && Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
