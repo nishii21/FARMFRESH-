@@ -10,6 +10,17 @@ const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "c
 // passed isolated D1 integration, adversarial completeness, and privacy review yet.
 // Keep all snapshot persistence disabled until those gates are completed and approved.
 
+export function nextSnapshotGeneration(activeGeneration = 0, candidateGeneration = null) {
+  const active = Number(activeGeneration || 0);
+  const candidate = Number(candidateGeneration || 0);
+  if (!Number.isSafeInteger(active) || active < 0 || !Number.isSafeInteger(candidate) || candidate < 0) {
+    throw new Error("Snapshot generation counters must be non-negative safe integers.");
+  }
+  const next = Math.max(active, candidate) + 1;
+  if (!Number.isSafeInteger(next)) throw new Error("Snapshot generation counter overflow.");
+  return next;
+}
+
 export function planSnapshotReconciliation(previousIds, candidateIds) {
   if (!Array.isArray(previousIds) || !Array.isArray(candidateIds)) throw new Error("Snapshot ID sets must be arrays.");
   const candidate = new Set(candidateIds);
@@ -50,7 +61,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
   validateSnapshotReadTime(readTime, Date.parse(now));
   const state = await db.prepare("SELECT active_generation, candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
-  const generation = Math.max(Number(state?.active_generation || 0), Number(state?.candidate_generation || 0)) + 1;
+  const generation = nextSnapshotGeneration(state?.active_generation, state?.candidate_generation);
   const result = await db.prepare(`
     INSERT INTO firestore_shadow_snapshot_state
       (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
