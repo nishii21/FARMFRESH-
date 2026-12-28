@@ -113,7 +113,7 @@ export async function replicateShadowPage({
       runId = createOwner();
       const startedAt = isoAt(clock);
       const init = await db.batch([
-        db.prepare("INSERT INTO firestore_shadow_replication_runs (run_id, source_collection, generation, status, started_at) SELECT ?, ?, ?, 'scanning', ? WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>?)").bind(runId, collection, generation, startedAt, collection, owner, fencingToken, startedAt),
+        db.prepare("INSERT INTO firestore_shadow_replication_runs (run_id, source_collection, generation, status, started_at) SELECT ?, ?, ?, 'scanning', ? WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(runId, collection, generation, startedAt, collection, owner, fencingToken),
         db.prepare("INSERT INTO firestore_shadow_collection_state (source_collection, active_generation, scan_status, scan_started_at, scan_completed_at, next_page_token, last_error, updated_at) SELECT ?, ?, 'scanning', ?, NULL, NULL, NULL, ? WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(source_collection) DO UPDATE SET active_generation=excluded.active_generation, scan_status='scanning', scan_started_at=excluded.scan_started_at, scan_completed_at=NULL, next_page_token=NULL, last_error=NULL, updated_at=excluded.updated_at WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(collection, generation, startedAt, startedAt, collection, owner, fencingToken, collection, owner, fencingToken)
       ]);
       if (init?.some(result => result?.success === false)) throw new Error("Could not initialize the leased replication run.");
@@ -155,21 +155,21 @@ export async function replicateShadowPage({
       SET next_page_token=?, scan_status=?, scan_completed_at=?, last_error=?, updated_at=?
       WHERE source_collection=? AND active_generation=? AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases
-        WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>?
+        WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
     `).bind(nextToken || null, nextToken ? "scanning" : "error", nextToken ? null : checkpointTime,
       nextToken ? null : "Scan copied; deletion reconciliation and consistency verification are not implemented. Fallback remains disabled.",
-      checkpointTime, collection, generation, collection, owner, fencingToken, checkpointTime));
+      checkpointTime, collection, generation, collection, owner, fencingToken));
     writes.push(db.prepare(`
       UPDATE firestore_shadow_replication_runs
       SET documents_seen=documents_seen+?, documents_written=documents_written+?, status=?, completed_at=?, error_message=?
       WHERE run_id=? AND status='scanning' AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases
-        WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>?
+        WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
     `).bind(documents.length, documents.length, nextToken ? "scanning" : "failed", nextToken ? null : checkpointTime,
       nextToken ? null : "Paged copy completed but snapshot consistency and deletion reconciliation are not verified; fallback disabled.",
-      runId, collection, owner, fencingToken, checkpointTime));
+      runId, collection, owner, fencingToken));
 
     const results = await db.batch(writes);
     const checkpointResult = results?.[documents.length];
