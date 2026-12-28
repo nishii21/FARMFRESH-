@@ -2,19 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isShadowCollectionApproved, replicateShadowPage } from "./shadow-replication.js";
 
-test("only the explicitly approved products collection can be shadow replicated", () => {
-  assert.equal(isShadowCollectionApproved("products"), true);
+test("no collection is approved until a field-level projection and redaction tests exist", () => {
   for (const collection of [
-    "customers",
-    "farmers",
-    "deliveryDrivers",
-    "deliveryVerifications",
-    "orders",
-    "deliveryWalletTransactions",
-    "deliveryWithdrawals",
-    "codCollections",
-    "codRemittances",
-    "farmerSettlements"
+    "products", "customers", "farmers", "deliveryDrivers", "deliveryVerifications",
+    "orders", "deliveryWalletTransactions", "deliveryWithdrawals", "codCollections",
+    "codRemittances", "farmerSettlements", "supportMessages"
   ]) {
     assert.equal(isShadowCollectionApproved(collection), false, collection + " must remain blocked");
   }
@@ -24,16 +16,10 @@ test("blocked collections are rejected before any D1 operation or Firestore read
   let d1Calls = 0;
   let firestoreCalls = 0;
   const db = {
-    prepare() {
-      d1Calls++;
-      throw new Error("D1 must not be touched for a blocked collection");
-    },
-    batch() {
-      d1Calls++;
-      throw new Error("D1 must not be touched for a blocked collection");
-    }
+    prepare() { d1Calls++; throw new Error("D1 must not be touched for a blocked collection"); },
+    batch() { d1Calls++; throw new Error("D1 must not be touched for a blocked collection"); }
   };
-  for (const collection of ["customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "codCollections"]) {
+  for (const collection of ["products", "customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "codCollections"]) {
     await assert.rejects(
       replicateShadowPage({
         db,
@@ -41,7 +27,7 @@ test("blocked collections are rejected before any D1 operation or Firestore read
         listPage: async () => { firestoreCalls++; return { documents: [] }; },
         decodeDocument: doc => doc
       }),
-      /field-level allowlist and redaction tests are approved/
+      /field-level projection and redaction tests are approved/
     );
   }
   assert.equal(d1Calls, 0);
