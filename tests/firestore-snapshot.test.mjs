@@ -55,8 +55,8 @@ test("full page retains last name as next exclusive cursor", () => {
 });
 
 test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered pages", () => {
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection }), /terminal done/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection }), /outside/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection, readTime }), /terminal done/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection, readTime }), /outside/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true, readTime }], { projectId, collection, readTime }), /strictly increasing/);
   assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection, readTime }), /invalid or failed/);
   assert.throws(() => parseFirestoreSnapshotPage([{ readTime: "2026-12-28T00:00:01.123456Z", done: true }], { projectId, collection, readTime }), /did not match/);
