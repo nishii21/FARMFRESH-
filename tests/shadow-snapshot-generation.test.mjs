@@ -82,6 +82,9 @@ test("every snapshot D1 write is fenced by the exact live lease in SQL", () => {
 test("snapshot staging and promotion retain one readTime and reject stale candidates", () => {
   const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
   assert.match(source, /page\.readTime !== readTime/);
+  assert.match(source, /page\.scanComplete && page\.nextCursor/);
+  assert.match(source, /!page\.scanComplete && \(!page\.nextCursor/);
+  assert.match(source, /page\.documents\.length > 100/);
   assert.match(source, /SELECT active_generation, candidate_generation, snapshot_read_time, status/);
   assert.match(source, /validateSnapshotReadTime\(state\.snapshot_read_time, Date\.parse\(now\)\)/);
   assert.match(source, /state\.snapshot_read_time=\?/);
