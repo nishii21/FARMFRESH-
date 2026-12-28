@@ -2,6 +2,7 @@
 // This module is intentionally not wired to production reads or fallback.
 import { validateSnapshotReadTime } from "./firestore-snapshot.js";
 import { assertSnapshotLease } from "./shadow-snapshot-lease.js";
+import { projectFirestoreSnapshotDocuments } from "./shadow-snapshot-projection.js";
 
 const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
@@ -35,10 +36,10 @@ async function requireCurrentLease({ db, collection, lease, now = new Date().toI
   }
 }
 
-function validateDocuments(_documents) {
-  // Raw Firestore payloads can contain personal or operational data. No reviewed,
-  // collection-specific projection is available, so never serialize them to D1.
-  throw new Error("Raw Firestore document persistence is disabled until a reviewed privacy-safe projection is implemented.");
+function validateDocuments(collection, documents) {
+  // Only the strict products projection is currently implemented. Snapshot staging
+  // remains globally fail-closed until full-scan and privacy review gates are approved.
+  return projectFirestoreSnapshotDocuments(collection, documents);
 }
 
 export async function beginSnapshotGeneration({ db, collection, readTime, lease, now = new Date().toISOString() }) {
@@ -84,7 +85,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean" || page.readTime !== readTime) throw new Error("A validated Firestore snapshot page with the exact fixed readTime is required.");
   if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
   if (page.nextCursor && page.nextCursor <= expectedCursor) throw new Error("Snapshot cursor must advance monotonically.");
-  const rows = validateDocuments(page.documents);
+  const rows = validateDocuments(collection, page.documents);
   const state = await db.prepare("SELECT candidate_generation, snapshot_read_time, snapshot_cursor, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (!state || Number(state.candidate_generation) !== Number(generation) || state.snapshot_read_time !== readTime || (state.snapshot_cursor || "") !== expectedCursor || state.status !== "scanning") throw new Error("Snapshot generation or fixed readTime does not match the active candidate.");
   const statements = rows.map(row => db.prepare(`
