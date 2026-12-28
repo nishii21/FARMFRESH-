@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { nextSnapshotGeneration, planSnapshotReconciliation, beginSnapshotGeneration, stageSnapshotPage, finalizeSnapshotGeneration } from "../worker/shadow-snapshot-generation.js";
+import { nextSnapshotGeneration, planSnapshotReconciliation, beginSnapshotGeneration, stageSnapshotPage, finalizeSnapshotGeneration, verifySnapshotPageBatchResults, verifySnapshotFinalizationBatchResults } from "../worker/shadow-snapshot-generation.js";
 
 const readTime = "2026-12-28T03:00:00.123456Z";
 
@@ -113,4 +113,21 @@ test("failed candidate generations are never reused", () => {
   assert.equal(nextSnapshotGeneration(0, 12), 13);
   assert.throws(() => nextSnapshotGeneration(-1, 2), /non-negative/);
   assert.throws(() => nextSnapshotGeneration(Number.MAX_SAFE_INTEGER, null), /overflow/);
+});
+
+test("snapshot page result guard rejects missing, partial, and failed document writes", () => {
+  assert.equal(verifySnapshotPageBatchResults([{ meta: { changes: 1 } }, { meta: { changes: 1 } }], 1), true);
+  assert.throws(() => verifySnapshotPageBatchResults([], 0), /incomplete result set/);
+  assert.throws(() => verifySnapshotPageBatchResults([{ meta: { changes: 1 } }], 1), /incomplete result set/);
+  assert.throws(() => verifySnapshotPageBatchResults([{ meta: { changes: 0 } }, { meta: { changes: 1 } }], 1), /document writes were rejected/);
+  assert.throws(() => verifySnapshotPageBatchResults([{ meta: { changes: 1 } }, { meta: { changes: 0 } }], 1), /checkpoint was not committed/);
+  assert.throws(() => verifySnapshotPageBatchResults([{ meta: { changes: 1 } }], -1), /write count is invalid/);
+});
+
+test("snapshot finalization guard refuses unverifiable reconciliation or failed promotion", () => {
+  assert.equal(verifySnapshotFinalizationBatchResults([{ meta: { changes: 2 } }, { meta: { changes: 1 } }]), true);
+  assert.throws(() => verifySnapshotFinalizationBatchResults([]), /reconciliation result could not be verified/);
+  assert.throws(() => verifySnapshotFinalizationBatchResults([{ meta: {} }, { meta: { changes: 1 } }]), /reconciliation result could not be verified/);
+  assert.throws(() => verifySnapshotFinalizationBatchResults([{ meta: { changes: -1 } }, { meta: { changes: 1 } }]), /reconciliation result could not be verified/);
+  assert.throws(() => verifySnapshotFinalizationBatchResults([{ meta: { changes: 2 } }, { meta: { changes: 0 } }]), /promotion checkpoint failed/);
 });
