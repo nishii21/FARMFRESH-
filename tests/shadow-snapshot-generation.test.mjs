@@ -66,3 +66,13 @@ test("snapshot generation entry points require the current collection-scoped fen
   assert.match(source, /finalizeSnapshotGeneration\(\{[^}]*lease/);
   assert.equal((source.match(/await requireCurrentLease\(\{ db, collection, lease \}\)/g) || []).length, 3);
 });
+
+test("every snapshot D1 write is fenced by the exact live lease in SQL", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.equal((source.match(/lease_expires_at>strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/g) || []).length, 7);
+  assert.equal((source.match(/lease\.lease_owner=\?/g) || []).length, 7);
+  assert.equal((source.match(/lease\.fencing_token=\?/g) || []).length, 7);
+  assert.match(source, /ON CONFLICT\(source_collection, generation, source_document_id\) DO UPDATE SET[\s\S]*?WHERE EXISTS \([\s\S]*?lease\.fencing_token=\?/);
+  assert.match(source, /UPDATE firestore_shadow_snapshot_state SET snapshot_cursor[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
+  assert.match(source, /SET active_generation=candidate_generation[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
+});
