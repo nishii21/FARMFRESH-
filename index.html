@@ -424,6 +424,59 @@ body:has(#page-orders.active) #mainNavigation button[data-page="home"]{display:n
 @media(max-width:600px){#page-orders{padding:0}#page-orders #orders{width:100%;min-height:calc(100dvh - 112px);padding:16px 13px 26px}#page-orders #orders>.section{font-size:22px;margin-bottom:12px}#page-orders .ff-orders-tabs{top:4px}#page-orders #orders>button.secondary{width:100%;margin:6px 0 12px}}
 @media(prefers-reduced-motion:reduce){#page-orders{animation:none}}
 </style>
+
+<style id="farmfresh-harvest-home">
+/* FarmFresh signature: Village Harvest — warm ivory, forest green and harvest-gold. */
+#page-home{background:#fbf8ef}
+.ff-header{background:linear-gradient(112deg,#123f2c 0%,#1d6540 58%,#2c7950 100%)!important;border-radius:0 0 22px 22px;box-shadow:0 7px 22px #173d2920}
+.ff-avatar{background:#f5d77c!important;color:#173f2b!important;border:2px solid #fff2c2!important}
+.ff-brand h1{letter-spacing:.3px;text-shadow:0 1px 2px #0002}
+.ff-menu{background:#f8f2df!important;color:#17442e!important;border:1px solid #e7d9a9!important}
+#page-home .home-offers{padding:4px 12px 8px;scrollbar-width:none}
+#page-home .offer-track{gap:12px}
+#page-home .offer-slide{position:relative;isolation:isolate;overflow:hidden;flex-basis:min(82vw,330px);min-height:132px;border-radius:22px;padding:19px 18px;border:1px solid #ffffff45;background:linear-gradient(125deg,#174b32,#28734a 68%,#568c55);box-shadow:0 8px 18px #244d3320;font-size:17px;line-height:1.3}
+#page-home .offer-slide:after{content:"";position:absolute;z-index:-1;width:128px;height:128px;right:-26px;bottom:-50px;border:1px solid #ffffff55;border-radius:48% 52% 44% 56%;box-shadow:0 0 0 13px #ffffff0c,0 0 0 27px #ffffff0a;transform:rotate(-24deg)}
+#page-home .offer-slide:nth-child(2){background:linear-gradient(125deg,#8b4b24,#c17b36)}
+#page-home .offer-slide:nth-child(3){background:linear-gradient(125deg,#245b68,#438a82)}
+#page-home .offer-slide:nth-child(4){background:linear-gradient(125deg,#594a25,#9a7832)}
+#page-home .offer-slide:nth-child(5){background:linear-gradient(125deg,#3d5130,#7a8b45)}
+#page-home .offer-slide small{font-size:12px;line-height:1.45;max-width:215px;color:#fff8e8;margin-top:8px}
+#page-home .home-tools{padding:5px 12px 2px!important}
+#page-home .home-search{gap:8px;margin:3px auto 10px}
+#page-home .home-search input{height:49px;border:1px solid #d9d4c2;border-radius:16px;background:#fffdf8;padding:0 15px;box-shadow:0 3px 12px #5b4b2410}
+#page-home .home-search button{border-radius:16px;background:#e7b94f;color:#243d2c;padding:0 17px;box-shadow:0 3px 8px #8d69231c}
+#page-home .home-location{border:1px solid #e6dfc9;border-radius:16px;background:#f4f0e2;padding:11px 13px;box-shadow:none}
+#page-home .home-location b{color:#244c35}
+#page-home .home-location button{border-radius:12px;background:#e5eddf;color:#1b5838}
+#page-home .home-location button:last-child{background:#1d6540;color:#fff}
+#page-home .home-highlights{padding:2px 12px 5px!important}
+#page-home .home-highlights .section,#page-home .home-products .section{color:#1d5135;font-weight:800;letter-spacing:-.35px}
+#page-home .home-category-strip{gap:8px;padding:4px 1px 11px;scrollbar-width:none}
+#page-home .home-category-strip button{border:1px solid #e3ddc9;background:#fffdf7;color:#31533a;border-radius:13px;padding:10px 13px;box-shadow:0 2px 7px #574a2510;font-weight:700}
+#page-home .home-category-strip button:active{background:#e8efdc;transform:translateY(1px)}
+#page-home .category-arrow{background:#1d6540;box-shadow:none}
+#page-home .home-products{padding:2px 12px 12px!important}
+#page-home .home-products>p{ text-align:left!important;color:#7a806e!important;font-size:12px}
+#page-home .home-products .products{gap:11px}
+#page-home .home-products .product{position:relative;text-align:left;border:1px solid #e8e1ce;border-radius:19px;background:#fffdf8;padding:11px;box-shadow:0 5px 14px #554a2810;transition:transform .18s ease,box-shadow .18s ease}
+#page-home .home-products .product:active{transform:scale(.985)}
+#page-home .home-products .product-photo{height:118px;border-radius:14px;background:linear-gradient(145deg,#f3f1e5,#e9efdf)}
+#page-home .home-products .product h3{font-size:14px;line-height:1.35;color:#263e2d;min-height:36px}
+#page-home .home-products .product .price{color:#1d6540;font-size:17px}
+#page-home .home-products .product button{border-radius:12px;background:#1d6540;color:#fff;box-shadow:0 3px 7px #1d654025}
+#cartBottomDock{background:linear-gradient(180deg,transparent,#fbf8ef 27%)!important}
+#cartBottomButton{background:linear-gradient(105deg,#174c32,#26764b)!important;border:1px solid #ffffff30;border-radius:18px!important;box-shadow:0 7px 20px #173d2950!important}
+#cartBottomButton span{background:#f3d16f!important;color:#173f2b!important}
+@media(max-width:480px){
+ #page-home .offer-slide{flex-basis:82vw;min-height:124px;padding:17px}
+ #page-home .home-search button{padding:0 13px}
+ #page-home .home-products .products{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-home .home-products .product{padding:9px}
+ #page-home .home-products .product-photo{height:104px}
+}
+@media(prefers-reduced-motion:reduce){#page-home .home-products .product{transition:none}}
+</style>
+
 </head>
 <body class="login-active">
 <div id="loginScreen">
