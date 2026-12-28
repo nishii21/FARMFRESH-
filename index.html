@@ -318,6 +318,45 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/farmfresh-delivery-app-192.png?v=2">
 <link rel="apple-touch-icon" sizes="192x192" href="icons/farmfresh-delivery-app-192.png?v=2">
+
+<style id="farmfresh-customer-motion-polish">
+/* FarmFresh customer app: lightweight, accessible micro-interactions */
+:root{--ff-motion-fast:150ms;--ff-motion-smooth:230ms}
+button,.btn,a[role="button"],input[type="button"],input[type="submit"]{
+  -webkit-tap-highlight-color:transparent;
+  transition:transform var(--ff-motion-fast) ease,box-shadow var(--ff-motion-smooth) ease,background-color var(--ff-motion-smooth) ease,border-color var(--ff-motion-smooth) ease,filter var(--ff-motion-smooth) ease;
+}
+button:not(:disabled):hover,.btn:not(:disabled):hover,a[role="button"]:hover,input[type="button"]:hover,input[type="submit"]:hover{
+  transform:translateY(-2px);
+  box-shadow:0 7px 18px rgba(23,107,58,.18);
+  filter:saturate(1.06);
+}
+button:not(:disabled):active,.btn:not(:disabled):active,a[role="button"]:active,input[type="button"]:active,input[type="submit"]:active{
+  transform:translateY(1px) scale(.975);
+  box-shadow:0 2px 6px rgba(23,65,39,.16);
+  transition-duration:80ms;
+}
+button:focus-visible,.btn:focus-visible,a[role="button"]:focus-visible,input[type="button"]:focus-visible,input[type="submit"]:focus-visible{
+  outline:3px solid rgba(39,174,96,.42);
+  outline-offset:3px;
+}
+button:disabled,.btn:disabled{cursor:not-allowed;transform:none;box-shadow:none;filter:none}
+nav button{transition:transform var(--ff-motion-fast) ease,background-color var(--ff-motion-smooth) ease,color var(--ff-motion-smooth) ease}
+nav button:not(:disabled):hover{transform:translateY(-2px)}
+nav button.active{box-shadow:0 4px 12px rgba(18,79,44,.2)}
+.home-products .product{transition:transform var(--ff-motion-smooth) ease,box-shadow var(--ff-motion-smooth) ease}
+.home-products .product:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,65,39,.10)}
+.home-products .product button:not(:disabled){border-radius:12px}
+#cartBottomButton{transition:transform var(--ff-motion-fast) ease,box-shadow var(--ff-motion-smooth) ease,background-color var(--ff-motion-smooth) ease}
+#cartBottomButton.active{box-shadow:0 7px 20px rgba(23,107,58,.24)}
+@media(hover:none){
+  button:not(:disabled):hover,.btn:not(:disabled):hover,a[role="button"]:hover{transform:none;box-shadow:inherit;filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body class="login-active">
 <div id="loginScreen">
