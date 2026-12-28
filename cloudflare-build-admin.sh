@@ -3,6 +3,8 @@ set -eu
 rm -rf dist
 mkdir -p dist/icons
 cp -R admin/. dist/
+cp farmfresh-theme.css dist/farmfresh-theme.css
+find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|</head>|<link rel="stylesheet" href="farmfresh-theme.css?v=1"></head>|' {} +
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js
 cp icons/farmfresh-admin-app-192.png dist/icons/
 cp icons/farmfresh-admin-app.png dist/icons/
