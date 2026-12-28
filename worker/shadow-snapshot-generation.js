@@ -98,9 +98,13 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, n
         WHERE fresh.source_collection=old.source_collection AND fresh.generation=?
           AND fresh.source_document_id=old.source_document_id AND fresh.is_deleted=0
       )
+      AND EXISTS (
+        SELECT 1 FROM firestore_shadow_snapshot_state state
+        WHERE state.source_collection=? AND state.candidate_generation=? AND state.status='ready_to_reconcile'
+      )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
-  `).bind(generation, collection, previous, generation);
+  `).bind(generation, collection, previous, generation, collection, generation);
   const promote = db.prepare(`
     UPDATE firestore_shadow_snapshot_state
     SET active_generation=candidate_generation, candidate_generation=NULL,
