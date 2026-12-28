@@ -29,7 +29,7 @@ export function buildFirestoreSnapshotQuery({ projectId, collection, readTime, c
   };
   if (cursorName) {
     const prefix = `projects/${projectId}/databases/(default)/documents/${collection}/`;
-    if (typeof cursorName !== "string" || !cursorName.startsWith(prefix) || cursorName.length <= prefix.length) {
+    if (typeof cursorName !== "string" || !cursorName.startsWith(prefix) || cursorName.length <= prefix.length || cursorName.slice(prefix.length).includes("/")) {
       throw new Error("Snapshot cursor must be a full document name in the selected collection.");
     }
     query.structuredQuery.startAt = {
@@ -49,7 +49,7 @@ export function parseFirestoreSnapshotPage(response, { projectId, collection, pr
     if (!item || typeof item !== "object" || item.error) throw new Error("Firestore runQuery returned an invalid or failed response item.");
     if (item.document) {
       const name = item.document.name;
-      if (typeof name !== "string" || !name.startsWith(prefix) || name.length <= prefix.length) {
+      if (typeof name !== "string" || !name.startsWith(prefix) || name.length <= prefix.length || name.slice(prefix.length).includes("/")) {
         throw new Error("Firestore snapshot returned a document outside the requested collection.");
       }
       if (documents.length >= pageSize) throw new Error("Firestore snapshot page exceeded its requested limit.");
