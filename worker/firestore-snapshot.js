@@ -70,7 +70,7 @@ export function parseFirestoreSnapshotPage(response, { projectId, collection, re
   }
   if (!done) throw new Error("Firestore runQuery response did not include its terminal done marker.");
   const lastName = documents.at(-1)?.name || previousCursor;
-  return { documents, nextCursor: documents.length === pageSize ? lastName : "", scanComplete: documents.length < pageSize };
+  return { documents, nextCursor: documents.length === pageSize ? lastName : "", scanComplete: documents.length < pageSize, readTime };
 }
 
 
