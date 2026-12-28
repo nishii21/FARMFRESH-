@@ -100,7 +100,7 @@ test("rejects an upstream page larger than the 100-document safety limit", async
     listPage: async () => ({ documents, nextPageToken: "next" }), decodeDocument: () => ({ id: "x", data: {} })
   }), /100-document safety limit/);
   assert.equal(db.calls.length, 0);
-  assert.equal(db.lease, null);
+  assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
 });
 
 test("sample comparison is read-only and reports stale/missing documents", async () => {
