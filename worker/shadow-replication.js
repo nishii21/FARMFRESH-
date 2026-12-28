@@ -38,6 +38,8 @@ export async function replicateShadowPage({
 }) {
   if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") throw new Error("D1 shadow binding is unavailable.");
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(collection)) throw new Error("Invalid collection.");
+  // Financial partner wallet records remain excluded until a reviewed, minimal field allowlist exists.
+  if (collection === "deliveryWalletTransactions") throw new Error("Financial wallet replication is disabled until field-level redaction and schema review are complete.");
   if (typeof listPage !== "function" || typeof decodeDocument !== "function") throw new Error("Replication adapters are unavailable.");
   if (!Number.isSafeInteger(leaseMs) || leaseMs < 1000) throw new Error("Lease duration must be at least 1000 ms.");
 
