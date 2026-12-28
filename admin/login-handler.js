@@ -13,9 +13,9 @@ async function handleAdminLogin(){
   const response=await fetch(API+"/admin/delivery-drivers",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.success)throw new Error(data.error||("Login failed (HTTP "+response.status+")."));
-  localStorage.setItem("farmfreshAdminKey",key);
   if(message)message.textContent="Login successful. Opening Admin Dashboard…";
-  location.reload();
+  if(typeof window.completeAdminLogin!=="function")throw new Error("Dashboard loader did not start. Please refresh the page.");
+  await window.completeAdminLogin(key);
  }catch(error){
   if(message)message.textContent=error.message==="Failed to fetch"?"Could not connect to FarmFresh server. Check your internet connection and try again.":error.message;
   if(button){button.disabled=false;button.textContent="Login";}
@@ -27,7 +27,6 @@ document.addEventListener("DOMContentLoaded",function(){
  if(button){
   button.removeAttribute("onclick");
   button.addEventListener("click",handleAdminLogin);
-  button.addEventListener("touchend",function(event){event.preventDefault();handleAdminLogin();},{passive:false});
  }
 });
 })();
