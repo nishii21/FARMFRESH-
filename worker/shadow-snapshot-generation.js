@@ -95,8 +95,10 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   validateCollection(collection);
   await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
-  if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean" || page.readTime !== readTime) throw new Error("A validated Firestore snapshot page with the exact fixed readTime is required.");
+  if (!page || !Array.isArray(page.documents) || page.documents.length > 100 || typeof page.scanComplete !== "boolean" || page.readTime !== readTime) throw new Error("A validated Firestore snapshot page with the exact fixed readTime and at most 100 documents is required.");
   if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
+  if (page.scanComplete && page.nextCursor) throw new Error("A completed snapshot page cannot retain a next cursor.");
+  if (!page.scanComplete && (!page.nextCursor || page.nextCursor !== page.documents.at(-1)?.name)) throw new Error("An incomplete snapshot page must advance to its final document name.");
   if (page.nextCursor && page.nextCursor <= expectedCursor) throw new Error("Snapshot cursor must advance monotonically.");
   const rows = validateDocuments(collection, page.documents);
   const state = await db.prepare("SELECT candidate_generation, snapshot_read_time, snapshot_cursor, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
