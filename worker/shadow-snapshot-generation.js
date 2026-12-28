@@ -39,7 +39,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, now = 
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
   const generation = Number(state?.active_generation || 0) + 1;
-  await db.prepare(`
+  const result = await db.prepare(`
     INSERT INTO firestore_shadow_snapshot_state
       (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
     VALUES (?, ?, ?, ?, NULL, 'scanning', ?)
@@ -47,7 +47,11 @@ export async function beginSnapshotGeneration({ db, collection, readTime, now = 
       candidate_generation=excluded.candidate_generation,
       snapshot_read_time=excluded.snapshot_read_time,
       snapshot_cursor=NULL, status='scanning', updated_at=excluded.updated_at
+    WHERE firestore_shadow_snapshot_state.status NOT IN ('scanning', 'ready_to_reconcile')
   `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now).run();
+  if (result?.meta && Number(result.meta.changes) !== 1) {
+    throw new Error("Another snapshot generation started concurrently; this candidate was not created.");
+  }
   return { collection, generation, readTime, status: "scanning", fallbackEligible: false };
 }
 
