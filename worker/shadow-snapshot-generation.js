@@ -1,6 +1,7 @@
 // Test-only point-in-time snapshot staging and reconciliation primitives.
 // This module is intentionally not wired to production reads or fallback.
 import { validateSnapshotReadTime } from "./firestore-snapshot.js";
+import { assertSnapshotLease } from "./shadow-snapshot-lease.js";
 
 const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
@@ -19,14 +20,26 @@ function validateCollection(collection) {
   throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection, same-readTime verification, and lease fencing are implemented.");
 }
 
+async function requireCurrentLease({ db, collection, lease }) {
+  if (!lease || lease.collection !== collection ||
+      typeof lease.owner !== "string" ||
+      !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken < 1) {
+    throw new Error("A valid collection-scoped snapshot lease is required.");
+  }
+  await assertSnapshotLease({
+    db, collection, owner: lease.owner, fencingToken: lease.fencingToken
+  });
+}
+
 function validateDocuments(_documents) {
   // Raw Firestore payloads can contain personal or operational data. No reviewed,
   // collection-specific projection is available, so never serialize them to D1.
   throw new Error("Raw Firestore document persistence is disabled until a reviewed privacy-safe projection is implemented.");
 }
 
-export async function beginSnapshotGeneration({ db, collection, readTime, now = new Date().toISOString() }) {
+export async function beginSnapshotGeneration({ db, collection, readTime, lease, now = new Date().toISOString() }) {
   validateCollection(collection);
+  await requireCurrentLease({ db, collection, lease });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   validateSnapshotReadTime(readTime, Date.parse(now));
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
@@ -48,8 +61,9 @@ export async function beginSnapshotGeneration({ db, collection, readTime, now = 
   return { collection, generation, readTime, status: "scanning", fallbackEligible: false };
 }
 
-export async function stageSnapshotPage({ db, collection, generation, readTime, page, expectedCursor = "", now = new Date().toISOString() }) {
+export async function stageSnapshotPage({ db, collection, generation, readTime, page, lease, expectedCursor = "", now = new Date().toISOString() }) {
   validateCollection(collection);
+  await requireCurrentLease({ db, collection, lease });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean") throw new Error("A validated Firestore snapshot page is required.");
   if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
@@ -74,8 +88,9 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   return { success: true, documentsStaged: rows.length, scanComplete: page.scanComplete, status: page.scanComplete ? "ready_to_reconcile" : "scanning", fallbackEligible: false };
 }
 
-export async function finalizeSnapshotGeneration({ db, collection, generation, now = new Date().toISOString() }) {
+export async function finalizeSnapshotGeneration({ db, collection, generation, lease, now = new Date().toISOString() }) {
   validateCollection(collection);
+  await requireCurrentLease({ db, collection, lease });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile") throw new Error("Only a fully scanned candidate can be reconciled.");
