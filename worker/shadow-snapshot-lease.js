@@ -37,8 +37,10 @@ export async function acquireSnapshotLease({
   validCollection(collection);
   validOwner(owner);
   validLeaseMs(leaseMs);
-  const now = isoAt(clock);
-  const expires = new Date(clock() + leaseMs).toISOString();
+  const nowMs = clock();
+  if (!Number.isFinite(nowMs)) throw new Error("Snapshot lease clock is invalid.");
+  const now = new Date(nowMs).toISOString();
+  const expires = new Date(nowMs + leaseMs).toISOString();
   const lease = await db.prepare(`
     INSERT INTO firestore_shadow_replication_leases
       (source_collection, lease_owner, fencing_token, lease_expires_at, updated_at)
@@ -82,5 +84,8 @@ export async function releaseSnapshotLease({ db, collection, owner, fencingToken
     SET lease_expires_at='1970-01-01T00:00:00.000Z', updated_at=?
     WHERE source_collection=? AND lease_owner=? AND fencing_token=?
   `).bind(now, collection, owner, fencingToken).run();
-  return result?.meta ? Number(result.meta.changes) === 1 : true;
+  if (!result?.meta || !Number.isFinite(Number(result.meta.changes))) {
+    throw new Error("Snapshot lease release result could not be verified.");
+  }
+  return Number(result.meta.changes) === 1;
 }
