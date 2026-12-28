@@ -19,20 +19,10 @@ function validateCollection(collection) {
   throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection, same-readTime verification, and lease fencing are implemented.");
 }
 
-function validateDocuments(documents) {
-  if (!Array.isArray(documents) || documents.length > 100) throw new Error("Snapshot page must contain at most 100 documents.");
-  const ids = new Set();
-  for (const doc of documents) {
-    const id = doc?.name?.split("/").at(-1);
-    if (!id || id.includes("/") || ids.has(id)) throw new Error("Snapshot page contains an invalid or duplicate document ID.");
-    ids.add(id);
-    if (typeof doc.name !== "string" || !doc.name.includes("/documents/")) throw new Error("Snapshot document resource name is invalid.");
-  }
-  return documents.map(doc => ({
-    id: doc.name.split("/").at(-1),
-    updateTime: doc.updateTime || null,
-    payload: JSON.stringify(doc)
-  }));
+function validateDocuments(_documents) {
+  // Raw Firestore payloads can contain personal or operational data. No reviewed,
+  // collection-specific projection is available, so never serialize them to D1.
+  throw new Error("Raw Firestore document persistence is disabled until a reviewed privacy-safe projection is implemented.");
 }
 
 export async function beginSnapshotGeneration({ db, collection, readTime, now = new Date().toISOString() }) {
