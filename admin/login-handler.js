@@ -3,6 +3,7 @@
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 function byId(id){return document.getElementById(id);}
 async function handleAdminLogin(){
+ window.adminLoginGeneration=(window.adminLoginGeneration||0)+1;
  const key=(byId("adminKey")?.value||"").trim();
  const message=byId("message");
  const button=byId("loginBtn");
@@ -16,6 +17,7 @@ async function handleAdminLogin(){
   // Complete the authenticated transition here; do not depend on a second
   // inline-script bridge being registered successfully.
   localStorage.setItem("farmfreshAdminKey",key);
+  if(typeof window.setAdminSessionKey==="function")window.setAdminSessionKey(key);
   const loginPanel=byId("loginPanel");
   const dashboard=byId("dashboard");
   if(!loginPanel||!dashboard)throw new Error("Admin page layout is incomplete. Please reload the latest Admin app.");
