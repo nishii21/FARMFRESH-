@@ -50,7 +50,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
   validateSnapshotReadTime(readTime, Date.parse(now));
   const state = await db.prepare("SELECT active_generation, candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
-  const generation = Number(state?.active_generation || 0) + 1;
+  const generation = Math.max(Number(state?.active_generation || 0), Number(state?.candidate_generation || 0)) + 1;
   const result = await db.prepare(`
     INSERT INTO firestore_shadow_snapshot_state
       (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
