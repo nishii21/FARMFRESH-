@@ -15,12 +15,12 @@ The branch `farmfresh-quota-failover-test-20261227` contains quota/error handlin
 - The isolated test Worker and Pages branch previews are not production cutovers.
 
 ### Required gates before any D1 snapshot staging
-1. Define and review a strict field-level projection for each proposed collection. Reject unknown fields and test that personal/contact/location/payment fields cannot enter D1.
-2. Read every page using one immutable Firestore `readTime`; the query parser now rejects mismatched per-item timestamps and requires the final `done` marker to confirm the exact requested `readTime`. The caller must persist and reuse that same timestamp for every page.
-3. Add a per-collection lease with monotonically increasing fencing tokens. Every D1 write, checkpoint, reconciliation, and promotion must prove the current unexpired token.
-4. Verify the complete candidate snapshot and its freshness before reconciling deletions or promoting a generation. Partial, stale, failed, or mismatched scans must leave the active generation untouched.
-5. Add adversarial tests for stale workers, lease expiry, duplicate/out-of-order pages, readTime mismatch, incomplete scans, projection leaks, and failed promotion.
-6. Run isolated D1 integration tests and review the resulting data before considering any production read path.
+1. Extend and review the strict field-level projection for every proposed collection. A products-only projection exists and rejects unknown, personal/contact/location/image/payment fields; no collection is approved yet.
+2. Wire the Firestore page reader to snapshot generation and prove every page reuses one immutable `readTime`. The parser now requires the final `done` marker to confirm that exact timestamp.
+3. Per-collection leases use monotonically increasing fencing tokens. Snapshot inserts/upserts, checkpoints, reconciliation, and promotion SQL each check exact owner/token/expiry against D1's current time.
+4. Candidate freshness is rechecked before reconciliation and promotion. A stale candidate is rejected; full D1 integration proof is still pending.
+5. Add and run adversarial D1-backed tests for stale workers, lease expiry during a batch, duplicate/out-of-order pages, incomplete scans, projection leaks, and failed promotion.
+6. Run isolated D1 integration tests against the actual `farmfresh_shadow` schema and review results before considering any production read path.
 
 ### Production restrictions
 - Do not merge this test branch or deploy its Worker to production without explicit release approval.
