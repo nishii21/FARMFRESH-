@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { planSnapshotReconciliation, beginSnapshotGeneration, stageSnapshotPage, finalizeSnapshotGeneration } from "../worker/shadow-snapshot-generation.js";
 
 const readTime = "2026-12-28T03:00:00.123456Z";
@@ -48,4 +49,10 @@ test("financial collections remain explicitly blocked", async () => {
   const db = untouchedDb();
   await assert.rejects(beginSnapshotGeneration({db,collection:"deliveryWalletTransactions",readTime,now:"2026-12-28T03:01:00.000Z"}), /Financial collection/);
   assert.deepEqual(db.calls, []);
+});
+
+test("snapshot module contains no raw Firestore document serialization", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /JSON\\.stringify\\(doc\\)/);
+  assert.match(source, /Raw Firestore document persistence is disabled/);
 });
