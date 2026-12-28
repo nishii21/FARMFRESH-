@@ -1,0 +1,21 @@
+name: FarmFresh shadow safety guards
+
+on:
+  push:
+    branches:
+      - farmfresh-quota-failover-test-20261227
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shadow-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run static safety guards
+        run: node --test tests/shadow-safety-guards.test.mjs
