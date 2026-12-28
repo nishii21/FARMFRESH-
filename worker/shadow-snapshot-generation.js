@@ -71,7 +71,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
   `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now,
     collection, lease.owner, lease.fencingToken, lease.expiresAt,
     collection, lease.owner, lease.fencingToken, lease.expiresAt).run();
-  if (result?.meta && Number(result.meta.changes) !== 1) {
+  if (!result?.meta || Number(result.meta.changes) !== 1) {
     throw new Error("Another snapshot generation started concurrently; this candidate was not created.");
   }
   return { collection, generation, readTime, status: "scanning", fallbackEligible: false };
@@ -119,13 +119,13 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
     collection, lease.owner, lease.fencingToken, lease.expiresAt));
   const results = await db.batch(statements);
   const checkpoint = results?.[results.length - 1];
-  if (checkpoint?.meta && Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
+  if (!checkpoint?.meta || Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
   return { success: true, documentsStaged: rows.length, scanComplete: page.scanComplete, status: page.scanComplete ? "ready_to_reconcile" : "scanning", fallbackEligible: false };
 }
 
 export async function finalizeSnapshotGeneration({ db, collection, generation, lease, now = new Date().toISOString() }) {
   validateCollection(collection);
-  await requireCurrentLease({ db, collection, lease });
+  await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile") throw new Error("Only a fully scanned candidate can be reconciled.");
@@ -168,7 +168,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const results = await db.batch([reconcile, promote]);
   const promotion = results?.[1];
-  if (promotion?.meta && Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
+  if (!promotion?.meta || Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
   return { success: true, generation, previousGeneration: previous, status: "complete", fallbackEligible: false,
     message: "Snapshot generation staged and reconciled for testing only; production fallback remains disabled." };
 }
