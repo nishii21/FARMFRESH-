@@ -20,7 +20,7 @@ jobs:
       - name: Check Worker syntax
         run: node --check worker/index.js
       - name: Run Worker resilience, replication, and snapshot lease tests
-        run: node --test tests/worker-resilience.test.mjs tests/shadow-replication.test.mjs tests/firestore-snapshot.test.mjs tests/shadow-snapshot-generation.test.mjs tests/shadow-snapshot-lease.test.mjs
+        run: node --test tests/worker-resilience.test.mjs tests/shadow-replication.test.mjs tests/firestore-snapshot.test.mjs tests/shadow-snapshot-generation.test.mjs tests/shadow-snapshot-projection.test.mjs tests/shadow-snapshot-lease.test.mjs
       - name: Check shadow replication module syntax
         run: node --check worker/shadow-replication.js
       - name: Check Firestore snapshot module syntax
