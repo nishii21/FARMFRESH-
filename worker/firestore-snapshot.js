@@ -65,3 +65,30 @@ export function parseFirestoreSnapshotPage(response, { projectId, collection, re
   const lastName = documents.at(-1)?.name || previousCursor;
   return { documents, nextCursor: documents.length === pageSize ? lastName : "", scanComplete: documents.length < pageSize };
 }
+
+
+// Executes one read-only runQuery page. Fetch and token creation are injected so
+// tests can verify the exact REST contract without credentials or network access.
+export async function fetchFirestoreSnapshotPage({
+  projectId, collection, readTime, cursorName = "", pageSize = 100,
+  accessToken, fetchImpl = fetch, nowMs = Date.now()
+}) {
+  if (typeof accessToken !== "string" || !accessToken.trim()) throw new Error("Firestore access token is required.");
+  if (typeof fetchImpl !== "function") throw new Error("Firestore fetch adapter is unavailable.");
+  const query = buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName, pageSize, nowMs });
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`;
+  const response = await fetchImpl(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(query)
+  });
+  if (!response?.ok) {
+    const detail = await response?.text?.().catch(() => "") || "";
+    throw new Error(`Firestore snapshot runQuery failed with HTTP ${response?.status || 0}: ${detail.slice(0, 240)}`);
+  }
+  const payload = await response.json();
+  return parseFirestoreSnapshotPage(payload, { projectId, collection, readTime, previousCursor: cursorName, pageSize });
+}
