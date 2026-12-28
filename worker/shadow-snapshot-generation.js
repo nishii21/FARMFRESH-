@@ -138,8 +138,17 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
     collection, generation, readTime, expectedCursor || null,
     collection, lease.owner, lease.fencingToken, lease.expiresAt));
   const results = await db.batch(statements);
-  const checkpoint = results?.[results.length - 1];
-  if (!checkpoint?.meta || Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
+  if (!Array.isArray(results) || results.length !== statements.length) {
+    throw new Error("Snapshot page batch returned an incomplete result set; candidate remains unpromoted.");
+  }
+  const documentResults = results.slice(0, rows.length);
+  if (documentResults.some(result => !result?.meta || Number(result.meta.changes) !== 1)) {
+    throw new Error("One or more snapshot document writes were rejected; candidate remains unpromoted.");
+  }
+  const checkpoint = results[rows.length];
+  if (!checkpoint?.meta || Number(checkpoint.meta.changes) !== 1) {
+    throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
+  }
   return { success: true, documentsStaged: rows.length, scanComplete: page.scanComplete, status: page.scanComplete ? "ready_to_reconcile" : "scanning", fallbackEligible: false };
 }
 
@@ -192,8 +201,14 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
   `).bind(now, collection, generation, state.snapshot_read_time,
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const results = await db.batch([reconcile, promote]);
-  const promotion = results?.[1];
-  if (!promotion?.meta || Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
+  if (!Array.isArray(results) || results.length !== 2 ||
+      !results[0]?.meta || !Number.isFinite(Number(results[0].meta.changes))) {
+    throw new Error("Snapshot reconciliation result could not be verified; active generation was not advanced.");
+  }
+  const promotion = results[1];
+  if (!promotion?.meta || Number(promotion.meta.changes) !== 1) {
+    throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
+  }
   return { success: true, generation, previousGeneration: previous, status: "complete", fallbackEligible: false,
     message: "Snapshot generation staged and reconciled for testing only; production fallback remains disabled." };
 }
