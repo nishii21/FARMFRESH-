@@ -51,3 +51,30 @@ test("sample comparison bounds and validates document IDs", async () => {
   await assert.rejects(()=>compareShadowDocuments({db,collection:"orders",documentIds:Array(26).fill("x"),readPrimaryDocument:async()=>null}),/between 1 and 25/);
   await assert.rejects(()=>compareShadowDocuments({db,collection:"orders",documentIds:["x","x"],readPrimaryDocument:async()=>null}),/unique/);
 });
+
+test("does not checkpoint a page when Firestore pagination fails", async () => {
+  const db=fakeDb({active_generation:4,scan_status:"scanning",next_page_token:"cursor"});
+  await assert.rejects(
+    ()=>replicateShadowPage({db,collection:"orders",listPage:async()=>{throw new Error("upstream unavailable");},decodeDocument:()=>({})}),
+    /upstream unavailable/
+  );
+  assert.equal(db.calls.length,0,"no D1 writes or cursor advance after upstream failure");
+});
+
+test("does not checkpoint a page when a document cannot be decoded", async () => {
+  const db=fakeDb({active_generation:4,scan_status:"scanning",next_page_token:"cursor"});
+  await assert.rejects(
+    ()=>replicateShadowPage({db,collection:"orders",listPage:async()=>({documents:[{name:"orders/o1"}],nextPageToken:"next"}),decodeDocument:()=>{throw new Error("decode failed");}}),
+    /decode failed/
+  );
+  assert.equal(db.calls.length,0,"no partial page writes or cursor advance after decode failure");
+});
+
+test("surfaces D1 batch failure instead of reporting a successful page", async () => {
+  const db=fakeDb({active_generation:4,scan_status:"scanning",next_page_token:"cursor"});
+  db.batch=async()=>{throw new Error("D1 batch failed");};
+  await assert.rejects(
+    ()=>replicateShadowPage({db,collection:"orders",listPage:async()=>({documents:[{name:"orders/o1"}],nextPageToken:"next"}),decodeDocument:()=>({id:"o1",data:{status:"new"}})}),
+    /D1 batch failed/
+  );
+});
