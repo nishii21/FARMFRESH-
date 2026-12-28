@@ -330,10 +330,39 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){const generation=window.adminLoginGeneration||0;const saved=localStorage.getItem("farmfreshAdminKey");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");if(!saved)return;adminKey=saved;$("message").textContent="Verifying saved Admin session…";try{const check=api("/admin/delivery-drivers");const timeout=new Promise((_,reject)=>setTimeout(()=>reject(Error("Session check timed out. Please login again.")),8000));await Promise.race([check,timeout]);if(generation!==(window.adminLoginGeneration||0))return;$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("message").textContent="";if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();await refresh();updateSupportRedDot();}catch(e){if(generation!==(window.adminLoginGeneration||0))return;$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");if(e.status===401||e.status===403){localStorage.removeItem("farmfreshAdminKey");$("message").textContent="Admin session expired. Please enter your Admin API key again.";}else{$("message").textContent=e.message+" Please login again; your saved session is retained.";}}finally{if(generation===(window.adminLoginGeneration||0))adminKey="";}}
+async function restoreAdminSession(){
+ const generation=window.adminLoginGeneration||0;
+ const saved=localStorage.getItem("farmfreshAdminKey");
+ $("sessionLoading").classList.add("hidden");
+ if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
+ adminKey=saved;
+ $("loginPanel").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("message").textContent="Restoring your Admin session…";
+ try{
+  await api("/admin/delivery-drivers");
+  if(generation!==(window.adminLoginGeneration||0))return;
+  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
+  await refresh();
+  if(generation!==(window.adminLoginGeneration||0))return;
+  updateSupportRedDot();
+  $("message").textContent="Admin session restored.";
+ }catch(e){
+  if(generation!==(window.adminLoginGeneration||0))return;
+  if(e.status===401||e.status===403){
+   localStorage.removeItem("farmfreshAdminKey");
+   adminKey="";
+   $("dashboard").classList.add("hidden");
+   $("loginPanel").classList.remove("hidden");
+   $("message").textContent="Admin session expired. Please login again.";
+  }else{
+   $("message").textContent=e.message+" Your Admin session is saved; tap Refresh to retry.";
+  }
+ }
+}
 document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="login-handler.js?v=10"></script>
+</script><script src="login-handler.js?v=11"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=10").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=11").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
