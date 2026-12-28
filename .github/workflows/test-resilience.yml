@@ -29,6 +29,8 @@ jobs:
         run: node --check worker/shadow-snapshot-generation.js
       - name: Check snapshot lease module syntax
         run: node --check worker/shadow-snapshot-lease.js
+      - name: Check snapshot projection module syntax
+        run: node --check worker/shadow-snapshot-projection.js
       - name: Validate inactive D1 shadow schema
         run: python tests/d1_shadow_schema_test.py
       - name: Validate point-in-time snapshot staging schema
