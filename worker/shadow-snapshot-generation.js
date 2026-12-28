@@ -17,7 +17,7 @@ export function planSnapshotReconciliation(previousIds, candidateIds) {
 function validateCollection(collection) {
   if (typeof collection !== "string" || !COLLECTION_RE.test(collection)) throw new Error("Invalid snapshot collection.");
   if (BLOCKED.has(collection)) throw new Error("Financial collection snapshot staging is disabled pending schema review.");
-  throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection, same-readTime verification, and lease fencing are implemented.");
+  throw new Error("Snapshot staging is fail-closed: no collection is approved until a privacy-safe projection and same-readTime verification are implemented and reviewed.");
 }
 
 async function requireCurrentLease({ db, collection, lease }) {
