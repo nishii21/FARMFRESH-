@@ -1,33 +1,25 @@
-# Frontend Firestore writer audit addendum
+# Frontend Firestore writer audit
 
-This addendum extends `firestore-mutation-path-inventory.md`. The four application source areas were inspected on branch `farmfresh-quota-failover-test-20261227`.
+Audit scope: active customer, farmer, delivery-partner, and admin app source paths on `farmfresh-quota-failover-test-20261227`.
 
-## Direct client-side Firestore mutation found
+## Findings and changes
 
-- **Customer app:** root `index.html`, function `startDeliverySharing()` (around line 1381) imports and exposes Firebase Firestore `doc` and `updateDoc`, then directly calls `updateDoc(doc(window.farmFreshDB, "orders", id), ...)` to write live delivery-location data to the `orders` collection.
-- This bypasses the Worker `saveDocument()` / `saveDocumentIfUnchanged()` helpers. A Worker-only change journal would miss these customer-browser writes.
-- The root page initializes Firestore SDK and exposes `addDoc`, `getDocs`, `onSnapshot`, and `updateDoc` globally. In the inspected source, the concrete direct mutation call found is the delivery-location `updateDoc`. The unused `addDoc` exposure should be removed or justified during any future client-write lockdown.
+- The customer app previously wrote live delivery-location updates directly to Firestore from `startDeliverySharing()`. This was moved to authenticated Worker route `POST /orders/delivery-location`.
+- The customer root `index.html` no longer initializes Firebase Firestore/Auth SDKs or exposes `farmFreshDB`, `farmFreshAuth`, or `farmFreshFirestore`. The live delivery-location function sends the customer session as an Authorization Bearer token.
+- The Worker route verifies a customer-role HMAC session using `verifyCustomerSession()`, confirms the order's `customerMobile` matches the session subject, validates latitude/longitude, and performs a conditional Firestore PATCH using the document `updateTime` precondition. It changes only the delivery-location fields and does not change order status.
+- **Follow-up bug found during authentication audit (2026-12-28):** the route's Authorization parser used an incorrectly escaped whitespace expression, so a normal `Bearer <token>` header could be passed to session verification with the scheme still attached. Fixed the parser to use the whitespace matcher and added a regression assertion. Awaiting the workflow result for that fix.
+- Farmer, delivery-partner, and inspected admin app source paths use Worker API routes for business mutations; no active direct Firestore SDK mutation calls were found in those inspected pages.
+- `index-backup.html` remains a historical backup containing old Firebase SDK examples. It is not a deployment source and should be clearly archived or removed only after backup-retention requirements are confirmed.
 
-## Other app areas inspected
+## Remaining security and consistency gaps
 
-- `farmer/app.js`: observed business mutations call Worker API routes; no direct Firestore SDK mutation call detected.
-- `delivery/index.html`: observed business mutations call Worker API routes; no direct Firestore SDK mutation call detected.
-- `admin/index.html` and the small admin pages `admin/farmer-payouts.html`, `admin/withdrawals.html`, `admin/verification.html`: observed business mutations call Worker API routes; no direct Firestore SDK mutation call detected.
-- The root customer `index.html` sends order, cancellation, support, farmer product/status, and seller location mutations to Worker routes, but the live delivery-location sharing function is a direct Firestore exception.
+- No `firebase.json`, `firestore.rules`, or other checked-in Firestore Security Rules file was found in the repository audit. The currently deployed Firebase Security Rules have **not** been verified; do not assume browser writes are blocked by rules.
+- The Worker business-write paths still use individual Firestore REST PATCH requests. Several multi-document business operations can partially complete; a complete atomic change-journal integration has not been implemented.
+- The proposed Firestore change journal, deletion tombstones, gap detection, durable D1 checkpointing, baseline cutover, and full write-path coverage remain design/implementation work.
+- A paginated Firestore collection scan and the `last_seen_generation` marker do not prove a consistent collection snapshot or authoritative deletion. The D1 shadow is not a safe failover source yet.
 
-## Required action before journal implementation
+## Safety status
 
-Route the direct customer delivery-location update through an authenticated Worker endpoint (or another controlled atomic commit boundary) and remove direct client Firestore write capability. Then search all remaining repository files, deployment scripts, and external integrations for Firestore SDK writes and verify Firestore Security Rules prevent unjournaled client writes. Do not enable fallback until this gap is closed and tested.
-
-**Safety:** documentation-only audit. No application code, Firestore rules/data, D1 data, or production deployment changed.
-
-## Follow-up verification — 2026-12-28
-
-- Customer live delivery-location sharing now calls `POST /orders/delivery-location` on the Worker with the customer session token. The Worker verifies the customer role, checks that the order belongs to that customer, validates coordinates, and uses `saveDocumentIfUnchanged()` before updating only the location fields.
-- The live customer `index.html` no longer imports or initializes Firebase Firestore/Auth SDKs and no longer exposes `farmFreshDB`, `farmFreshAuth`, or `farmFreshFirestore` on `window`. Its unused Firebase-ready wait path was removed.
-- Repository-wide app-source review of the farmer, delivery-partner, admin, and customer app pages found no other active frontend Firestore SDK write calls in the inspected application files.
-- `index-backup.html` is a historical backup file and still contains old Firebase SDK code, including direct write examples. It must not be used as a deployment source; consider removing or clearly archiving it separately after confirming repository backup-retention requirements.
-- The repository tree contains no `firebase.json`, `firestore.rules`, or other checked-in Firestore Security Rules file. The currently deployed Firebase Security Rules therefore remain unverified by this repository audit; do not assume client writes are blocked solely from this code review.
-- Worker-side business writes still use multiple independent Firestore PATCH operations for some multi-document actions. The atomic change-journal design is not implemented yet; this frontend cleanup alone does not make D1 fallback safe.
-
-**Code changes are test-branch-only.** No Firestore rules/data, D1 data, or production deployment was changed. Shadow fallback remains disabled.
+- All changes described here are on the test branch only.
+- No Firestore rules/data, D1 data, or production deployment was changed by this audit.
+- Keep `fallbackEligible:false`; do not route reads or writes to D1 as a production fallback until the consistency and recovery gates are proven.
