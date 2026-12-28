@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { planSnapshotReconciliation, beginSnapshotGeneration, stageSnapshotPage, finalizeSnapshotGeneration } from "../worker/shadow-snapshot-generation.js";
+import { nextSnapshotGeneration, planSnapshotReconciliation, beginSnapshotGeneration, stageSnapshotPage, finalizeSnapshotGeneration } from "../worker/shadow-snapshot-generation.js";
 
 const readTime = "2026-12-28T03:00:00.123456Z";
 
@@ -85,4 +85,12 @@ test("snapshot staging and promotion retain one readTime and reject stale candid
   assert.match(source, /validateSnapshotReadTime\(state\.snapshot_read_time, Date\.parse\(now\)\)/);
   assert.match(source, /state\.snapshot_read_time=\?/);
   assert.match(source, /candidate_generation=\? AND snapshot_read_time=\? AND status='ready_to_reconcile'/);
+});
+
+test("failed candidate generations are never reused", () => {
+  assert.equal(nextSnapshotGeneration(7, 8), 9);
+  assert.equal(nextSnapshotGeneration(8, null), 9);
+  assert.equal(nextSnapshotGeneration(0, 12), 13);
+  assert.throws(() => nextSnapshotGeneration(-1, 2), /non-negative/);
+  assert.throws(() => nextSnapshotGeneration(Number.MAX_SAFE_INTEGER, null), /overflow/);
 });
