@@ -1,6 +1,12 @@
 name: D1 snapshot runtime smoke test
 
 on:
+  push:
+    branches:
+      - farmfresh-quota-failover-test-20261227
+    paths:
+      - .github/workflows/d1-snapshot-runtime-smoke.yml
+      - scripts/d1-snapshot-runtime-smoke.mjs
   workflow_dispatch:
 
 permissions:
