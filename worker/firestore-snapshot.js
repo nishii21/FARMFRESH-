@@ -8,8 +8,8 @@ export function validateSnapshotReadTime(readTime, nowMs = Date.now(), maxAgeMs 
     throw new Error("Snapshot readTime must be RFC3339 UTC with microsecond precision.");
   }
   const parsed = Date.parse(readTime);
-  const normalized = new Date(parsed).toISOString().replace(/(\\.\\d{3})Z$/, "$1000Z");
-  if (!Number.isFinite(parsed) || normalized !== readTime || parsed > nowMs || nowMs - parsed > maxAgeMs) {
+  const calendarValid = Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 19) === readTime.slice(0, 19);
+  if (!calendarValid || parsed > nowMs || nowMs - parsed > maxAgeMs) {
     throw new Error("Snapshot readTime is expired or outside the safe execution window.");
   }
   return readTime;
