@@ -1072,28 +1072,7 @@ function renderFarmFreshCustomerOrderMaps(orders,targetId="orderList"){
 }
 function openFarmFreshDeliveryRoute(lat,lng){const a=Number(lat),b=Number(lng);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180){notify("ఈ order కి సరైన map location లేదు.",true);return;}const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(a+","+b)+"&travelmode=driving";window.open(url,"_blank","noopener");}
 function openFarmFreshCustomerReceipt(orderId){const o=(window.ffCustomerReceiptOrders||[]).find(x=>String(x.id)===String(orderId));if(!o)return notify("Receipt details unavailable. Please refresh orders.",true);openFarmFreshPrintableReceipt(o,"Customer Copy");}
-function openFarmFreshPrintableReceipt(o,copyLabel){const safe=s=>escapeHTML(s??"");const items=(o.items||[]).map(i=>`<tr><td>${safe(i.name||"Product")}</td><td>${Number(i.quantity||1)}</td><td>₹${Number(i.price||0).toFixed(2)}</td><td>₹${(Number(i.price||0)*Number(i.quantity||1)).toFixed(2)}</td></tr>`).join("");const d=o.createdAt?new Date(o.createdAt):null;const date=d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-IN"):"Not available";const w=window.open("","_blank","width=760,height=850");if(!w){notify("Please allow pop-ups to view the receipt.",true);return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>FarmFresh Receipt</title><style>body{font:15px Arial,sans-serif;color:#183323;padding:24px;max-width:720px;margin:auto}h1{color:#176b3a;margin-bottom:4px}.muted{color:#607267}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #d6e2d7;padding:9px;text-align:left}th{background:#edf6ed}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.print{background:#176b3a;color:#fff;border:0;padding:12px 18px;border-radius:8px;font-weight:bold}@media print{.print{display:none}body{padding:0}}</style></head><body><h1>🌿 FarmFresh</h1><p class="muted">Order Receipt · ${safe(copyLabel)}</p><hr><p><b>Order ID:</b> ${safe(o.id)}<br><b>Date:</b> ${safe(date)}<br><b>Customer:</b> ${safe(o.customerName||"Customer")}<br><b>Delivery Address:</b> ${safe(o.address||"—")}<br><b>Payment:</b> Cash on Delivery (COD)</p><table><thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${items||"<tr><td colspan=4>Item details unavailable</td></tr>"}</tbody></table><p class="total">Total: ₹${Number(o.total||0).toFixed(2)}</p><p class="muted">Thank you for choosing FarmFresh.</p><button class="print" onclick="window.print()">Print / Save as PDF</button>
-
-<script>
-/* Keep in-app navigation inside FarmFresh; Android back from Profile returns Home. */
-(function(){
- if(!history.state||!history.state.ffPage)history.replaceState({ffPage:"home"},"",location.href);
- const originalShowPage=window.showPage;
- if(typeof originalShowPage!=="function")return;
- let activePage=document.querySelector(".app-page.active")?.id?.replace("page-","")||"home";
- window.showPage=function(page,fromPopState){
-  const next=["home","shop","search","seller","orders","cart","delivery","profile"].includes(page)?page:"home";
-  if(!fromPopState&&next!==activePage){history.pushState({ffPage:next},"",location.href);}
-  originalShowPage(next);
-  activePage=next;
- };
- window.addEventListener("popstate",function(event){
-  const target=activePage==="profile"?"home":(event.state?.ffPage||"home");
-  window.showPage(target,true);
- });
-})();
-</script>
-</body></html>`);w.document.close();}
+function openFarmFreshPrintableReceipt(o,copyLabel){const safe=s=>escapeHTML(s??"");const items=(o.items||[]).map(i=>`<tr><td>${safe(i.name||"Product")}</td><td>${Number(i.quantity||1)}</td><td>₹${Number(i.price||0).toFixed(2)}</td><td>₹${(Number(i.price||0)*Number(i.quantity||1)).toFixed(2)}</td></tr>`).join("");const d=o.createdAt?new Date(o.createdAt):null;const date=d&&!Number.isNaN(d.getTime())?d.toLocaleString("en-IN"):"Not available";const w=window.open("","_blank","width=760,height=850");if(!w){notify("Please allow pop-ups to view the receipt.",true);return;}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>FarmFresh Receipt</title><style>body{font:15px Arial,sans-serif;color:#183323;padding:24px;max-width:720px;margin:auto}h1{color:#176b3a;margin-bottom:4px}.muted{color:#607267}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #d6e2d7;padding:9px;text-align:left}th{background:#edf6ed}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:20px}.print{background:#176b3a;color:#fff;border:0;padding:12px 18px;border-radius:8px;font-weight:bold}@media print{.print{display:none}body{padding:0}}</style></head><body><h1>🌿 FarmFresh</h1><p class="muted">Order Receipt · ${safe(copyLabel)}</p><hr><p><b>Order ID:</b> ${safe(o.id)}<br><b>Date:</b> ${safe(date)}<br><b>Customer:</b> ${safe(o.customerName||"Customer")}<br><b>Delivery Address:</b> ${safe(o.address||"—")}<br><b>Payment:</b> Cash on Delivery (COD)</p><table><thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>${items||"<tr><td colspan=4>Item details unavailable</td></tr>"}</tbody></table><p class="total">Total: ₹${Number(o.total||0).toFixed(2)}</p><p class="muted">Thank you for choosing FarmFresh.</p><button class="print" onclick="window.print()">Print / Save as PDF</button></body></html>`);w.document.close();}
 function renderFarmFreshOrders(orders,targetId="orderList"){
  const target=$(targetId);if(!target)return;
  orders=(orders||[]).slice();window.ffCustomerReceiptOrders=orders.slice();orders.sort((a,b)=>{const time=o=>{const v=o.createdAt||o.orderCreatedAt||o.updatedAt||0;const n=typeof v==="number"?v:Date.parse(v);return Number.isFinite(n)?n:0;};return time(b)-time(a);});
