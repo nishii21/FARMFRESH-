@@ -115,9 +115,12 @@ const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
 window.setAdminSessionKey=function(key){adminKey=key;};
 const $=id=>document.getElementById(id);
+function saveAdminSession(key){localStorage.setItem("farmfreshAdminKey",key);try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}}
+function readAdminSession(){let key=localStorage.getItem("farmfreshAdminKey")||"";if(!key){try{key=sessionStorage.getItem("farmfreshAdminKey")||""}catch(e){}}if(key){saveAdminSession(key);try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}}return key;}
+function clearAdminSession(){localStorage.removeItem("farmfreshAdminKey");try{sessionStorage.removeItem("farmfreshAdminKey")}catch(e){}}
 window.completeAdminLogin=async function(key){
  adminKey=key;
- localStorage.setItem("farmfreshAdminKey",key);
+ saveAdminSession(key);
  $("loginPanel").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
  $("message").textContent="Login successful. Loading Admin Dashboard…";
@@ -141,7 +144,7 @@ async function login(){
  const btn=$("loginBtn");btn.disabled=true;btn.textContent="Logging in…";
  try{
   await api("/admin/delivery-drivers");
-  localStorage.setItem("farmfreshAdminKey",adminKey);
+  saveAdminSession(adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
@@ -150,7 +153,7 @@ async function login(){
  finally{btn.disabled=false;btn.textContent="Login";}
 }
 function logout(){
- adminKey="";localStorage.removeItem("farmfreshAdminKey");$("adminKey").value="";
+ adminKey="";clearAdminSession();$("adminKey").value="";
  $("dashboard").classList.add("hidden");
  $("loginPanel").classList.remove("hidden");
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
@@ -332,7 +335,7 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
- const saved=localStorage.getItem("farmfreshAdminKey");
+ const saved=readAdminSession();
  $("sessionLoading").classList.add("hidden");
  if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
  adminKey=saved;
@@ -350,7 +353,7 @@ async function restoreAdminSession(){
  }catch(e){
   if(generation!==(window.adminLoginGeneration||0))return;
   if(e.status===401||e.status===403){
-   localStorage.removeItem("farmfreshAdminKey");
+   clearAdminSession();
    adminKey="";
    $("dashboard").classList.add("hidden");
    $("loginPanel").classList.remove("hidden");
