@@ -84,6 +84,16 @@ test("completed scan remains explicitly ineligible for fallback", async () => {
   assert.equal(db.calls.some(x => /DELETE FROM firestore_shadow_documents/i.test(x.sql)), false);
 });
 
+test("blocks wallet transaction replication before acquiring a lease", async () => {
+  const db = fakeDb(null);
+  await assert.rejects(() => replicateShadowPage({
+    db, collection: "deliveryWalletTransactions",
+    listPage: async () => ({ documents: [] }),
+    decodeDocument: () => ({ id: "wallet-1", data: { amount: 10 } })
+  }), /Financial wallet replication is disabled/);
+  assert.equal(db.calls.length, 0);
+});
+
 test("rejects invalid collection identifiers without acquiring a lease", async () => {
   const db = fakeDb(null);
   await assert.rejects(() => replicateShadowPage({
