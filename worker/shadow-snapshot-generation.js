@@ -41,7 +41,8 @@ async function requireCurrentLease({ db, collection, lease, now = new Date().toI
     throw new Error("A valid collection-scoped snapshot lease is required.");
   }
   await assertSnapshotLease({
-    db, collection, owner: lease.owner, fencingToken: lease.fencingToken
+    db, collection, owner: lease.owner, fencingToken: lease.fencingToken,
+    clock: () => Date.parse(now)
   });
   if (Date.parse(lease.expiresAt) <= Date.parse(now)) {
     throw new Error("Snapshot lease is expired before the D1 operation.");
