@@ -16,8 +16,7 @@ async function handleAdminLogin(){
   if(!response.ok||!data.success)throw new Error(data.error||("Login failed (HTTP "+response.status+")."));
   // Complete the authenticated transition here; do not depend on a second
   // inline-script bridge being registered successfully.
-  localStorage.setItem("farmfreshAdminKey",key);
-  try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}
+  await window.FarmFreshAdminSession.save(key);
   if(typeof window.setAdminSessionKey==="function")window.setAdminSessionKey(key);
   const loginPanel=byId("loginPanel");
   const dashboard=byId("dashboard");
