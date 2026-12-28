@@ -62,6 +62,8 @@ test("only a complete scan can reconcile and promote; tombstones are generation-
   assert.equal(result.generation,5);
   assert.equal(result.fallbackEligible,false);
   assert.match(db.calls[0].sql,/NOT EXISTS/);
+  assert.match(db.calls[0].sql,/candidate_generation=\?/);
+  assert.match(db.calls[0].sql,/status='ready_to_reconcile'/);
   assert.match(db.calls[0].sql,/is_deleted=1/);
   assert.match(db.calls[1].sql,/active_generation=candidate_generation/);
 });
