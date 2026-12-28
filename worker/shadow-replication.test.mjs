@@ -68,3 +68,5 @@ test("products projection rejects malformed records and unreviewed collections",
   assert.throws(() => projectShadowDocument("products", { name: "Tomato", price: "35" }), /invalid price/);
   assert.throws(() => projectShadowDocument("products", { name: "Tomato", price: 35, stockQuantity: "12" }), /invalid stockQuantity/);
 });
+
+// Keep the isolated safety workflow triggered alongside repository-level regression tests.
