@@ -110,3 +110,18 @@ test("requires exact readTime on the terminal marker and rejects trailing items"
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime }, { readTime }], { projectId, collection, readTime }), /final response item/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime: "2026-12-28T00:00:01.123456Z" }], { projectId, collection, readTime }), /did not match/);
 });
+
+test("a full final page is completed by a terminal empty page without retaining its cursor", () => {
+  const rows = Array.from({ length: 2 }, (_, i) => ({ document: doc(String(i)) }));
+  const first = parseFirestoreSnapshotPage([...rows, { done: true, readTime }], {
+    projectId, collection, pageSize: 2, readTime
+  });
+  assert.equal(first.scanComplete, false);
+  assert.equal(first.nextCursor, doc("1").name);
+  const last = parseFirestoreSnapshotPage([{ done: true, readTime }], {
+    projectId, collection, pageSize: 2, readTime, previousCursor: first.nextCursor
+  });
+  assert.equal(last.scanComplete, true);
+  assert.equal(last.nextCursor, "");
+  assert.equal(last.documents.length, 0);
+});
