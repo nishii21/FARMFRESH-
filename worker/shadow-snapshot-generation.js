@@ -46,7 +46,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
   await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   validateSnapshotReadTime(readTime, Date.parse(now));
-  const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  const state = await db.prepare("SELECT active_generation, candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
   const generation = Number(state?.active_generation || 0) + 1;
   const result = await db.prepare(`
@@ -81,7 +81,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
   validateCollection(collection);
   await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
-  if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean") throw new Error("A validated Firestore snapshot page is required.");
+  if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean" || page.readTime !== readTime) throw new Error("A validated Firestore snapshot page with the exact fixed readTime is required.");
   if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
   if (page.nextCursor && page.nextCursor <= expectedCursor) throw new Error("Snapshot cursor must advance monotonically.");
   const rows = validateDocuments(page.documents);
@@ -128,7 +128,8 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
   await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
-  if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile") throw new Error("Only a fully scanned candidate can be reconciled.");
+  if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile" || !state.snapshot_read_time) throw new Error("Only a fully scanned candidate can be reconciled.");
+  validateSnapshotReadTime(state.snapshot_read_time, Date.parse(now));
   const previous = Number(state.active_generation || 0);
   const reconcile = db.prepare(`
     INSERT INTO firestore_shadow_snapshot_documents
@@ -143,7 +144,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
       )
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_snapshot_state state
-        WHERE state.source_collection=? AND state.candidate_generation=? AND state.status='ready_to_reconcile'
+        WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='ready_to_reconcile'
       )
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
@@ -158,7 +159,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
     UPDATE firestore_shadow_snapshot_state
     SET active_generation=candidate_generation, candidate_generation=NULL,
         snapshot_cursor=NULL, status='complete', updated_at=?
-    WHERE source_collection=? AND candidate_generation=? AND status='ready_to_reconcile'
+    WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND status='ready_to_reconcile'
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
