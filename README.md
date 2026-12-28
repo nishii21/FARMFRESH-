@@ -16,7 +16,7 @@ The branch `farmfresh-quota-failover-test-20261227` contains quota/error handlin
 
 ### Required gates before any D1 snapshot staging
 1. Define and review a strict field-level projection for each proposed collection. Reject unknown fields and test that personal/contact/location/payment fields cannot enter D1.
-2. Read every page using one immutable Firestore `readTime`; verify every page and the terminal marker belongs to that exact snapshot.
+2. Read every page using one immutable Firestore `readTime`; the query parser now rejects mismatched per-item timestamps and requires the final `done` marker to confirm the exact requested `readTime`. The caller must persist and reuse that same timestamp for every page.
 3. Add a per-collection lease with monotonically increasing fencing tokens. Every D1 write, checkpoint, reconciliation, and promotion must prove the current unexpired token.
 4. Verify the complete candidate snapshot and its freshness before reconciling deletions or promoting a generation. Partial, stale, failed, or mismatched scans must leave the active generation untouched.
 5. Add adversarial tests for stale workers, lease expiry, duplicate/out-of-order pages, readTime mismatch, incomplete scans, projection leaks, and failed promotion.
