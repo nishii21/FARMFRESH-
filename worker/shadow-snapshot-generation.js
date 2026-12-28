@@ -56,7 +56,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
     WHERE EXISTS (
       SELECT 1 FROM firestore_shadow_replication_leases lease
       WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-        AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+        AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
     )
     ON CONFLICT(source_collection) DO UPDATE SET
       candidate_generation=excluded.candidate_generation,
@@ -66,11 +66,11 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
   `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now).run();
+    collection, lease.owner, lease.fencingToken, lease.expiresAt,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt).run();
   if (result?.meta && Number(result.meta.changes) !== 1) {
     throw new Error("Another snapshot generation started concurrently; this candidate was not created.");
   }
@@ -94,17 +94,17 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
     WHERE EXISTS (
       SELECT 1 FROM firestore_shadow_replication_leases lease
       WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-        AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+        AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
     )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, is_deleted=0
       WHERE EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
   `).bind(collection, generation, row.id, row.updateTime, row.payload,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt,
     collection, lease.owner, lease.fencingToken, lease.expiresAt, now));
   statements.push(db.prepare(`
     UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
@@ -112,7 +112,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
   `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now,
     collection, generation, readTime, expectedCursor || null,
@@ -148,7 +148,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
@@ -162,7 +162,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
       AND EXISTS (
         SELECT 1 FROM firestore_shadow_replication_leases lease
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
-          AND lease.lease_expires_at=? AND lease.lease_expires_at>?
+          AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
   `).bind(now, collection, generation,
     collection, lease.owner, lease.fencingToken, lease.expiresAt, now);
