@@ -35,7 +35,7 @@ function validateDocuments(documents) {
 export async function beginSnapshotGeneration({ db, collection, readTime, now = new Date().toISOString() }) {
   validateCollection(collection);
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
-  if (typeof readTime !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(readTime)) throw new Error("A fixed microsecond-precision readTime is required.");
+  validateSnapshotReadTime(readTime, Date.parse(now));
   const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
   if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
   const generation = Number(state?.active_generation || 0) + 1;
