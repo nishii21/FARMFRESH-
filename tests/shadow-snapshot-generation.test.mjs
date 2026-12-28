@@ -56,3 +56,13 @@ test("snapshot module contains no raw Firestore document serialization", () => {
   assert.doesNotMatch(source, /JSON\\.stringify\\(doc\\)/);
   assert.match(source, /Raw Firestore document persistence is disabled/);
 });
+
+test("snapshot generation entry points require the current collection-scoped fencing lease", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.match(source, /import \{ assertSnapshotLease \} from "\.\/shadow-snapshot-lease\.js"/);
+  assert.match(source, /function requireCurrentLease/);
+  assert.match(source, /beginSnapshotGeneration\(\{[^}]*lease/);
+  assert.match(source, /stageSnapshotPage\(\{[^}]*lease/);
+  assert.match(source, /finalizeSnapshotGeneration\(\{[^}]*lease/);
+  assert.equal((source.match(/await requireCurrentLease\(\{ db, collection, lease \}\)/g) || []).length, 3);
+});
