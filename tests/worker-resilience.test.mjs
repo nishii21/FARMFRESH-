@@ -106,7 +106,7 @@ test("shadow replication without the server secret remains inaccessible", async 
 
 
 test("customer delivery-location updates are authenticated and ownership-scoped in the Worker", () => {
-  assert.match(source, /path === "\\/orders\\/delivery-location" && request\.method === "POST"/);
+  assert.ok(source.includes('path === "/orders/delivery-location" && request.method === "POST"'));
   assert.match(source, /verifyCustomerSession\(customerToken, env\)/);
   assert.match(source, /normalizeMobile\(order\.customerMobile\) !== normalizeMobile\(customerMobile\)/);
   assert.match(source, /saveDocumentIfUnchanged\(env,"orders",orderId/);
@@ -119,6 +119,6 @@ test("customer delivery-location sharing no longer writes directly through Fireb
   const end = page.indexOf("function stopDeliverySharing()", start);
   assert.ok(start >= 0 && end > start, "delivery sharing function should exist");
   const sharingFunction = page.slice(start, end);
-  assert.match(sharingFunction, /\\/orders\\/delivery-location/);
+  assert.ok(sharingFunction.includes('"/orders/delivery-location"'));
   assert.doesNotMatch(sharingFunction, /updateDoc|farmFreshFirestore|farmFreshDB/);
 });
