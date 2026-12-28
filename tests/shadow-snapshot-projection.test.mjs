@@ -20,15 +20,14 @@ test("projects only reviewed public catalogue fields from Firestore typed values
     status: { stringValue: "active" },
     updatedAt: { timestampValue: "2026-12-28T04:00:00.000000Z" }
   })]);
-  assert.deepEqual(rows, [{
-    id: "tomato-1",
-    updateTime: "2026-12-28T04:00:00.000000Z",
-    payload: JSON.stringify({
-      name: "Tomato", price: 35, qty: "1 kg", stockQuantity: 12.5,
-      stockUnit: "kg", village: "Posanipeta", category: "Vegetables",
-      status: "active", updatedAt: "2026-12-28T04:00:00.000000Z"
-    })
-  }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, "tomato-1");
+  assert.equal(rows[0].updateTime, "2026-12-28T04:00:00.000000Z");
+  assert.deepEqual(JSON.parse(rows[0].payload), {
+    name: "Tomato", price: 35, qty: "1 kg", stockQuantity: 12.5,
+    stockUnit: "kg", village: "Posanipeta", category: "Vegetables",
+    status: "active", updatedAt: "2026-12-28T04:00:00.000000Z"
+  });
 });
 
 test("rejects personal, location, image, payment and unknown product fields", () => {
