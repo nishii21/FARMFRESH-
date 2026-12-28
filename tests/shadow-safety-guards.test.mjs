@@ -13,11 +13,13 @@ test("shadow replication remains explicitly non-authoritative", () => {
   assert.doesNotMatch(copier, /DELETE\s+FROM\s+firestore_shadow_documents/i);
 });
 
-test("financial collections are blocked from shadow replication allowlists", () => {
-  for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
-    assert.match(copier, new RegExp(name));
+test("only explicitly approved products collection can be shadow replicated", () => {
+  assert.match(copier, /APPROVED_SHADOW_COLLECTIONS\s*=\s*new Set\(\[\s*"products"\s*\]\)/);
+  assert.match(copier, /isShadowCollectionApproved\(collection\)/);
+  for (const name of ["customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
+    assert.doesNotMatch(copier, new RegExp('new Set\\(\\[[^\\]]*"' + name + '"'));
   }
-  const allowlists = [...worker.matchAll(/const allowed = new Set\(\[([^\]]+)\]\)/g)].map(match => match[1]);
+  const allowlists = [...worker.matchAll(/const allowed = new Set\\(\\[([^\\]]+)\\]\\)/g)].map(match => match[1]);
   assert.ok(allowlists.length >= 2, "both internal shadow routes must have explicit collection allowlists");
   for (const list of allowlists) {
     for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
