@@ -2,6 +2,7 @@
 set -eu
 rm -rf dist
 mkdir -p dist/icons
+cp farmfresh-theme.css dist/farmfresh-theme.css
 cp delivery/sw.js dist/sw.js
 cp delivery/install-prompt.js dist/install-prompt.js
 cp maps-config.js dist/maps-config.js
@@ -16,6 +17,8 @@ sed \
   -e 's|../icons/|icons/|g' \
   -e 's|<head>|<head><script>window.FARMFRESH_APP_ROLE="Delivery Partner";</script>|' \
   delivery/index.html > dist/index.html
+# Apply the shared FarmFresh visual theme to the Partner app.
+sed -i 's|</head>|<link rel="stylesheet" href="farmfresh-theme.css?v=1"></head>|' dist/index.html
 # Public search metadata for the Delivery Partner app (no delivery workflow changes).
 sed -i 's|<title>FarmFresh Delivery Partner</title>|<title>FarmFresh Delivery Partner App – Official App</title><meta name="description" content="Official FarmFresh Delivery Partner App. Delivery partners can go online, receive delivery offers and complete customer orders."><meta name="robots" content="index,follow"><link rel="canonical" href="https://farmfresh-partner.pages.dev/"><meta property="og:title" content="FarmFresh Delivery Partner App"><meta property="og:description" content="Receive and complete local FarmFresh delivery requests."><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FarmFresh Delivery Partner App","applicationCategory":"BusinessApplication","operatingSystem":"Android, Web"}</script>|' dist/index.html
 # Google Search Console ownership verification for Delivery Partner app.
