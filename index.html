@@ -586,7 +586,12 @@ nav button.active{box-shadow:0 4px 12px rgba(18,79,44,.2)}
   <button type="button" class="secondary" onclick="submitCustomerCancellationRequest()">Send Cancellation Request</button>
   <div id="customerCancelStatus" class="small" aria-live="polite" style="margin:8px 0;color:#176b3a;font-weight:bold"></div>
   <div id="customerSupportStatus" class="small" aria-live="polite" style="margin:9px 0;color:#176b3a;font-weight:bold"></div>
-  <div id="customerSupportReplies"></div>
+  <div class="row" style="align-items:center;justify-content:space-between;margin-top:12px"><h4 style="margin:4px 0;color:#176b3a">📩 Current Messages</h4><button type="button" class="secondary" id="customerSupportHistoryButton" onclick="toggleCustomerSupportHistory()">🕘 History</button></div>
+  <div id="customerSupportReplies" aria-live="polite"></div>
+  <section id="customerSupportHistoryPanel" class="hidden" style="margin-top:12px;padding-top:10px;border-top:1px solid #dce8dc">
+   <h4 style="margin:4px 0;color:#176b3a">🕘 Resolved Message History</h4>
+   <div id="customerSupportHistory"></div>
+  </section>
  </section>
 </div>
 
@@ -666,11 +671,27 @@ async function sendFarmFreshSupport(role){
  try{const r=await fetch(WORKER_URL+"/support/messages",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({role,subject,message})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not send message");$(boxId+"Message").value="";if(status)status.textContent="మీ సందేశం Admin‌కు చేరింది.";await loadFarmFreshSupport(role);}
  catch(e){if(status)status.textContent=e.message;}
 }
+function toggleCustomerSupportHistory(){
+ const panel=$("customerSupportHistoryPanel"),button=$("customerSupportHistoryButton");
+ if(!panel)return;
+ const opening=panel.classList.contains("hidden");
+ panel.classList.toggle("hidden",!opening);
+ if(button)button.textContent=opening?"✕ Close History":"🕘 History";
+}
 async function loadFarmFreshSupport(role){
- const token=window.farmFreshCustomerSessionToken||localStorage.getItem("farmfreshCustomerSessionToken")||"",out=$("customerSupportReplies"),status=$("customerSupportStatus");
+ const token=window.farmFreshCustomerSessionToken||localStorage.getItem("farmFreshCustomerSessionToken")||"",out=$("customerSupportReplies"),history=$("customerSupportHistory"),status=$("customerSupportStatus");
  if(!token){if(status)status.textContent="Please login again.";return;}
- try{const r=await fetch(WORKER_URL+"/support/messages?role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not load messages");out.innerHTML=(d.messages||[]).map(t=>"<article style='border-top:1px solid #ddd;padding:8px 0'><b>"+String(t.subject||"Support").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</b><p>"+String(t.message||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p><small>Status: "+String(t.status||"pending")+"</small>"+(t.replies||[]).map(x=>"<p><b>FarmFresh Admin:</b> "+String(x.message||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>").join("")+"</article>").join("")||"No support messages yet.";}
- catch(e){if(status)status.textContent=e.message;}
+ try{
+  const r=await fetch(WORKER_URL+"/support/messages?role="+encodeURIComponent(role),{headers:{Authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"Could not load messages");
+  const rows=Array.isArray(d.messages)?d.messages:[];
+  const escapeSupport=value=>String(value??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const renderTicket=t=>"<article style='border:1px solid #dce8dc;border-radius:14px;background:#f5faf5;padding:10px;margin:9px 0'><b>"+escapeSupport(t.subject||"Support")+"</b><p style='white-space:pre-wrap'>"+escapeSupport(t.message||"")+"</p><small>Status: "+escapeSupport(t.status||"pending")+"</small>"+(Array.isArray(t.replies)?t.replies.map(x=>"<p><b>FarmFresh Admin:</b> "+escapeSupport(x.message||"")+"</p>").join(""):"")+"</article>";
+  const active=rows.filter(t=>String(t.status||"pending").toLowerCase()!=="resolved");
+  const resolved=rows.filter(t=>String(t.status||"").toLowerCase()==="resolved");
+  if(out)out.innerHTML=active.map(renderTicket).join("")||"<p class='small'>ప్రస్తుతం కొత్త support messages లేవు.</p>";
+  if(history)history.innerHTML=resolved.map(renderTicket).join("")||"<p class='small'>Resolved messages history ఇంకా లేదు.</p>";
+ }catch(e){if(status)status.textContent=e.message;}
 }
 function showFarmHelp(){toggleFarmMenu(true);notify("Help: For order support, open My Orders. For address support, open Delivery Location. Official customer care contact will be added after confirmation.");}
 function getHomeCurrentLocation(){getMyLocation();$("homeLocationMessage").textContent="Map open అవుతోంది... మీ current location కోసం permission ఇవ్వండి.";}
