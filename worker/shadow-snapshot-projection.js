@@ -11,16 +11,29 @@ function decodeSafeValue(value, fieldName) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Unsupported Firestore value for product field " + fieldName + ".");
   }
-  if (Object.hasOwn(value, "stringValue")) return value.stringValue;
-  if (Object.hasOwn(value, "booleanValue")) return value.booleanValue;
-  if (Object.hasOwn(value, "nullValue")) return null;
-  if (Object.hasOwn(value, "timestampValue")) return value.timestampValue;
-  if (Object.hasOwn(value, "integerValue")) {
+  const typedKeys = ["stringValue", "booleanValue", "nullValue", "timestampValue", "integerValue", "doubleValue", "bytesValue", "referenceValue", "geoPointValue", "arrayValue", "mapValue"].filter(key => Object.hasOwn(value, key));
+  if (typedKeys.length !== 1) throw new Error("Firestore product field " + fieldName + " must contain exactly one typed value.");
+  const type = typedKeys[0];
+  if (type === "stringValue") {
+    if (typeof value.stringValue !== "string") throw new Error("Invalid string in product field " + fieldName + ".");
+    return value.stringValue;
+  }
+  if (type === "booleanValue") {
+    if (typeof value.booleanValue !== "boolean") throw new Error("Invalid boolean in product field " + fieldName + ".");
+    return value.booleanValue;
+  }
+  if (type === "nullValue") return null;
+  if (type === "timestampValue") {
+    if (typeof value.timestampValue !== "string" || !Number.isFinite(Date.parse(value.timestampValue))) throw new Error("Invalid timestamp in product field " + fieldName + ".");
+    return value.timestampValue;
+  }
+  if (type === "integerValue") {
+    if (typeof value.integerValue !== "string" || !/^-?\\d+$/.test(value.integerValue)) throw new Error("Invalid integer in product field " + fieldName + ".");
     const number = Number(value.integerValue);
     if (!Number.isSafeInteger(number)) throw new Error("Unsafe integer in product field " + fieldName + ".");
     return number;
   }
-  if (Object.hasOwn(value, "doubleValue")) {
+  if (type === "doubleValue") {
     const number = Number(value.doubleValue);
     if (!Number.isFinite(number)) throw new Error("Invalid number in product field " + fieldName + ".");
     return number;
