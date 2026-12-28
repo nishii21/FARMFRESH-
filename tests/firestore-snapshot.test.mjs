@@ -62,3 +62,41 @@ test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered
   assert.throws(() => parseFirestoreSnapshotPage([{ readTime: "2026-12-28T00:00:01.123456Z", done: true }], { projectId, collection, readTime }), /did not match/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 1 }), /exceeded/);
 });
+
+import { fetchFirestoreSnapshotPage } from "../worker/firestore-snapshot.js";
+
+test("executes the exact authenticated Firestore REST runQuery contract", async () => {
+  let captured;
+  const page = await fetchFirestoreSnapshotPage({
+    projectId, collection, readTime, pageSize: 10,
+    accessToken: "test-only-token", nowMs: now,
+    fetchImpl: async (url, options) => {
+      captured = { url, options };
+      return { ok: true, json: async () => [{ document: doc("a") }, { done: true }] };
+    }
+  });
+  assert.equal(captured.url, `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`);
+  assert.equal(captured.options.method, "POST");
+  assert.equal(captured.options.headers.Authorization, "Bearer test-only-token");
+  assert.equal(captured.options.headers["Content-Type"], "application/json");
+  const body = JSON.parse(captured.options.body);
+  assert.equal(body.readTime, readTime);
+  assert.equal(body.structuredQuery.limit, 10);
+  assert.deepEqual(page.documents.map(x => x.name), [doc("a").name]);
+  assert.equal(page.scanComplete, true);
+});
+
+test("does not call Firestore when token or snapshot inputs are invalid", async () => {
+  let called = false;
+  const fetchImpl = async () => { called = true; throw new Error("must not call"); };
+  await assert.rejects(fetchFirestoreSnapshotPage({ projectId, collection, readTime, accessToken: "", fetchImpl, nowMs: now }), /access token/);
+  await assert.rejects(fetchFirestoreSnapshotPage({ projectId, collection, readTime: "bad", accessToken: "token", fetchImpl, nowMs: now }), /RFC3339/);
+  assert.equal(called, false);
+});
+
+test("surfaces Firestore HTTP errors without treating them as empty pages", async () => {
+  await assert.rejects(fetchFirestoreSnapshotPage({
+    projectId, collection, readTime, accessToken: "token", nowMs: now,
+    fetchImpl: async () => ({ ok: false, status: 503, text: async () => "temporarily unavailable" })
+  }), /HTTP 503/);
+});
