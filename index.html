@@ -1725,7 +1725,7 @@ function initFarmFreshOfferAutoScroll(){
   window.ffOfferAutoScrollState={timer:0,resumeTimer:0,rail};
   const state=window.ffOfferAutoScrollState;
   const cards=()=>Array.from(rail.querySelectorAll(".offer-slide"));
-  state.advance=()=>{if(!document.getElementById("page-home")?.classList.contains("active")||document.hidden)return;const items=cards();if(items.length<2)return;const step=items[0].getBoundingClientRect().width+10;const max=rail.scrollWidth-rail.clientWidth;const next=rail.scrollLeft+step;rail.scrollTo({left:next>=max-8?0:next,behavior:"smooth"});};
+  state.advance=()=>{if(!document.getElementById("page-home")?.classList.contains("active")||document.hidden)return;const items=cards();if(items.length<2)return;const step=items[0].getBoundingClientRect().width+10;const max=Math.max(0,rail.scrollWidth-rail.clientWidth);const atEnd=rail.scrollLeft>=max-8;const next=atEnd?0:Math.min(max,rail.scrollLeft+step);rail.scrollTo({left:next,behavior:"smooth"});};
   state.start=()=>{if(state.timer)clearInterval(state.timer);if(state.resumeTimer)clearTimeout(state.resumeTimer);state.resumeTimer=0;if(!document.hidden&&document.getElementById("page-home")?.classList.contains("active"))state.timer=setInterval(state.advance,3000);};
   state.stop=()=>{if(state.timer)clearInterval(state.timer);state.timer=0;};
   state.pause=()=>{state.stop();if(state.resumeTimer)clearTimeout(state.resumeTimer);state.resumeTimer=setTimeout(state.start,1800);};
