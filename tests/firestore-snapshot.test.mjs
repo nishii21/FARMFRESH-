@@ -41,7 +41,7 @@ test("rejects invalid project, collection, cursor and page size", () => {
 });
 
 test("parses terminal page and returns exclusive resume cursor", () => {
-  const page = parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, readTime, pageSize: 100 });
+  const page = parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true, readTime }], { projectId, collection, readTime, pageSize: 100 });
   assert.equal(page.documents.length, 2);
   assert.equal(page.nextCursor, "");
   assert.equal(page.scanComplete, true);
@@ -49,7 +49,7 @@ test("parses terminal page and returns exclusive resume cursor", () => {
 
 test("full page retains last name as next exclusive cursor", () => {
   const rows = Array.from({ length: 2 }, (_, i) => ({ document: doc(String(i)) }));
-  const page = parseFirestoreSnapshotPage([...rows, { done: true }], { projectId, collection, pageSize: 2 });
+  const page = parseFirestoreSnapshotPage([...rows, { done: true }], { projectId, collection, pageSize: 2, readTime });
   assert.equal(page.nextCursor, doc("1").name);
   assert.equal(page.scanComplete, false);
 });
@@ -57,10 +57,10 @@ test("full page retains last name as next exclusive cursor", () => {
 test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered pages", () => {
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection }), /terminal done/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection }), /outside/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true }], { projectId, collection }), /strictly increasing/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true, readTime }], { projectId, collection }), /strictly increasing/);
   assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection, readTime }), /invalid or failed/);
   assert.throws(() => parseFirestoreSnapshotPage([{ readTime: "2026-12-28T00:00:01.123456Z", done: true }], { projectId, collection, readTime }), /did not match/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 1 }), /exceeded/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true, readTime }], { projectId, collection, pageSize: 1 }), /exceeded/);
 });
 
 import { fetchFirestoreSnapshotPage } from "../worker/firestore-snapshot.js";
@@ -72,7 +72,7 @@ test("executes the exact authenticated Firestore REST runQuery contract", async 
     accessToken: "test-only-token", nowMs: now,
     fetchImpl: async (url, options) => {
       captured = { url, options };
-      return { ok: true, json: async () => [{ document: doc("a") }, { done: true }] };
+      return { ok: true, json: async () => [{ document: doc("a") }, { done: true, readTime }] };
     }
   });
   assert.equal(captured.url, `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`);
@@ -99,4 +99,10 @@ test("surfaces Firestore HTTP errors without treating them as empty pages", asyn
     projectId, collection, readTime, accessToken: "token", nowMs: now,
     fetchImpl: async () => ({ ok: false, status: 503, text: async () => "temporarily unavailable" })
   }), /HTTP 503/);
+});
+
+test("requires exact readTime on the terminal marker and rejects trailing items", () => {
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true }], { projectId, collection, readTime }), /terminal marker/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime }, { readTime }], { projectId, collection, readTime }), /final response item/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { done: true, readTime: "2026-12-28T00:00:01.123456Z" }], { projectId, collection, readTime }), /exact requested readTime/);
 });
