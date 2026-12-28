@@ -7,6 +7,7 @@ on:
     paths:
       - worker/shadow-replication.js
       - worker/shadow-replication.test.mjs
+      - tests/shadow-replication.test.mjs
       - .github/workflows/test-shadow-collection-safety.yml
   workflow_dispatch:
 
