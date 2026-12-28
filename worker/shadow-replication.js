@@ -1,6 +1,13 @@
 // Test-only bounded Firestore -> D1 copier. Never deletes rows or enables fallback.
 const DEFAULT_LEASE_MS = 5 * 60 * 1000;
 
+// Explicit opt-in: only catalog products are approved until a reviewed, tested
+// field-level projection exists for each additional collection.
+const APPROVED_SHADOW_COLLECTIONS = new Set(["products"]);
+export function isShadowCollectionApproved(collection) {
+  return typeof collection === "string" && APPROVED_SHADOW_COLLECTIONS.has(collection);
+}
+
 function isoAt(clock) { return new Date(clock()).toISOString(); }
 
 async function acquireLease(db, collection, owner, clock, leaseMs) {
@@ -38,12 +45,8 @@ export async function replicateShadowPage({
 }) {
   if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") throw new Error("D1 shadow binding is unavailable.");
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(collection)) throw new Error("Invalid collection.");
-  // Only the non-personal products catalog is currently approved for shadow copying.
-  // Customer, farmer, driver, verification, order, and all financial collections may
-  // contain personal, operational, or payment data. Keep them blocked until a
-  // collection-specific field allowlist/redaction policy and tests are reviewed.
-  const approvedShadowCollections = new Set(["products"]);
-  if (!approvedShadowCollections.has(collection)) {
+  // Customer, farmer, driver, verification, order, and financial collections remain blocked.
+  if (!isShadowCollectionApproved(collection)) {
     throw new Error("Shadow replication is disabled for this collection until its field-level allowlist and redaction tests are approved.");
   }
   if (typeof listPage !== "function" || typeof decodeDocument !== "function") throw new Error("Replication adapters are unavailable.");
