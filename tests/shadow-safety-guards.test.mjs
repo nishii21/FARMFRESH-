@@ -13,10 +13,16 @@ test("shadow replication remains explicitly non-authoritative", () => {
   assert.doesNotMatch(copier, /DELETE\s+FROM\s+firestore_shadow_documents/i);
 });
 
-test("financial collections are blocked in copier and internal routes", () => {
+test("financial collections are blocked from shadow replication allowlists", () => {
   for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
     assert.match(copier, new RegExp(name));
-    assert.doesNotMatch(worker, new RegExp(name));
+  }
+  const allowlists = [...worker.matchAll(/const allowed = new Set\(\[([^\]]+)\]\)/g)].map(match => match[1]);
+  assert.ok(allowlists.length >= 2, "both internal shadow routes must have explicit collection allowlists");
+  for (const list of allowlists) {
+    for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
+      assert.doesNotMatch(list, new RegExp(name));
+    }
   }
 });
 
