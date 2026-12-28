@@ -45,6 +45,7 @@ test("parses terminal page and returns exclusive resume cursor", () => {
   assert.equal(page.documents.length, 2);
   assert.equal(page.nextCursor, "");
   assert.equal(page.scanComplete, true);
+  assert.equal(page.readTime, readTime);
 });
 
 test("full page retains last name as next exclusive cursor", () => {
@@ -52,6 +53,7 @@ test("full page retains last name as next exclusive cursor", () => {
   const page = parseFirestoreSnapshotPage([...rows, { done: true, readTime }], { projectId, collection, pageSize: 2, readTime });
   assert.equal(page.nextCursor, doc("1").name);
   assert.equal(page.scanComplete, false);
+  assert.equal(page.readTime, readTime);
 });
 
 test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered pages", () => {
