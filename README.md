@@ -20,7 +20,7 @@ The branch `farmfresh-quota-failover-test-20261227` contains quota/error handlin
 3. Per-collection leases use monotonically increasing fencing tokens. Snapshot inserts/upserts, checkpoints, reconciliation, and promotion SQL each check exact owner/token/expiry against D1's current time.
 4. Candidate freshness and fixed `readTime` are rechecked before reconciliation and promotion. Failed candidate generation numbers are never reused. Full D1 integration proof is still pending.
 5. Expand adversarial D1-backed tests to cover lease expiry during a batch, duplicate/out-of-order pages, incomplete scans, projection leaks, failed promotion, and full-page pagination edge cases. Existing tests cover stale owner/token rejection and incomplete candidate non-promotion.
-6. Run isolated D1 integration tests against the actual `farmfresh_shadow` schema and review results before considering any production read path.
+6. Run isolated D1 integration tests against the actual `farmfresh_shadow` schema and review results before considering any production read path. CI now includes an optional read-only remote schema query when Cloudflare credentials are already configured as GitHub Actions secrets; it performs no D1 writes.
 
 ### Production restrictions
 - Do not merge this test branch or deploy its Worker to production without explicit release approval.
