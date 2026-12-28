@@ -120,3 +120,10 @@ test("replication state and document writes are fenced by the current D1 lease",
   assert.match(source, /lease_expires_at>strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(source, /leaseMs > 15 \* 60 \* 1000/);
 });
+
+test("replication rejects unconfirmed D1 writes and checkpoints", () => {
+  const source = readFileSync(new URL("../worker/shadow-replication.js", import.meta.url), "utf8");
+  assert.match(source, /init\.some\(result => !result\?\.meta \|\| Number\(result\.meta\.changes\) !== 1\)/);
+  assert.match(source, /results\.slice\(0, documents\.length\)\.some\(result => !result\?\.meta \|\| Number\(result\.meta\.changes\) !== 1\)/);
+  assert.match(source, /runResult\?\.meta/);
+});
