@@ -17,11 +17,6 @@ on:
           - products
           - deliveryWithdrawals
           - codCollections
-      confirm_one_page:
-        description: "Confirm one request may read up to 100 Firestore documents"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -35,14 +30,9 @@ jobs:
         env:
           SHADOW_REPLICATION_SECRET: ${{ secrets.SHADOW_REPLICATION_SECRET }}
           COLLECTION: ${{ inputs.collection }}
-          CONFIRM_ONE_PAGE: ${{ inputs.confirm_one_page }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${CONFIRM_ONE_PAGE}" != "true" ]]; then
-            echo "::error::Confirmation required: tick confirm_one_page before replication."
-            exit 1
-          fi
           if [[ -z "${SHADOW_REPLICATION_SECRET}" ]]; then
             echo "::error::Missing repository secret SHADOW_REPLICATION_SECRET"
             exit 1
