@@ -39,3 +39,13 @@ jobs:
         run: python tests/wrangler_config_test.py
       - name: Validate isolated test Worker and D1 binding (dry run only)
         run: npx --yes wrangler@4 deploy --dry-run --env test
+      - name: Optional read-only remote D1 schema check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare credentials are not configured in GitHub Actions; remote D1 read-only check skipped."
+            exit 0
+          fi
+          npx --yes wrangler@4 d1 execute farmfresh_shadow --remote --env test --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('firestore_shadow_documents','firestore_shadow_replication_leases','firestore_shadow_snapshot_state','firestore_shadow_snapshot_documents') ORDER BY name;"
