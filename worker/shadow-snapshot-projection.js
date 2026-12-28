@@ -28,7 +28,7 @@ function decodeSafeValue(value, fieldName) {
     return value.timestampValue;
   }
   if (type === "integerValue") {
-    if (typeof value.integerValue !== "string" || !/^-?\\d+$/.test(value.integerValue)) throw new Error("Invalid integer in product field " + fieldName + ".");
+    if (typeof value.integerValue !== "string" || !/^-?\d+$/.test(value.integerValue)) throw new Error("Invalid integer in product field " + fieldName + ".");
     const number = Number(value.integerValue);
     if (!Number.isSafeInteger(number)) throw new Error("Unsafe integer in product field " + fieldName + ".");
     return number;
