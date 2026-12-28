@@ -21,11 +21,14 @@ async function acquireLease(db, collection, owner, clock, leaseMs) {
   `).bind(collection, owner, expires, now, now).first();
 }
 
-async function releaseLease(db, collection, owner, token) {
+async function releaseLease(db, collection, owner, token, clock) {
+  // Retain the row so fencing_token remains monotonic across normal releases.
+  const releasedAt = isoAt(clock);
   await db.prepare(`
-    DELETE FROM firestore_shadow_replication_leases
+    UPDATE firestore_shadow_replication_leases
+    SET lease_expires_at='1970-01-01T00:00:00.000Z', updated_at=?
     WHERE source_collection=? AND lease_owner=? AND fencing_token=?
-  `).bind(collection, owner, token).run();
+  `).bind(releasedAt, collection, owner, token).run();
 }
 
 export async function replicateShadowPage({
@@ -129,7 +132,7 @@ export async function replicateShadowPage({
     };
   } finally {
     // Owner + fencing token ensure an old invocation cannot release a successor's lease.
-    await releaseLease(db, collection, owner, fencingToken).catch(() => {});
+    await releaseLease(db, collection, owner, fencingToken, clock).catch(() => {});
   }
 }
 
