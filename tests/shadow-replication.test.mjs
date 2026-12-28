@@ -37,7 +37,7 @@ function fakeDb(state, clock = () => Date.parse("2026-12-27T01:00:00.000Z")) {
       return items.map(item => {
         if (item.sql.includes("UPDATE firestore_shadow_collection_state")) {
           const values = item.values;
-          const [collection, owner, token, at] = [values[6], values[7], values[8], values[9]];
+          const [collection, owner, token, at] = [values[7], values[8], values[9], values[10]];
           const valid = lease?.collection === collection && lease.owner === owner &&
             lease.token === token && lease.expires > at;
           return { meta: { changes: valid ? 1 : 0 } };
