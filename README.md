@@ -10,7 +10,7 @@ The branch `farmfresh-quota-failover-test-20261227` contains quota/error handlin
 - Automatic retries are restricted to read-only GET and Firestore `:runQuery` requests. Mutations are not automatically retried.
 - Shadow replication has an empty approved-collection allowlist. No collection is currently copied into D1 by the replication path.
 - Snapshot generation fails closed before D1 access for every collection. Raw Firestore document serialization is blocked.
-- Test-only snapshot entry points now require a collection-scoped, unexpired lease and matching fencing token. This preflight guard is not yet an atomic D1 write fence; staging remains disabled until the remaining snapshot safety gates are complete.
+- Test-only snapshot entry points require a collection-scoped lease and matching fencing token. Every snapshot D1 insert/upsert, checkpoint, reconciliation, and promotion statement also checks the exact owner/token/expiry in SQL against D1's current time; a stale or expired worker cannot advance the candidate. Staging still fails closed until privacy projection and same-readTime verification are implemented and reviewed.
 - Financial collections, including `deliveryWalletTransactions`, `deliveryWithdrawals`, and `codCollections`, remain explicitly excluded.
 - The isolated test Worker and Pages branch previews are not production cutovers.
 
