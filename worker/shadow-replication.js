@@ -38,9 +38,14 @@ export async function replicateShadowPage({
 }) {
   if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") throw new Error("D1 shadow binding is unavailable.");
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(collection)) throw new Error("Invalid collection.");
-  // Financial partner wallet records remain excluded until a reviewed, minimal field allowlist exists.
-  const blockedFinancialCollections = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
-  if (blockedFinancialCollections.has(collection)) throw new Error("Financial collection replication is disabled until field-level redaction and schema review are complete.");
+  // Only the non-personal products catalog is currently approved for shadow copying.
+  // Customer, farmer, driver, verification, order, and all financial collections may
+  // contain personal, operational, or payment data. Keep them blocked until a
+  // collection-specific field allowlist/redaction policy and tests are reviewed.
+  const approvedShadowCollections = new Set(["products"]);
+  if (!approvedShadowCollections.has(collection)) {
+    throw new Error("Shadow replication is disabled for this collection until its field-level allowlist and redaction tests are approved.");
+  }
   if (typeof listPage !== "function" || typeof decodeDocument !== "function") throw new Error("Replication adapters are unavailable.");
   if (!Number.isSafeInteger(leaseMs) || leaseMs < 1000) throw new Error("Lease duration must be at least 1000 ms.");
 
