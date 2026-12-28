@@ -105,7 +105,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
       )
   `).bind(collection, generation, row.id, row.updateTime, row.payload,
     collection, lease.owner, lease.fencingToken, lease.expiresAt,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now));
+    collection, lease.owner, lease.fencingToken, lease.expiresAt));
   statements.push(db.prepare(`
     UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
     WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND snapshot_cursor IS ? AND status='scanning'
@@ -153,7 +153,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
   `).bind(generation, collection, previous, generation, collection, generation,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now);
+    collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const promote = db.prepare(`
     UPDATE firestore_shadow_snapshot_state
     SET active_generation=candidate_generation, candidate_generation=NULL,
