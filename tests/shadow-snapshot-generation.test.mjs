@@ -92,6 +92,21 @@ test("snapshot staging and promotion retain one readTime and reject stale candid
   assert.match(source, /candidate_generation=\? AND snapshot_read_time=\? AND status='ready_to_reconcile'/);
 });
 
+test("snapshot page requires a confirmed result for every staged document and its checkpoint", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.match(source, /results\.length !== statements\.length/);
+  assert.match(source, /results\.slice\(0, rows\.length\)/);
+  assert.match(source, /documentResults\.some\(result => !result\?\.meta \|\| Number\(result\.meta\.changes\) !== 1\)/);
+  assert.match(source, /const checkpoint = results\[rows\.length\]/);
+});
+
+test("snapshot reconciliation result is verified before promotion is accepted", () => {
+  const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
+  assert.match(source, /results\.length !== 2/);
+  assert.match(source, /Snapshot reconciliation result could not be verified/);
+  assert.match(source, /Number\(promotion\.meta\.changes\) !== 1/);
+});
+
 test("failed candidate generations are never reused", () => {
   assert.equal(nextSnapshotGeneration(7, 8), 9);
   assert.equal(nextSnapshotGeneration(8, null), 9);
