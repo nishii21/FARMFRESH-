@@ -48,4 +48,5 @@ jobs:
             echo "Cloudflare credentials are not configured in GitHub Actions; remote D1 read-only check skipped."
             exit 0
           fi
-          npx --yes wrangler@4 d1 execute farmfresh_shadow --remote --env test --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('firestore_shadow_documents','firestore_shadow_replication_leases','firestore_shadow_snapshot_state','firestore_shadow_snapshot_documents') ORDER BY name;"
+          npx --yes wrangler@4 d1 execute farmfresh_shadow --remote --env test --command "SELECT type, name FROM sqlite_master WHERE (type='table' AND name IN ('firestore_shadow_documents','firestore_shadow_collection_state','firestore_shadow_replication_runs','firestore_shadow_tombstones','firestore_shadow_replication_leases','firestore_shadow_snapshot_state','firestore_shadow_snapshot_documents')) OR (type='index' AND name IN ('idx_shadow_runs_collection_started','idx_shadow_tombstones_detected','idx_shadow_replication_lease_expiry','idx_snapshot_generation_live')) ORDER BY type, name;"
+          npx --yes wrangler@4 d1 execute farmfresh_shadow --remote --env test --command "PRAGMA table_info(firestore_shadow_documents);"
