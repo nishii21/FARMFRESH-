@@ -49,7 +49,7 @@ test("parses terminal page and returns exclusive resume cursor", () => {
 
 test("full page retains last name as next exclusive cursor", () => {
   const rows = Array.from({ length: 2 }, (_, i) => ({ document: doc(String(i)) }));
-  const page = parseFirestoreSnapshotPage([...rows, { done: true }], { projectId, collection, pageSize: 2, readTime });
+  const page = parseFirestoreSnapshotPage([...rows, { done: true, readTime }], { projectId, collection, pageSize: 2, readTime });
   assert.equal(page.nextCursor, doc("1").name);
   assert.equal(page.scanComplete, false);
 });
@@ -57,10 +57,10 @@ test("full page retains last name as next exclusive cursor", () => {
 test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered pages", () => {
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection }), /terminal done/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection }), /outside/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true, readTime }], { projectId, collection }), /strictly increasing/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true, readTime }], { projectId, collection, readTime }), /strictly increasing/);
   assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection, readTime }), /invalid or failed/);
   assert.throws(() => parseFirestoreSnapshotPage([{ readTime: "2026-12-28T00:00:01.123456Z", done: true }], { projectId, collection, readTime }), /did not match/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true, readTime }], { projectId, collection, pageSize: 1 }), /exceeded/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true, readTime }], { projectId, collection, pageSize: 1, readTime }), /exceeded/);
 });
 
 import { fetchFirestoreSnapshotPage } from "../worker/firestore-snapshot.js";
