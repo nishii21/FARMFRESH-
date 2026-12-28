@@ -186,7 +186,7 @@ export function isValidUserSessionPayload(payload, expectedRole, nowSeconds = Ma
     typeof payload === "object" &&
     !Array.isArray(payload) &&
     typeof payload.sub === "string" &&
-    /^\\d{10,15}$/.test(payload.sub) &&
+    /^[0-9]{10,15}$/.test(payload.sub) &&
     payload.role === expectedRole &&
     Number.isSafeInteger(payload.exp) &&
     payload.exp > nowSeconds
