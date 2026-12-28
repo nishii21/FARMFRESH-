@@ -1,9 +1,10 @@
 // Test-only bounded Firestore -> D1 copier. Never deletes rows or enables fallback.
 const DEFAULT_LEASE_MS = 5 * 60 * 1000;
 
-// Explicit opt-in: only catalog products are approved until a reviewed, tested
-// field-level projection exists for each additional collection.
-const APPROVED_SHADOW_COLLECTIONS = new Set(["products"]);
+// Replication is fail-closed until a reviewed field-level projection and
+// redaction tests exist. The previous raw products-document copy was too broad:
+// product documents may contain farmer contact or other personal fields.
+const APPROVED_SHADOW_COLLECTIONS = new Set();
 export function isShadowCollectionApproved(collection) {
   return typeof collection === "string" && APPROVED_SHADOW_COLLECTIONS.has(collection);
 }
@@ -13,7 +14,6 @@ function isoAt(clock) { return new Date(clock()).toISOString(); }
 async function acquireLease(db, collection, owner, clock, leaseMs) {
   const now = isoAt(clock);
   const expires = new Date(clock() + leaseMs).toISOString();
-  // Atomic compare-and-swap: a live lease owned by another invocation cannot be stolen.
   return db.prepare(`
     INSERT INTO firestore_shadow_replication_leases
       (source_collection, lease_owner, fencing_token, lease_expires_at, updated_at)
@@ -29,7 +29,6 @@ async function acquireLease(db, collection, owner, clock, leaseMs) {
 }
 
 async function releaseLease(db, collection, owner, token, clock) {
-  // Retain the row so fencing_token remains monotonic across normal releases.
   const releasedAt = isoAt(clock);
   await db.prepare(`
     UPDATE firestore_shadow_replication_leases
@@ -45,9 +44,8 @@ export async function replicateShadowPage({
 }) {
   if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") throw new Error("D1 shadow binding is unavailable.");
   if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(collection)) throw new Error("Invalid collection.");
-  // Customer, farmer, driver, verification, order, and financial collections remain blocked.
   if (!isShadowCollectionApproved(collection)) {
-    throw new Error("Shadow replication is disabled for this collection until its field-level allowlist and redaction tests are approved.");
+    throw new Error("Shadow replication is disabled until a reviewed field-level projection and redaction tests are approved.");
   }
   if (typeof listPage !== "function" || typeof decodeDocument !== "function") throw new Error("Replication adapters are unavailable.");
   if (!Number.isSafeInteger(leaseMs) || leaseMs < 1000) throw new Error("Lease duration must be at least 1000 ms.");
@@ -79,8 +77,6 @@ export async function replicateShadowPage({
     }
     if (!runId) throw new Error("Active shadow replication run is missing.");
 
-    // Firestore pagination is not a repeatable collection snapshot. Even a complete
-    // scan cannot prove deletion reconciliation or enable fallback.
     const page = await listPage(pageToken, 100);
     const documents = Array.isArray(page?.documents) ? page.documents : [];
     if (documents.length > 100) throw new Error("Firestore page exceeded the 100-document safety limit.");
@@ -127,8 +123,6 @@ export async function replicateShadowPage({
       runId, collection, owner, fencingToken, checkpointTime));
 
     const results = await db.batch(writes);
-    // D1 batch is atomic. A zero-change checkpoint means the lease was lost or expired;
-    // never report success in that case. The SQL guards also prevent stale page upserts.
     const checkpointResult = results?.[documents.length];
     if (checkpointResult?.meta && Number(checkpointResult.meta.changes) !== 1) {
       throw new Error("Replication lease was lost before checkpoint; page was not committed.");
@@ -142,12 +136,10 @@ export async function replicateShadowPage({
       fallbackEligible: false
     };
   } finally {
-    // Owner + fencing token ensure an old invocation cannot release a successor's lease.
     await releaseLease(db, collection, owner, fencingToken, clock).catch(() => {});
   }
 }
 
-// Bounded, read-only sample comparison. It never changes shadow data or enables fallback.
 function stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + stableJson(value[k])).join(',') + '}';
