@@ -125,5 +125,7 @@ test("customer delivery-location sharing no longer writes directly through Fireb
 
 test("customer app does not initialize or expose direct Firebase client access", async () => {
   const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(page, /firebase-firestore\\.js|firebase-auth\\.js|getFirestore\\(|getAuth\\(|farmFreshFirestore|farmFreshDB|farmFreshAuth|farmfresh-firebase-ready/);
+  for (const forbidden of ["firebase-firestore.js","firebase-auth.js","getFirestore(","getAuth(","farmFreshFirestore","farmFreshDB","farmFreshAuth","farmfresh-firebase-ready"]) {
+    assert.equal(page.includes(forbidden), false, `unexpected direct Firebase client access: ${forbidden}`);
+  }
 });
