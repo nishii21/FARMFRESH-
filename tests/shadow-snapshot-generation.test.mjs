@@ -54,7 +54,8 @@ test("financial collections remain explicitly blocked", async () => {
 test("snapshot module contains no raw Firestore document serialization", () => {
   const source = readFileSync(new URL("../worker/shadow-snapshot-generation.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /JSON\\.stringify\\(doc\\)/);
-  assert.match(source, /Raw Firestore document persistence is disabled/);
+  assert.match(source, /projectFirestoreSnapshotDocuments/);
+  assert.match(source, /function validateDocuments\(collection, documents\)/);
 });
 
 test("snapshot generation entry points require the current collection-scoped fencing lease", () => {
