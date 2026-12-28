@@ -29,6 +29,7 @@ test("rejects stale, future, malformed and non-microsecond snapshot timestamps",
   assert.throws(() => validateSnapshotReadTime("2026-12-28T00:00:00Z", now), /microsecond/);
   assert.throws(() => validateSnapshotReadTime("2026-12-28T00:31:00.000000Z", now), /expired/);
   assert.throws(() => validateSnapshotReadTime("2026-12-27T22:00:00.000000Z", now), /expired/);
+  assert.throws(() => validateSnapshotReadTime("2026-02-31T00:00:00.000000Z", now), /expired/);
 });
 
 test("rejects invalid project, collection, cursor and page size", () => {
@@ -40,7 +41,7 @@ test("rejects invalid project, collection, cursor and page size", () => {
 });
 
 test("parses terminal page and returns exclusive resume cursor", () => {
-  const page = parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 100 });
+  const page = parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, readTime, pageSize: 100 });
   assert.equal(page.documents.length, 2);
   assert.equal(page.nextCursor, "");
   assert.equal(page.scanComplete, true);
@@ -57,6 +58,7 @@ test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection }), /terminal done/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection }), /outside/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true }], { projectId, collection }), /strictly increasing/);
-  assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection }), /invalid or failed/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection, readTime }), /invalid or failed/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ readTime: "2026-12-28T00:00:01.123456Z", done: true }], { projectId, collection, readTime }), /did not match/);
   assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 1 }), /exceeded/);
 });
