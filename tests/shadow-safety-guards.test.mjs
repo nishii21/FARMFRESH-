@@ -13,10 +13,11 @@ test("shadow replication remains explicitly non-authoritative", () => {
   assert.doesNotMatch(copier, /DELETE\s+FROM\s+firestore_shadow_documents/i);
 });
 
-test("only explicitly approved products collection can be shadow replicated", () => {
-  assert.match(copier, /APPROVED_SHADOW_COLLECTIONS\s*=\s*new Set\(\[\s*"products"\s*\]\)/);
+test("all shadow collections remain blocked until field-level projection and redaction are reviewed", () => {
+  assert.match(copier, /APPROVED_SHADOW_COLLECTIONS\s*=\s*new Set\(\s*\)/);
   assert.match(copier, /isShadowCollectionApproved\(collection\)/);
-  for (const name of ["customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
+  assert.match(copier, /field-level projection and redaction tests are approved/i);
+  for (const name of ["customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "products", "deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
     assert.doesNotMatch(copier, new RegExp('new Set\\(\\[[^\\]]*"' + name + '"'));
   }
   const allowlists = [...worker.matchAll(/const allowed = new Set\(\[([^\]]+)\]\)/g)].map(match => match[1]);
