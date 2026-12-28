@@ -4,7 +4,7 @@
 <!-- FarmFresh checkout status deployment refresh -->
 <!-- Trigger fresh Customer Pages deployment after OTP login script fix -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#176b3a">
 <meta name="google-site-verification" content="ZC1-fwKdXAag-dB8An_10G0cokyg0pBPci62ReZjpN4" />
 <title>FarmFresh – Fresh From Farmers | Customer App</title>
@@ -277,12 +277,16 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 }
 
 
-/* Fast, polished in-app page transitions: instant navigation, brief entrance motion. */
-.app-page.ff-page-enter{animation:ffPageArrive .19s cubic-bezier(.2,.75,.25,1) both;will-change:opacity,transform}
-@keyframes ffPageArrive{from{opacity:.72;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-nav button{transition:background-color .12s ease,color .12s ease,transform .12s ease}
-nav button:active{transform:scale(.97)}
-button,.btn,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Fast, stable touch handling: prevent tap-to-zoom on controls without disabling user pinch zoom. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.btn,[role=button],a,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.app-page button,.app-page a,.app-page [role=button],nav button{touch-action:manipulation}
+button:focus-visible,.btn:focus-visible,[role=button]:focus-visible{outline:3px solid #9bcf8c;outline-offset:2px}
+/* Page entrance uses opacity only: no scaling or transformed page layer that can feel like zoom. */
+.app-page.ff-page-enter{animation:ffPageArrive .14s ease-out both}
+@keyframes ffPageArrive{from{opacity:.82}to{opacity:1}}
+nav button{transition:background-color .12s ease,color .12s ease}
+nav button:active{filter:brightness(.94)}
 @media(prefers-reduced-motion:reduce){.app-page.ff-page-enter{animation:none!important}nav button{transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'"/>
