@@ -110,6 +110,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
       WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
         AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
     )
+      AND EXISTS (SELECT 1 FROM firestore_shadow_snapshot_state state WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='scanning')
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, is_deleted=0
       WHERE EXISTS (
@@ -117,9 +118,12 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
         WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
           AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
+      AND EXISTS (SELECT 1 FROM firestore_shadow_snapshot_state state WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='scanning')
   `).bind(collection, generation, row.id, row.updateTime, row.payload,
     collection, lease.owner, lease.fencingToken, lease.expiresAt,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt));
+    collection, generation, readTime,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt,
+    collection, generation, readTime));
   statements.push(db.prepare(`
     UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
     WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND snapshot_cursor IS ? AND status='scanning'
@@ -167,7 +171,11 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
       )
     ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
       payload_json=NULL, is_deleted=1
+    WHERE EXISTS (SELECT 1 FROM firestore_shadow_snapshot_state state WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='ready_to_reconcile')
+      AND EXISTS (SELECT 1 FROM firestore_shadow_replication_leases lease WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=? AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   `).bind(generation, collection, previous, generation, collection, generation, state.snapshot_read_time,
+    collection, lease.owner, lease.fencingToken, lease.expiresAt,
+    collection, generation, state.snapshot_read_time,
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const promote = db.prepare(`
     UPDATE firestore_shadow_snapshot_state
