@@ -64,7 +64,7 @@ test("snapshot generation entry points require the current collection-scoped fen
   assert.match(source, /beginSnapshotGeneration\(\{[^}]*lease/);
   assert.match(source, /stageSnapshotPage\(\{[^}]*lease/);
   assert.match(source, /finalizeSnapshotGeneration\(\{[^}]*lease/);
-  assert.equal((source.match(/await requireCurrentLease\(\{ db, collection, lease \}\)/g) || []).length, 3);
+  assert.equal((source.match(/await requireCurrentLease\(\{ db, collection, lease, now \}\)/g) || []).length, 3);
 });
 
 test("every snapshot D1 write is fenced by the exact live lease in SQL", () => {
