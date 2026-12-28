@@ -12,11 +12,8 @@ on:
           - farmers
           - deliveryDrivers
           - deliveryVerifications
-          - deliveryWalletTransactions
           - orders
           - products
-          - deliveryWithdrawals
-          - codCollections
         default: customers
 
 permissions:
