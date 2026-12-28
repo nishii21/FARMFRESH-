@@ -10,6 +10,37 @@ const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "c
 // passed isolated D1 integration, adversarial completeness, and privacy review yet.
 // Keep all snapshot persistence disabled until those gates are completed and approved.
 
+export function verifySnapshotPageBatchResults(results, documentWriteCount) {
+  if (!Number.isSafeInteger(documentWriteCount) || documentWriteCount < 0) {
+    throw new Error("Snapshot document write count is invalid.");
+  }
+  if (!Array.isArray(results) || results.length !== documentWriteCount + 1) {
+    throw new Error("Snapshot page batch returned an incomplete result set; candidate remains unpromoted.");
+  }
+  if (results.slice(0, documentWriteCount).some(result =>
+    !result?.meta || Number(result.meta.changes) !== 1
+  )) {
+    throw new Error("One or more snapshot document writes were rejected; candidate remains unpromoted.");
+  }
+  const checkpoint = results[documentWriteCount];
+  if (!checkpoint?.meta || Number(checkpoint.meta.changes) !== 1) {
+    throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
+  }
+  return true;
+}
+
+export function verifySnapshotFinalizationBatchResults(results) {
+  if (!Array.isArray(results) || results.length !== 2 ||
+      !results[0]?.meta || !Number.isFinite(Number(results[0].meta.changes)) ||
+      Number(results[0].meta.changes) < 0) {
+    throw new Error("Snapshot reconciliation result could not be verified; active generation was not advanced.");
+  }
+  if (!results[1]?.meta || Number(results[1].meta.changes) !== 1) {
+    throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
+  }
+  return true;
+}
+
 export function nextSnapshotGeneration(activeGeneration = 0, candidateGeneration = null) {
   const active = Number(activeGeneration || 0);
   const candidate = Number(candidateGeneration || 0);
@@ -138,17 +169,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
     collection, generation, readTime, expectedCursor || null,
     collection, lease.owner, lease.fencingToken, lease.expiresAt));
   const results = await db.batch(statements);
-  if (!Array.isArray(results) || results.length !== statements.length) {
-    throw new Error("Snapshot page batch returned an incomplete result set; candidate remains unpromoted.");
-  }
-  const documentResults = results.slice(0, rows.length);
-  if (documentResults.some(result => !result?.meta || Number(result.meta.changes) !== 1)) {
-    throw new Error("One or more snapshot document writes were rejected; candidate remains unpromoted.");
-  }
-  const checkpoint = results[rows.length];
-  if (!checkpoint?.meta || Number(checkpoint.meta.changes) !== 1) {
-    throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
-  }
+  verifySnapshotPageBatchResults(results, rows.length);
   return { success: true, documentsStaged: rows.length, scanComplete: page.scanComplete, status: page.scanComplete ? "ready_to_reconcile" : "scanning", fallbackEligible: false };
 }
 
@@ -201,14 +222,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
   `).bind(now, collection, generation, state.snapshot_read_time,
     collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const results = await db.batch([reconcile, promote]);
-  if (!Array.isArray(results) || results.length !== 2 ||
-      !results[0]?.meta || !Number.isFinite(Number(results[0].meta.changes))) {
-    throw new Error("Snapshot reconciliation result could not be verified; active generation was not advanced.");
-  }
-  const promotion = results[1];
-  if (!promotion?.meta || Number(promotion.meta.changes) !== 1) {
-    throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
-  }
+  verifySnapshotFinalizationBatchResults(results);
   return { success: true, generation, previousGeneration: previous, status: "complete", fallbackEligible: false,
     message: "Snapshot generation staged and reconciled for testing only; production fallback remains disabled." };
 }
