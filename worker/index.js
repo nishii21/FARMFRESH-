@@ -1307,7 +1307,7 @@ export default {
       }
 
       if (path === "/orders/delivery-location" && request.method === "POST") {
-        const customerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const customerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const customerMobile = await verifyCustomerSession(customerToken, env);
         const orderId = String(body.orderId || "").trim();
         const latitude = Number(body.latitude), longitude = Number(body.longitude);
