@@ -79,7 +79,7 @@ export async function beginSnapshotGeneration({ db, collection, readTime, lease,
 
 export async function stageSnapshotPage({ db, collection, generation, readTime, page, lease, expectedCursor = "", now = new Date().toISOString() }) {
   validateCollection(collection);
-  await requireCurrentLease({ db, collection, lease });
+  await requireCurrentLease({ db, collection, lease, now });
   if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
   if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean") throw new Error("A validated Firestore snapshot page is required.");
   if (typeof expectedCursor !== "string" || typeof (page.nextCursor || "") !== "string") throw new Error("Snapshot cursors must be strings.");
@@ -116,7 +116,7 @@ export async function stageSnapshotPage({ db, collection, generation, readTime, 
       )
   `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now,
     collection, generation, readTime, expectedCursor || null,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now));
+    collection, lease.owner, lease.fencingToken, lease.expiresAt));
   const results = await db.batch(statements);
   const checkpoint = results?.[results.length - 1];
   if (checkpoint?.meta && Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
@@ -165,7 +165,7 @@ export async function finalizeSnapshotGeneration({ db, collection, generation, l
           AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
       )
   `).bind(now, collection, generation,
-    collection, lease.owner, lease.fencingToken, lease.expiresAt, now);
+    collection, lease.owner, lease.fencingToken, lease.expiresAt);
   const results = await db.batch([reconcile, promote]);
   const promotion = results?.[1];
   if (promotion?.meta && Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
