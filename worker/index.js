@@ -441,8 +441,25 @@ export default {
         const collection = String(comparisonRequest.collection || "");
         const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
         if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
+        // Aggregate-only sample mode: choose IDs from the current D1 generation
+        // internally and never return/log document IDs or customer payloads.
+        let documentIds = comparisonRequest.documentIds;
+        const aggregateOnly = comparisonRequest.sample === true;
+        let sampleGeneration = null;
+        if (aggregateOnly) {
+          const state = await env.SHADOW_DB.prepare(
+            "SELECT active_generation FROM firestore_shadow_collection_state WHERE source_collection=?"
+          ).bind(collection).first();
+          sampleGeneration = Number(state?.active_generation || 0);
+          if (!sampleGeneration) return json({ success: false, error: "No completed shadow generation exists for this collection." }, 409, "");
+          const sample = await env.SHADOW_DB.prepare(
+            "SELECT source_document_id FROM firestore_shadow_documents WHERE source_collection=? AND last_seen_generation=? ORDER BY source_document_id LIMIT 25"
+          ).bind(collection, sampleGeneration).all();
+          documentIds = (sample?.results || []).map(row => row.source_document_id);
+          if (!documentIds.length) return json({ success: false, error: "No shadow documents are available for comparison." }, 409, "");
+        }
         const result = await compareShadowDocuments({
-          db: env.SHADOW_DB, collection, documentIds: comparisonRequest.documentIds,
+          db: env.SHADOW_DB, collection, documentIds,
           readPrimaryDocument: async id => {
             try {
               const doc = await firestoreRequest(env, collection + "/" + encodeURIComponent(id), "GET");
@@ -453,6 +470,18 @@ export default {
             }
           }
         });
+        if (aggregateOnly) {
+          const reasons = {};
+          for (const mismatch of result.mismatches || []) reasons[mismatch.reason] = (reasons[mismatch.reason] || 0) + 1;
+          return json({
+            success: result.success, collection, generation: sampleGeneration,
+            checked: result.checked, matched: result.matched,
+            missingInShadow: result.missingInShadow,
+            missingInPrimary: result.missingInPrimary,
+            mismatchCount: result.mismatchCount, mismatchReasons: reasons,
+            readOnly: true, fallbackEligible: false
+          }, 200, "");
+        }
         return json(result, 200, "");
       }
       if (path === "/internal/shadow/replicate" && request.method === "POST") {
