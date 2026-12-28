@@ -103,3 +103,22 @@ test("shadow replication without the server secret remains inaccessible", async 
   }), {});
   assert.equal(response.status, 404);
 });
+
+
+test("customer delivery-location updates are authenticated and ownership-scoped in the Worker", () => {
+  assert.match(source, /path === "\\/orders\\/delivery-location" && request\.method === "POST"/);
+  assert.match(source, /verifyCustomerSession\(customerToken, env\)/);
+  assert.match(source, /normalizeMobile\(order\.customerMobile\) !== normalizeMobile\(customerMobile\)/);
+  assert.match(source, /saveDocumentIfUnchanged\(env,"orders",orderId/);
+  assert.match(source, /deliveryLocation:\{latitude,longitude\}/);
+});
+
+test("customer delivery-location sharing no longer writes directly through Firebase SDK", async () => {
+  const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = page.indexOf("function startDeliverySharing()");
+  const end = page.indexOf("function stopDeliverySharing()", start);
+  assert.ok(start >= 0 && end > start, "delivery sharing function should exist");
+  const sharingFunction = page.slice(start, end);
+  assert.match(sharingFunction, /\\/orders\\/delivery-location/);
+  assert.doesNotMatch(sharingFunction, /updateDoc|farmFreshFirestore|farmFreshDB/);
+});
