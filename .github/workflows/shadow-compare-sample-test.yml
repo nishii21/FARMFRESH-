@@ -1,0 +1,50 @@
+name: Test Firestore to D1 read-only sample comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      collection:
+        description: Allowlisted collection to compare against Firestore
+        required: true
+        type: choice
+        options:
+          - customers
+          - farmers
+          - deliveryDrivers
+          - deliveryVerifications
+          - deliveryWalletTransactions
+          - orders
+          - products
+          - deliveryWithdrawals
+          - codCollections
+        default: customers
+
+permissions:
+  contents: read
+
+jobs:
+  compare-shadow-sample:
+    name: Compare up to 25 D1 records with Firestore (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare sample without exposing document IDs or payloads
+        env:
+          TEST_WORKER_URL: https://farmfresh-api-test.nishanthgangadhari666.workers.dev
+          SHADOW_REPLICATION_SECRET: ${{ secrets.SHADOW_REPLICATION_SECRET }}
+          COLLECTION: ${{ inputs.collection }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${SHADOW_REPLICATION_SECRET}" ]; then
+            echo "::error::SHADOW_REPLICATION_SECRET repository secret is missing."
+            exit 1
+          fi
+          response="$(curl --silent --show-error --fail-with-body \
+            --request POST "${TEST_WORKER_URL}/internal/shadow/compare" \
+            --header "Content-Type: application/json" \
+            --header "X-Shadow-Replication-Secret: ${SHADOW_REPLICATION_SECRET}" \
+            --data "{\"collection\":\"\${COLLECTION}\",\"sample\":true}")"
+          echo "${response}" | jq '{success, collection, generation, checked, matched, missingInShadow, missingInPrimary, mismatchCount, mismatchReasons, readOnly, fallbackEligible}'
+          echo "${response}" | jq -e '.success == true and .readOnly == true and .fallbackEligible == false and .mismatchCount == 0 and .checked > 0' >/dev/null
+          echo "Read-only sample comparison passed. This does not authorize D1 fallback or production cutover."
