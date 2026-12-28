@@ -74,7 +74,8 @@ test("every snapshot D1 write is fenced by the exact live lease in SQL", () => {
   assert.equal((source.match(/lease\.lease_owner=\?/g) || []).length, 8);
   assert.equal((source.match(/lease\.fencing_token=\?/g) || []).length, 8);
   assert.match(source, /ON CONFLICT\(source_collection, generation, source_document_id\) DO UPDATE SET[\s\S]*?WHERE EXISTS \([\s\S]*?lease\.fencing_token=\?/);
-  assert.match(source, /ON CONFLICT\(source_collection, generation, source_document_id\) DO UPDATE SET[\s\S]*?state\.candidate_generation=\?/);
+  assert.match(source, /state\.candidate_generation=\?/);
+  assert.match(source, /state\.status=\x27scanning\x27/);
   assert.match(source, /UPDATE firestore_shadow_snapshot_state SET snapshot_cursor[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
   assert.match(source, /SET active_generation=candidate_generation[\s\S]*?AND EXISTS \([\s\S]*?lease\.fencing_token=\?/);
 });
