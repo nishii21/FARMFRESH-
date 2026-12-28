@@ -282,9 +282,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,.btn,[role=button],a,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .app-page button,.app-page a,.app-page [role=button],nav button{touch-action:manipulation}
 button:focus-visible,.btn:focus-visible,[role=button]:focus-visible{outline:3px solid #9bcf8c;outline-offset:2px}
-/* Page entrance uses opacity only: no scaling or transformed page layer that can feel like zoom. */
-.app-page.ff-page-enter{animation:ffPageArrive .14s ease-out both}
-@keyframes ffPageArrive{from{opacity:.82}to{opacity:1}}
+/* Smooth page-to-page transition: quick fade and tiny vertical movement, never scale/zoom. */
+.app-page.ff-page-enter{animation:ffPageArrive .19s cubic-bezier(.2,.75,.25,1) both;will-change:opacity,transform}
+@keyframes ffPageArrive{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 nav button{transition:background-color .12s ease,color .12s ease}
 nav button:active{filter:brightness(.94)}
 @media(prefers-reduced-motion:reduce){.app-page.ff-page-enter{animation:none!important}nav button{transition:none!important}}
