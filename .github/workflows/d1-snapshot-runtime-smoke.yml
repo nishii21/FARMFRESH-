@@ -1,0 +1,25 @@
+name: D1 snapshot runtime smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  d1-runtime-smoke:
+    if: github.ref == 'refs/heads/farmfresh-quota-failover-test-20261227'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated test branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify isolated D1 snapshot staging, promotion, and rollback
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_REF: ${{ github.ref }}
+        run: node scripts/d1-snapshot-runtime-smoke.mjs
