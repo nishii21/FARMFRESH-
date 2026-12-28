@@ -802,7 +802,7 @@ function addCart(id,button){
  const item=cart.find(x=>String(x.id)===String(id));
  if(item){if(Number.isFinite(stock)&&item.count>=stock){notify("Available stock మాత్రమే add చేయగలరు.");return}item.count++}
  else cart.push({...p,count:1});
- animateProductToCart(p,button);showCart();renderProducts();
+ const dock=$("cartBottomButton");dock?.classList.remove("ff-cart-arrival");requestAnimationFrame(()=>dock?.classList.add("ff-cart-arrival"));setTimeout(()=>dock?.classList.remove("ff-cart-arrival"),520);animateProductToCart(p,button);showCart();renderProducts();
 }
 function showCart(){
 saveFarmFreshCart();
