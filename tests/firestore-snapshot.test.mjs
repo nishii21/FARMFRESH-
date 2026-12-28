@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildFirestoreSnapshotQuery, parseFirestoreSnapshotPage, validateSnapshotReadTime } from "../worker/firestore-snapshot.js";
+
+const now = Date.parse("2026-12-28T00:30:00.000Z");
+const readTime = "2026-12-28T00:00:00.123456Z";
+const projectId = "farmfresh-85d51";
+const collection = "customers";
+const doc = id => ({ name: `projects/${projectId}/databases/(default)/documents/${collection}/${id}`, fields: {} });
+
+test("builds first-page query with a fixed readTime, stable name ordering and bounded limit", () => {
+  const query = buildFirestoreSnapshotQuery({ projectId, collection, readTime, nowMs: now });
+  assert.equal(query.readTime, readTime);
+  assert.deepEqual(query.structuredQuery.from, [{ collectionId: collection }]);
+  assert.deepEqual(query.structuredQuery.orderBy, [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }]);
+  assert.equal(query.structuredQuery.limit, 100);
+  assert.equal("startAt" in query.structuredQuery, false);
+});
+
+test("builds an exclusive cursor using the last full document resource name", () => {
+  const cursor = doc("cust-100").name;
+  const query = buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName: cursor, nowMs: now });
+  assert.deepEqual(query.structuredQuery.startAt, { values: [{ referenceValue: cursor }], before: false });
+  assert.equal(query.readTime, readTime);
+});
+
+test("rejects stale, future, malformed and non-microsecond snapshot timestamps", () => {
+  assert.throws(() => validateSnapshotReadTime("not-a-time", now), /RFC3339/);
+  assert.throws(() => validateSnapshotReadTime("2026-12-28T00:00:00Z", now), /microsecond/);
+  assert.throws(() => validateSnapshotReadTime("2026-12-28T00:31:00.000000Z", now), /expired/);
+  assert.throws(() => validateSnapshotReadTime("2026-12-27T22:00:00.000000Z", now), /expired/);
+});
+
+test("rejects invalid project, collection, cursor and page size", () => {
+  assert.throws(() => buildFirestoreSnapshotQuery({ projectId: "bad", collection, readTime, nowMs: now }), /project ID/);
+  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection: "customers;drop", readTime, nowMs: now }), /collection/);
+  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, pageSize: 101, nowMs: now }), /between 1 and 100/);
+  assert.throws(() => buildFirestoreSnapshotQuery({ projectId, collection, readTime, cursorName: "other/path", nowMs: now }), /full document name/);
+});
+
+test("parses terminal page and returns exclusive resume cursor", () => {
+  const page = parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 100 });
+  assert.equal(page.documents.length, 2);
+  assert.equal(page.nextCursor, "");
+  assert.equal(page.scanComplete, true);
+});
+
+test("full page retains last name as next exclusive cursor", () => {
+  const rows = Array.from({ length: 2 }, (_, i) => ({ document: doc(String(i)) }));
+  const page = parseFirestoreSnapshotPage([...rows, { done: true }], { projectId, collection, pageSize: 2 });
+  assert.equal(page.nextCursor, doc("1").name);
+  assert.equal(page.scanComplete, false);
+});
+
+test("rejects nonterminal, malformed, out-of-collection, duplicate and unordered pages", () => {
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }], { projectId, collection }), /terminal done/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: { name: "bad/path" } }, { done: true }], { projectId, collection }), /outside/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("b") }, { document: doc("a") }, { done: true }], { projectId, collection }), /strictly increasing/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ error: { code: 8 } }], { projectId, collection }), /invalid or failed/);
+  assert.throws(() => parseFirestoreSnapshotPage([{ document: doc("a") }, { document: doc("b") }, { done: true }], { projectId, collection, pageSize: 1 }), /exceeded/);
+});
