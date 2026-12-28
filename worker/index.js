@@ -202,6 +202,14 @@ async function verifyUserSession(token, env, expectedRole) {
   return payload.sub;
 }
 
+async function createCustomerSession(mobile, env) {
+  return createUserSession(mobile, "customer", env);
+}
+
+async function verifyCustomerSession(token, env) {
+  return verifyUserSession(token, env, "customer");
+}
+
 async function createFarmerSession(mobile, env) {
   return createUserSession(mobile, "farmer", env);
 }
@@ -1296,6 +1304,29 @@ export default {
         await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,status:"pending",createdAt,
           bankDetails:fromFirestore(driverDoc.fields.bankDetails)});
         return json({success:true,id,status:"pending",message:"Withdrawal request submitted. Admin will process the bank transfer."},200,origin);
+      }
+
+      if (path === "/orders/delivery-location" && request.method === "POST") {
+        const customerToken = body.sessionToken || (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const customerMobile = await verifyCustomerSession(customerToken, env);
+        const orderId = String(body.orderId || "").trim();
+        const latitude = Number(body.latitude), longitude = Number(body.longitude);
+        if (!orderId || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+          return json({success:false,error:"Order ID and valid coordinates are required."},400,origin);
+        }
+        const currentOrder = await readDocumentWithVersion(env,"orders",orderId);
+        const order = currentOrder?.data ? {id:orderId,...currentOrder.data} : null;
+        if (!order || normalizeMobile(order.customerMobile) !== normalizeMobile(customerMobile)) {
+          return json({success:false,error:"Order not found for this customer."},404,origin);
+        }
+        const {id: ignoredOrderId,...existingOrderFields}=order;
+        await saveDocumentIfUnchanged(env,"orders",orderId,{
+          ...existingOrderFields,
+          deliveryLocation:{latitude,longitude},
+          deliveryUpdatedAt:new Date().toISOString()
+        },currentOrder.updateTime);
+        return json({success:true,orderId},200,origin);
       }
 
       if (path === "/delivery/location" && request.method === "POST") {
