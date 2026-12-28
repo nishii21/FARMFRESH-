@@ -17,7 +17,9 @@ function isAllowedOrigin(origin) {
        (url.hostname === "farmfresh-farmer.pages.dev" ||
         url.hostname.endsWith(".farmfresh-farmer.pages.dev") ||
        url.hostname === "farmfresh.pages.dev" ||
-       url.hostname.endsWith(".farmfresh.pages.dev")));
+       url.hostname.endsWith(".farmfresh.pages.dev") ||
+       url.hostname === "farmfresh-admin.pages.dev" ||
+       url.hostname.endsWith(".farmfresh-admin.pages.dev")));
   } catch {
     return false;
   }
