@@ -38,7 +38,7 @@ test("starts a new candidate generation without changing active generation", asy
 
 test("does not start another generation while a candidate is in progress", async () => {
   const db = fakeDb({active_generation:4,candidate_generation:5,status:"scanning"});
-  await assert.rejects(beginSnapshotGeneration({db,collection:"customers",readTime}),/already in progress/);
+  await assert.rejects(beginSnapshotGeneration({db,collection:"customers",readTime,now:"2026-12-28T03:01:00.000Z"}),/already in progress/);
 });
 
 test("stages page writes and checkpoint under the same candidate and readTime", async () => {
@@ -69,7 +69,7 @@ test("only a complete scan can reconcile and promote; tombstones are generation-
 test("refuses incomplete generations and financial collections", async () => {
   const incomplete = fakeDb({active_generation:4,candidate_generation:5,status:"scanning"});
   await assert.rejects(finalizeSnapshotGeneration({db:incomplete,collection:"customers",generation:5}),/fully scanned/);
-  await assert.rejects(beginSnapshotGeneration({db:fakeDb(),collection:"deliveryWalletTransactions",readTime}),/Financial collection/);
+  await assert.rejects(beginSnapshotGeneration({db:fakeDb(),collection:"deliveryWalletTransactions",readTime,now:"2026-12-28T03:01:00.000Z"}),/Financial collection/);
 });
 
 
