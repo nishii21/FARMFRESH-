@@ -58,6 +58,7 @@ export function projectFirestoreSnapshotDocuments(collection, documents) {
       ? document.name.match(/^projects\/[A-Za-z0-9-]+\/databases\/\(default\)\/documents\/products\/([^/]+)$/)
       : null;
     if (!match) throw new Error("Firestore product document name is outside the products collection.");
+    if (typeof document.updateTime !== "string" || !Number.isFinite(Date.parse(document.updateTime))) throw new Error("Firestore product document updateTime is missing or invalid.");
     const data = {};
     for (const [key, value] of Object.entries(document.fields)) {
       if (!PRODUCT_FIELDS.has(key)) throw new Error("Unreviewed product field rejected: " + key + ".");
