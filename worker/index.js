@@ -439,7 +439,7 @@ export default {
         if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
         const comparisonRequest = await request.clone().json().catch(() => ({}));
         const collection = String(comparisonRequest.collection || "");
-        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
         if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
         // Aggregate-only sample mode: choose IDs from the current D1 generation
         // internally and never return/log document IDs or customer payloads.
@@ -491,7 +491,7 @@ export default {
         if (!env.SHADOW_DB) return json({ success: false, error: "Shadow database is not configured." }, 503, "");
         const replicationRequest = await request.clone().json().catch(() => ({}));
         const collection = String(replicationRequest.collection || "");
-        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "deliveryWalletTransactions", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
+        const allowed = new Set(["customers", "deliveryDrivers", "deliveryVerifications", "farmers", "orders", "products", "deliveryWithdrawals", "codCollections"]);
         if (!allowed.has(collection)) return json({ success: false, error: "Collection is not allowlisted." }, 400, "");
         const result = await replicateShadowPage({
           db: env.SHADOW_DB, collection,
@@ -1263,7 +1263,7 @@ export default {
       if (path === "/delivery/wallet" && request.method === "GET") {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
-        const transactions = (await readCollectionByField(env, "deliveryWalletTransactions", "mobile", mobile))
+        const transactions = (await readCollectionByField(env, "mobile", mobile))
           .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         const withdrawals = (await readCollectionByField(env, "deliveryWithdrawals", "mobile", mobile))
           .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
