@@ -17,6 +17,7 @@ async function handleAdminLogin(){
   // Complete the authenticated transition here; do not depend on a second
   // inline-script bridge being registered successfully.
   localStorage.setItem("farmfreshAdminKey",key);
+  try{sessionStorage.setItem("farmfreshAdminKey",key)}catch(e){}
   if(typeof window.setAdminSessionKey==="function")window.setAdminSessionKey(key);
   const loginPanel=byId("loginPanel");
   const dashboard=byId("dashboard");
