@@ -116,7 +116,7 @@ export async function replicateShadowPage({
         db.prepare("INSERT INTO firestore_shadow_replication_runs (run_id, source_collection, generation, status, started_at) SELECT ?, ?, ?, 'scanning', ? WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(runId, collection, generation, startedAt, collection, owner, fencingToken),
         db.prepare("INSERT INTO firestore_shadow_collection_state (source_collection, active_generation, scan_status, scan_started_at, scan_completed_at, next_page_token, last_error, updated_at) SELECT ?, ?, 'scanning', ?, NULL, NULL, NULL, ? WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(source_collection) DO UPDATE SET active_generation=excluded.active_generation, scan_status='scanning', scan_started_at=excluded.scan_started_at, scan_completed_at=NULL, next_page_token=NULL, last_error=NULL, updated_at=excluded.updated_at WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))").bind(collection, generation, startedAt, startedAt, collection, owner, fencingToken, collection, owner, fencingToken)
       ]);
-      if (init?.some(result => result?.success === false)) throw new Error("Could not initialize the leased replication run.");
+      if (!Array.isArray(init) || init.length !== 2 || init.some(result => !result?.meta || Number(result.meta.changes) !== 1)) throw new Error("Could not initialize the leased replication run under the current fencing token.");
     } else {
       const run = await db.prepare("SELECT run_id FROM firestore_shadow_replication_runs WHERE source_collection=? AND generation=? AND status='scanning' ORDER BY started_at DESC LIMIT 1").bind(collection, generation).first();
       runId = run?.run_id || "";
@@ -172,9 +172,13 @@ export async function replicateShadowPage({
       runId, collection, owner, fencingToken));
 
     const results = await db.batch(writes);
-    const checkpointResult = results?.[documents.length];
-    if (checkpointResult?.meta && Number(checkpointResult.meta.changes) !== 1) {
-      throw new Error("Replication lease was lost before checkpoint; page was not committed.");
+    if (!Array.isArray(results) || results.length !== writes.length || results.slice(0, documents.length).some(result => !result?.meta || Number(result.meta.changes) !== 1)) {
+      throw new Error("One or more document writes were rejected by the current replication lease.");
+    }
+    const checkpointResult = results[documents.length];
+    const runResult = results[documents.length + 1];
+    if (!checkpointResult?.meta || Number(checkpointResult.meta.changes) !== 1 || !runResult?.meta || Number(runResult.meta.changes) !== 1) {
+      throw new Error("Replication lease was lost before checkpoint or run accounting; page was not committed.");
     }
     return {
       success: true, collection, generation, fencingToken,
