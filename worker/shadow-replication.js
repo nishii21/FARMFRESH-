@@ -21,8 +21,11 @@ export async function replicateShadowPage({ db, collection, listPage, decodeDocu
   }
   if (!runId) throw new Error("Active shadow replication run is missing.");
 
-  // Firestore reads are repeatable; the D1 batch below atomically stores page
-  // contents and the next cursor, so a crash can safely replay the same page.
+  // A paginated Firestore collection scan is NOT a repeatable snapshot:
+  // documents can be added, changed, or deleted between page requests. The D1
+  // batch is atomic only for this page's rows and cursor; it does not make the
+  // whole collection scan consistent. Replaying a cursor is idempotent for
+  // document upserts, but it is not proof that no documents were missed.
   const page = await listPage(pageToken, 100);
   const documents = Array.isArray(page?.documents) ? page.documents : [];
   // Enforce the page bound even if the upstream adapter ignores pageSize.
