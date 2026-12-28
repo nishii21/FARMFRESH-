@@ -131,14 +131,17 @@ export async function replicateShadowPage({
           (source_collection, source_document_id, source_update_time, payload_json, replicated_at, schema_version, last_seen_generation)
         SELECT ?, ?, ?, ?, ?, 1, ?
         WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases
-          WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>?)
+          WHERE source_collection=? AND lease_owner=? AND fencing_token=? AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
         ON CONFLICT(source_collection, source_document_id) DO UPDATE SET
           source_update_time=excluded.source_update_time,
           payload_json=excluded.payload_json,
           replicated_at=excluded.replicated_at,
           schema_version=1,
           last_seen_generation=excluded.last_seen_generation
-      `).bind(collection, item.id, item.updateTime || null, JSON.stringify(projectShadowDocument(collection, item.data)), statementTime, generation, collection, owner, fencingToken, statementTime));
+        WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases
+          WHERE source_collection=? AND lease_owner=? AND fencing_token=?
+            AND lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      `).bind(collection, item.id, item.updateTime || null, JSON.stringify(projectShadowDocument(collection, item.data)), statementTime, generation, collection, owner, fencingToken, collection, owner, fencingToken));
     }
     const checkpointTime = isoAt(clock);
     writes.push(db.prepare(`
