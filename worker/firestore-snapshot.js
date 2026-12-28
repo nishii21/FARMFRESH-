@@ -4,6 +4,7 @@ const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const MAX_PAGE_SIZE = 100;
 
 export function validateSnapshotReadTime(readTime, nowMs = Date.now(), maxAgeMs = 55 * 60 * 1000) {
+  if (!Number.isFinite(nowMs) || !Number.isSafeInteger(maxAgeMs) || maxAgeMs < 1) throw new Error("Snapshot clock or maximum age is invalid.");
   if (typeof readTime !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(readTime)) {
     throw new Error("Snapshot readTime must be RFC3339 UTC with microsecond precision.");
   }
