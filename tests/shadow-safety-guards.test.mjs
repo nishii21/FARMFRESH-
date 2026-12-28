@@ -19,7 +19,7 @@ test("only explicitly approved products collection can be shadow replicated", ()
   for (const name of ["customers", "farmers", "deliveryDrivers", "deliveryVerifications", "orders", "deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
     assert.doesNotMatch(copier, new RegExp('new Set\\(\\[[^\\]]*"' + name + '"'));
   }
-  const allowlists = [...worker.matchAll(/const allowed = new Set\\(\\[([^\\]]+)\\]\\)/g)].map(match => match[1]);
+  const allowlists = [...worker.matchAll(/const allowed = new Set\(\[([^\]]+)\]\)/g)].map(match => match[1]);
   assert.ok(allowlists.length >= 2, "both internal shadow routes must have explicit collection allowlists");
   for (const list of allowlists) {
     for (const name of ["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]) {
