@@ -57,7 +57,7 @@ const scanningState = (generation = 2, token = "cursor") => ({
 test("resumes a bounded page and stores generation marker/checkpoint under a lease", async () => {
   const db = fakeDb(scanningState());
   const result = await replicateShadowPage({
-    db, collection: "orders", clock: fixedClock, createOwner: () => "owner-1",
+    db, collection: "products", clock: fixedClock, createOwner: () => "owner-1",
     listPage: async (token, size) => { assert.equal(token, "cursor"); assert.equal(size, 100); return { documents: [{ name: "orders/o1" }], nextPageToken: "next" }; },
     decodeDocument: () => ({ id: "o1", updateTime: "t1", data: { status: "delivered" } })
   });
@@ -91,7 +91,7 @@ test("blocks all unreviewed financial collections before acquiring a lease", asy
       db, collection,
       listPage: async () => ({ documents: [] }),
       decodeDocument: () => ({ id: "financial-record", data: { amount: 10 } })
-    }), /Financial collection replication is disabled/);
+    }), /Shadow replication is disabled for this collection/);
   }
   assert.equal(db.calls.length, 0);
 });
@@ -108,7 +108,7 @@ test("rejects an upstream page larger than the 100-document safety limit", async
   const db = fakeDb(scanningState(3));
   const documents = Array.from({ length: 101 }, (_, i) => ({ name: "orders/o" + i }));
   await assert.rejects(() => replicateShadowPage({
-    db, collection: "orders", clock: fixedClock,
+    db, collection: "products", clock: fixedClock,
     listPage: async () => ({ documents, nextPageToken: "next" }), decodeDocument: () => ({ id: "x", data: {} })
   }), /100-document safety limit/);
   assert.equal(db.calls.length, 0);
@@ -120,7 +120,7 @@ test("sample comparison is read-only and reports stale/missing documents", async
   const queries = [];
   const db = { prepare(sql) { return { sql, values: [], bind(...v) { this.values = v; return this; }, async first() { queries.push(this.sql); return rows.get(this.values[1]) || null; } }; } };
   const result = await compareShadowDocuments({
-    db, collection: "orders", documentIds: ["a", "b", "c", "d"],
+    db, collection: "products", documentIds: ["a", "b", "c", "d"],
     readPrimaryDocument: async id => ({ a: { updateTime: "v1", data: { y: 2, x: 1 } }, b: { updateTime: "new", data: { state: "new" } } })[id] || (id === "d" ? { updateTime: "v1", data: { newer: true } } : null)
   });
   assert.equal(result.checked, 4); assert.equal(result.matched, 1);
@@ -132,14 +132,14 @@ test("sample comparison is read-only and reports stale/missing documents", async
 
 test("sample comparison bounds and validates document IDs", async () => {
   const db = { prepare() { throw new Error("unexpected query"); } };
-  await assert.rejects(() => compareShadowDocuments({ db, collection: "orders", documentIds: Array(26).fill("x"), readPrimaryDocument: async () => null }), /between 1 and 25/);
-  await assert.rejects(() => compareShadowDocuments({ db, collection: "orders", documentIds: ["x", "x"], readPrimaryDocument: async () => null }), /unique/);
+  await assert.rejects(() => compareShadowDocuments({ db, collection: "products", documentIds: Array(26).fill("x"), readPrimaryDocument: async () => null }), /between 1 and 25/);
+  await assert.rejects(() => compareShadowDocuments({ db, collection: "products", documentIds: ["x", "x"], readPrimaryDocument: async () => null }), /unique/);
 });
 
 test("does not checkpoint a page when Firestore pagination fails", async () => {
   const db = fakeDb(scanningState(4));
   await assert.rejects(() => replicateShadowPage({
-    db, collection: "orders", clock: fixedClock,
+    db, collection: "products", clock: fixedClock,
     listPage: async () => { throw new Error("upstream unavailable"); }, decodeDocument: () => ({})
   }), /upstream unavailable/);
   assert.equal(db.calls.length, 0); assert.equal(db.lease.expires, "1970-01-01T00:00:00.000Z");
@@ -148,7 +148,7 @@ test("does not checkpoint a page when Firestore pagination fails", async () => {
 test("does not checkpoint a page when a document cannot be decoded", async () => {
   const db = fakeDb(scanningState(4));
   await assert.rejects(() => replicateShadowPage({
-    db, collection: "orders", clock: fixedClock,
+    db, collection: "products", clock: fixedClock,
     listPage: async () => ({ documents: [{ name: "orders/o1" }], nextPageToken: "next" }),
     decodeDocument: () => { throw new Error("decode failed"); }
   }), /decode failed/);
@@ -159,7 +159,7 @@ test("surfaces D1 batch failure and releases its lease", async () => {
   const db = fakeDb(scanningState(4));
   db.batch = async () => { throw new Error("D1 batch failed"); };
   await assert.rejects(() => replicateShadowPage({
-    db, collection: "orders", clock: fixedClock,
+    db, collection: "products", clock: fixedClock,
     listPage: async () => ({ documents: [{ name: "orders/o1" }], nextPageToken: "next" }),
     decodeDocument: () => ({ id: "o1", data: { status: "new" } })
   }), /D1 batch failed/);
@@ -173,13 +173,13 @@ test("a second invocation cannot acquire a live collection lease", async () => {
   let entered;
   const inside = new Promise(resolve => { entered = resolve; });
   const first = replicateShadowPage({
-    db, collection: "orders", clock: fixedClock, createOwner: () => "owner-1",
+    db, collection: "products", clock: fixedClock, createOwner: () => "owner-1",
     listPage: async () => { entered(); await waiting; return { documents: [], nextPageToken: "next" }; },
     decodeDocument: () => ({})
   });
   await inside;
   await assert.rejects(() => replicateShadowPage({
-    db, collection: "orders", clock: fixedClock, createOwner: () => "owner-2",
+    db, collection: "products", clock: fixedClock, createOwner: () => "owner-2",
     listPage: async () => ({ documents: [], nextPageToken: "" }), decodeDocument: () => ({})
   }), /live collection lease/);
   resume();
@@ -196,14 +196,14 @@ test("expired lease takeover increments fencing token and stale owner cannot che
   let oldEntered;
   const oldInside = new Promise(resolve => { oldEntered = resolve; });
   const oldRun = replicateShadowPage({
-    db, collection: "orders", clock, leaseMs: 1000, createOwner: () => "old-owner",
+    db, collection: "products", clock, leaseMs: 1000, createOwner: () => "old-owner",
     listPage: async () => { oldEntered(); await oldPage; return { documents: [], nextPageToken: "old-next" }; },
     decodeDocument: () => ({ id: "old-doc", data: { stale: true } })
   });
   await oldInside;
   time += 1001;
   const newRun = await replicateShadowPage({
-    db, collection: "orders", clock, leaseMs: 1000, createOwner: () => "new-owner",
+    db, collection: "products", clock, leaseMs: 1000, createOwner: () => "new-owner",
     listPage: async () => ({ documents: [], nextPageToken: "new-next" }), decodeDocument: () => ({})
   });
   assert.equal(newRun.fencingToken, 2);
