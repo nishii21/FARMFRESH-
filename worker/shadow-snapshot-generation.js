@@ -1,0 +1,107 @@
+// Test-only point-in-time snapshot staging and reconciliation primitives.
+// This module is intentionally not wired to production reads or fallback.
+const COLLECTION_RE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const BLOCKED = new Set(["deliveryWalletTransactions", "deliveryWithdrawals", "codCollections"]);
+
+export function planSnapshotReconciliation(previousIds, candidateIds) {
+  if (!Array.isArray(previousIds) || !Array.isArray(candidateIds)) throw new Error("Snapshot ID sets must be arrays.");
+  const candidate = new Set(candidateIds);
+  return [...new Set(previousIds)].filter(id => !candidate.has(id)).sort();
+}
+
+function validateCollection(collection) {
+  if (typeof collection !== "string" || !COLLECTION_RE.test(collection)) throw new Error("Invalid snapshot collection.");
+  if (BLOCKED.has(collection)) throw new Error("Financial collection snapshot staging is disabled pending schema review.");
+}
+
+function validateDocuments(documents) {
+  if (!Array.isArray(documents) || documents.length > 100) throw new Error("Snapshot page must contain at most 100 documents.");
+  const ids = new Set();
+  for (const doc of documents) {
+    const id = doc?.name?.split("/").at(-1);
+    if (!id || id.includes("/") || ids.has(id)) throw new Error("Snapshot page contains an invalid or duplicate document ID.");
+    ids.add(id);
+    if (typeof doc.name !== "string" || !doc.name.includes("/documents/")) throw new Error("Snapshot document resource name is invalid.");
+  }
+  return documents.map(doc => ({
+    id: doc.name.split("/").at(-1),
+    updateTime: doc.updateTime || null,
+    payload: JSON.stringify(doc)
+  }));
+}
+
+export async function beginSnapshotGeneration({ db, collection, readTime, now = new Date().toISOString() }) {
+  validateCollection(collection);
+  if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
+  if (typeof readTime !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(readTime)) throw new Error("A fixed microsecond-precision readTime is required.");
+  const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  if (state?.status === "scanning" || state?.status === "ready_to_reconcile") throw new Error("A snapshot generation is already in progress.");
+  const generation = Number(state?.active_generation || 0) + 1;
+  await db.prepare(`
+    INSERT INTO firestore_shadow_snapshot_state
+      (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
+    VALUES (?, ?, ?, ?, NULL, 'scanning', ?)
+    ON CONFLICT(source_collection) DO UPDATE SET
+      candidate_generation=excluded.candidate_generation,
+      snapshot_read_time=excluded.snapshot_read_time,
+      snapshot_cursor=NULL, status='scanning', updated_at=excluded.updated_at
+  `).bind(collection, Number(state?.active_generation || 0), generation, readTime, now).run();
+  return { collection, generation, readTime, status: "scanning", fallbackEligible: false };
+}
+
+export async function stageSnapshotPage({ db, collection, generation, readTime, page, now = new Date().toISOString() }) {
+  validateCollection(collection);
+  if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
+  if (!page || !Array.isArray(page.documents) || typeof page.scanComplete !== "boolean") throw new Error("A validated Firestore snapshot page is required.");
+  const rows = validateDocuments(page.documents);
+  const state = await db.prepare("SELECT candidate_generation, snapshot_read_time, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  if (!state || Number(state.candidate_generation) !== Number(generation) || state.snapshot_read_time !== readTime || state.status !== "scanning") throw new Error("Snapshot generation or fixed readTime does not match the active candidate.");
+  const statements = rows.map(row => db.prepare(`
+    INSERT INTO firestore_shadow_snapshot_documents
+      (source_collection, generation, source_document_id, source_update_time, payload_json, is_deleted)
+    VALUES (?, ?, ?, ?, ?, 0)
+    ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
+      source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, is_deleted=0
+  `).bind(collection, generation, row.id, row.updateTime, row.payload));
+  statements.push(db.prepare(`
+    UPDATE firestore_shadow_snapshot_state SET snapshot_cursor=?, status=?, updated_at=?
+    WHERE source_collection=? AND candidate_generation=? AND snapshot_read_time=? AND status='scanning'
+  `).bind(page.nextCursor || null, page.scanComplete ? "ready_to_reconcile" : "scanning", now, collection, generation, readTime));
+  const results = await db.batch(statements);
+  const checkpoint = results?.[results.length - 1];
+  if (checkpoint?.meta && Number(checkpoint.meta.changes) !== 1) throw new Error("Snapshot checkpoint was not committed; candidate remains unpromoted.");
+  return { success: true, documentsStaged: rows.length, scanComplete: page.scanComplete, status: page.scanComplete ? "ready_to_reconcile" : "scanning", fallbackEligible: false };
+}
+
+export async function finalizeSnapshotGeneration({ db, collection, generation, now = new Date().toISOString() }) {
+  validateCollection(collection);
+  if (!db?.prepare || !db?.batch) throw new Error("D1 snapshot binding is unavailable.");
+  const state = await db.prepare("SELECT active_generation, candidate_generation, status FROM firestore_shadow_snapshot_state WHERE source_collection=?").bind(collection).first();
+  if (!state || Number(state.candidate_generation) !== Number(generation) || state.status !== "ready_to_reconcile") throw new Error("Only a fully scanned candidate can be reconciled.");
+  const previous = Number(state.active_generation || 0);
+  const reconcile = db.prepare(`
+    INSERT INTO firestore_shadow_snapshot_documents
+      (source_collection, generation, source_document_id, source_update_time, payload_json, is_deleted)
+    SELECT old.source_collection, ?, old.source_document_id, old.source_update_time, NULL, 1
+    FROM firestore_shadow_snapshot_documents old
+    WHERE old.source_collection=? AND old.generation=? AND old.is_deleted=0
+      AND NOT EXISTS (
+        SELECT 1 FROM firestore_shadow_snapshot_documents fresh
+        WHERE fresh.source_collection=old.source_collection AND fresh.generation=?
+          AND fresh.source_document_id=old.source_document_id AND fresh.is_deleted=0
+      )
+    ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
+      payload_json=NULL, is_deleted=1
+  `).bind(generation, collection, previous, generation);
+  const promote = db.prepare(`
+    UPDATE firestore_shadow_snapshot_state
+    SET active_generation=candidate_generation, candidate_generation=NULL,
+        snapshot_cursor=NULL, status='complete', updated_at=?
+    WHERE source_collection=? AND candidate_generation=? AND status='ready_to_reconcile'
+  `).bind(now, collection, generation);
+  const results = await db.batch([reconcile, promote]);
+  const promotion = results?.[1];
+  if (promotion?.meta && Number(promotion.meta.changes) !== 1) throw new Error("Snapshot promotion checkpoint failed; active generation was not advanced.");
+  return { success: true, generation, previousGeneration: previous, status: "complete", fallbackEligible: false,
+    message: "Snapshot generation staged and reconciled for testing only; production fallback remains disabled." };
+}
