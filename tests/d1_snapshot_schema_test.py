@@ -86,6 +86,43 @@ class SnapshotSchemaTests(unittest.TestCase):
         self.db.execute(promote, ("products", 8, "products", "worker-b", 9, "1970-01-01T00:00:00.000Z"))
         self.assertEqual(self.db.execute("SELECT active_generation FROM firestore_shadow_snapshot_state WHERE source_collection=?", ("products",)).fetchone()[0], 7)
 
+
+    def test_snapshot_page_upsert_rejects_stale_lease_and_replaced_candidate(self):
+        expiry = "2099-01-02T00:00:00.000Z"
+        read_time = "2099-01-01T00:00:00.123456Z"
+        self.db.execute("INSERT INTO firestore_shadow_replication_leases VALUES (?, ?, ?, ?, ?)",
+                        ("products", "worker-a", 4, expiry, "2099-01-01T00:00:00.000Z"))
+        self.db.execute("""INSERT INTO firestore_shadow_snapshot_state
+          (source_collection, active_generation, candidate_generation, snapshot_read_time, snapshot_cursor, status, updated_at)
+          VALUES ("products", 1, 2, ?, NULL, "scanning", "2099-01-01T00:00:00Z")""", (read_time,))
+        sql = """INSERT INTO firestore_shadow_snapshot_documents
+          (source_collection, generation, source_document_id, source_update_time, payload_json, is_deleted)
+          SELECT ?, ?, ?, ?, ?, 0
+          WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases lease
+            WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+              AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+            AND EXISTS (SELECT 1 FROM firestore_shadow_snapshot_state state
+              WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='scanning')
+          ON CONFLICT(source_collection, generation, source_document_id) DO UPDATE SET
+            source_update_time=excluded.source_update_time, payload_json=excluded.payload_json, is_deleted=0
+          WHERE EXISTS (SELECT 1 FROM firestore_shadow_replication_leases lease
+            WHERE lease.source_collection=? AND lease.lease_owner=? AND lease.fencing_token=?
+              AND lease.lease_expires_at=? AND lease.lease_expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+            AND EXISTS (SELECT 1 FROM firestore_shadow_snapshot_state state
+              WHERE state.source_collection=? AND state.candidate_generation=? AND state.snapshot_read_time=? AND state.status='scanning')"""
+        params = ("products", 2, "p1", "v1", '{"price":1}',
+                  "products", "worker-a", 4, expiry, "products", 2, read_time,
+                  "products", "worker-a", 4, expiry, "products", 2, read_time)
+        self.db.execute(sql, params)
+        self.db.commit()
+        self.assertEqual(self.db.execute("SELECT payload_json FROM firestore_shadow_snapshot_documents WHERE source_collection='products' AND generation=2 AND source_document_id='p1'").fetchone()[0], '{"price":1}')
+        self.db.execute("UPDATE firestore_shadow_snapshot_state SET candidate_generation=3 WHERE source_collection='products'")
+        stale_params = ("products", 2, "p1", "v2", '{"price":2}',
+                        "products", "worker-a", 4, expiry, "products", 2, read_time,
+                        "products", "worker-a", 4, expiry, "products", 2, read_time)
+        self.db.execute(sql, stale_params)
+        self.assertEqual(self.db.execute("SELECT payload_json FROM firestore_shadow_snapshot_documents WHERE source_collection='products' AND generation=2 AND source_document_id='p1'").fetchone()[0], '{"price":1}')
+
     def test_create_update_and_delete_reconciliation_is_generation_scoped(self):
 
         self.db.execute("""INSERT INTO firestore_shadow_snapshot_state
