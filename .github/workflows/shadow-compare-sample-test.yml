@@ -44,7 +44,7 @@ jobs:
             --request POST "${TEST_WORKER_URL}/internal/shadow/compare" \
             --header "Content-Type: application/json" \
             --header "X-Shadow-Replication-Secret: ${SHADOW_REPLICATION_SECRET}" \
-            --data "{\"collection\":\"\${COLLECTION}\",\"sample\":true}")"
+            --data "{\"collection\":\"${COLLECTION}\",\"sample\":true}")"
           echo "${response}" | jq '{success, collection, generation, checked, matched, missingInShadow, missingInPrimary, mismatchCount, mismatchReasons, readOnly, fallbackEligible}'
           echo "${response}" | jq -e '.success == true and .readOnly == true and .fallbackEligible == false and .mismatchCount == 0 and .checked > 0' >/dev/null
           echo "Read-only sample comparison passed. This does not authorize D1 fallback or production cutover."
