@@ -9,7 +9,7 @@ const APPROVED_SHADOW_COLLECTIONS = new Set();
 // Products-only projection for future review. Contact details, farmer identity,
 // shop address/location, images, and unknown fields are intentionally excluded.
 const PRODUCT_SHADOW_STRING_FIELDS = [
-  "name", "qty", "stockUnit", "village", "category", "details",
+  "name", "qty", "stockUnit", "village", "category",
   "status", "createdAt", "updatedAt"
 ];
 const PRODUCT_SHADOW_NUMBER_FIELDS = ["price", "stockQuantity", "availableStock"];
