@@ -26,3 +26,11 @@ The `last_seen_generation` field is currently an observation marker only. It mus
 ## Deployment boundary
 
 This work is test-only. It must not be merged into `main` or deployed to the production Worker. No production app or business workflow is changed.
+
+
+## Additional race and failure gates
+
+7. Do not run two replication workers for the same collection/generation concurrently. The current copier has no lease or compare-and-swap claim around the page cursor; two invocations can read the same cursor and race to advance it. A D1 batch makes one invocation's page writes atomic, but does not serialize separate invocations.
+8. Treat upstream pagination errors, document decode errors, and D1 batch errors as failed invocations. The cursor must not advance unless the matching page writes and checkpoint commit together.
+9. Before introducing concurrent workers, add a per-collection lease/fencing token and conditional checkpoint update, then test expired leases, stale workers, duplicate page replay, and out-of-order completion.
+10. A generation marker must remain diagnostic until a complete, race-safe inventory protocol exists. Never use `last_seen_generation` to infer deletes while writes can occur during the scan.
