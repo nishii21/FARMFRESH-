@@ -5,6 +5,46 @@ const DEFAULT_LEASE_MS = 5 * 60 * 1000;
 // redaction tests exist. The previous raw products-document copy was too broad:
 // product documents may contain farmer contact or other personal fields.
 const APPROVED_SHADOW_COLLECTIONS = new Set();
+
+// Products-only projection for future review. Contact details, farmer identity,
+// shop address/location, images, and unknown fields are intentionally excluded.
+const PRODUCT_SHADOW_STRING_FIELDS = [
+  "name", "qty", "stockUnit", "village", "category", "details",
+  "status", "createdAt", "updatedAt"
+];
+const PRODUCT_SHADOW_NUMBER_FIELDS = ["price", "stockQuantity", "availableStock"];
+
+export function projectShadowDocument(collection, data) {
+  if (collection !== "products") {
+    throw new Error("No reviewed shadow projection exists for this collection.");
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Product shadow document must be an object.");
+  }
+  if (typeof data.name !== "string" || !data.name.trim() || data.name.length > 120) {
+    throw new Error("Product shadow document has an invalid name.");
+  }
+  if (typeof data.price !== "number" || !Number.isFinite(data.price) || data.price < 0) {
+    throw new Error("Product shadow document has an invalid price.");
+  }
+  const projected = { name: data.name.trim(), price: data.price };
+  for (const key of PRODUCT_SHADOW_STRING_FIELDS) {
+    if (key === "name" || data[key] === undefined || data[key] === null) continue;
+    if (typeof data[key] !== "string" || data[key].length > (key === "details" ? 2000 : 600)) {
+      throw new Error("Product shadow document has an invalid " + key + " field.");
+    }
+    projected[key] = data[key];
+  }
+  for (const key of PRODUCT_SHADOW_NUMBER_FIELDS) {
+    if (data[key] === undefined || data[key] === null) continue;
+    if (typeof data[key] !== "number" || !Number.isFinite(data[key]) || data[key] < 0) {
+      throw new Error("Product shadow document has an invalid " + key + " field.");
+    }
+    projected[key] = data[key];
+  }
+  return projected;
+}
+
 export function isShadowCollectionApproved(collection) {
   return typeof collection === "string" && APPROVED_SHADOW_COLLECTIONS.has(collection);
 }
@@ -98,7 +138,7 @@ export async function replicateShadowPage({
           replicated_at=excluded.replicated_at,
           schema_version=1,
           last_seen_generation=excluded.last_seen_generation
-      `).bind(collection, item.id, item.updateTime || null, JSON.stringify(item.data), statementTime, generation, collection, owner, fencingToken, statementTime));
+      `).bind(collection, item.id, item.updateTime || null, JSON.stringify(projectShadowDocument(collection, item.data)), statementTime, generation, collection, owner, fencingToken, statementTime));
     }
     const checkpointTime = isoAt(clock);
     writes.push(db.prepare(`
