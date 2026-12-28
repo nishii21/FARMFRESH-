@@ -23,3 +23,11 @@ Audit scope: active customer, farmer, delivery-partner, and admin app source pat
 - All changes described here are on the test branch only.
 - No Firestore rules/data, D1 data, or production deployment was changed by this audit.
 - Keep `fallbackEligible:false`; do not route reads or writes to D1 as a production fallback until the consistency and recovery gates are proven.
+
+## Customer session issuance audit (2026-12-28)
+
+- The earlier concern that customer sessions might never be issued is **not a confirmed bug**. The customer OTP flow calls `POST /` after MSG91 OTP verification; the Worker verifies the MSG91 access token, saves the customer profile, creates a customer-role HMAC session with `createUserSession(mobile, "customer", env)`, and returns `sessionToken`. The customer frontend stores that token as `farmfreshCustomerSessionToken` and sends it as a Bearer token to `POST /orders/delivery-location`.
+- `POST /otp/verify` intentionally returns the MSG91 access token, not the FarmFresh session. The FarmFresh session is issued only after the customer details are submitted to `POST /`.
+- The delivery-location route verifies the customer-role session and compares its mobile subject with the order's normalized `customerMobile` before writing. The previous Bearer whitespace parser regression is fixed and the source-level regression test passed.
+- Validation limitation: the current GitHub tests assert source patterns and Worker helper behavior; they do **not** perform a live MSG91 OTP → customer session → authenticated order-location request end-to-end. Do not describe this as end-to-end verified.
+- No production code, Firebase Security Rules, or live data was changed during this follow-up audit.
