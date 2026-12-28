@@ -14,8 +14,6 @@ on:
           - farmers
           - orders
           - products
-          - deliveryWithdrawals
-          - codCollections
       confirm_one_page:
         description: "Confirm one request may read up to 100 Firestore documents"
         required: true
@@ -43,7 +41,7 @@ jobs:
             exit 1
           fi
           case "${COLLECTION}" in
-            customers|deliveryDrivers|deliveryVerifications|farmers|orders|products|deliveryWithdrawals|codCollections) ;;
+            customers|deliveryDrivers|deliveryVerifications|farmers|orders|products) ;;
             *) echo "::error::Collection is not allowlisted"; exit 1 ;;
           esac
           curl --fail-with-body --silent --show-error --max-time 45 \
