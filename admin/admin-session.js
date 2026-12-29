@@ -10,12 +10,12 @@ async function idbRead(){const db=await openDB();return new Promise((resolve,rej
 function localRead(){try{return localStorage.getItem(KEY)||"";}catch(e){return "";}}
 function sessionRead(){try{return sessionStorage.getItem(KEY)||"";}catch(e){return "";}}
 async function candidates(){const list=[];const add=value=>{if(value&&!list.includes(value))list.push(value);};add(localRead());add(sessionRead());add(readCookie());try{add(await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]));}catch(e){}return list;}
-async function save(key){if(!key)throw Error("Empty Admin key");let persisted=false;
-try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)persisted=true;}catch(e){}
-try{sessionStorage.setItem(KEY,key);if(sessionStorage.getItem(KEY)===key)persisted=true;}catch(e){}
-const cookie=writeCookie(key);if(cookie)persisted=true;
-try{await idbWrite(key,false);if(await idbRead()===key)persisted=true;}catch(e){}
-if(!persisted)throw Error("Browser did not save the Admin session. Enable site storage/cookies and retry.");
+async function save(key){if(!key)throw Error("Empty Admin key");let durable=false;const failures=[];
+try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)durable=true;else failures.push("localStorage verification failed");}catch(e){failures.push("localStorage unavailable");}
+try{sessionStorage.setItem(KEY,key);}catch(e){}
+const cookie=writeCookie(key);if(cookie)durable=true;
+try{await idbWrite(key,false);if(await idbRead()===key)durable=true;else failures.push("IndexedDB verification failed");}catch(e){failures.push("IndexedDB unavailable");}
+if(!durable)throw Error("Admin login was not saved persistently. Enable cookies and site storage, then try again.");
 return true;}
 async function read(){const local=localRead();if(local)return local;const session=sessionRead();if(session)return session;const cookie=readCookie();if(cookie)return cookie;try{return await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]);}catch(e){return "";}}
 async function findValid(url){const list=await candidates();if(!list.length)return "";const checks=await Promise.all(list.map(async key=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(url||VALIDATE_URL,{method:"GET",cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+key}});const data=await response.json().catch(()=>({}));return {key,status:response.status,valid:response.ok&&data.success===true,transient:response.status!==401&&response.status!==403&&!response.ok};}catch(e){return {key,networkError:true,transient:true};}finally{clearTimeout(timer);}}));const valid=checks.find(x=>x.valid);if(valid){await save(valid.key);return valid.key;}if(checks.some(x=>x.transient))return list[0];return "";}
