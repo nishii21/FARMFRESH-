@@ -392,6 +392,7 @@ document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="admin-session.js?v=28"></script>
+<script src="admin-login-fallback.js?v=1"></script>
 <script src="admin-session-ui.js?v=3"></script>
 <script src="install-prompt.js?v=1"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=25").catch(e=>console.warn("PWA service worker:",e)));}</script>
