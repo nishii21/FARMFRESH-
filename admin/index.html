@@ -420,7 +420,22 @@ async function restoreAdminSession(){
   }
  }
 }
-document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
+// Start restoration even if this script is evaluated after DOMContentLoaded (e.g. cached/PWA navigation).
+let adminRestoreStarted=false;
+function startAdminSessionRestore(){
+ if(adminRestoreStarted)return;
+ adminRestoreStarted=true;
+ restoreAdminSession().catch(error=>{
+  adminRestoreStarted=false;
+  $("message").textContent="Admin session restore failed: "+(error?.message||"Please reload Admin.");
+ });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startAdminSessionRestore,{once:true});
+else startAdminSessionRestore();
+// Re-check after returning to this page from the browser back/forward cache.
+window.addEventListener("pageshow",event=>{
+ if(event.persisted && !$("dashboard").classList.contains("hidden") && !adminKey)startAdminSessionRestore();
+});
 // Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
