@@ -14,8 +14,17 @@ function cookieRead(){
 function cookieWrite(key){
  try{document.cookie=KEY+"="+encodeURIComponent(key)+"; Path=/; Max-Age=2592000; SameSite=Lax; Secure";return cookieRead()===key;}catch(e){return false;}
 }
+async function requestPersistentStorage(){
+ try{
+  if(navigator.storage&&typeof navigator.storage.persist==="function"){
+   const already=typeof navigator.storage.persisted==="function"?await navigator.storage.persisted():false;
+   if(!already)await navigator.storage.persist();
+  }
+ }catch(e){console.warn("Admin persistent storage request:",e);}
+}
 async function save(key){
  if(!key)throw Error("Empty Admin key");
+ await requestPersistentStorage();
  let durable=false;
  try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)durable=true;}catch(e){}
  try{sessionStorage.setItem(KEY,key);}catch(e){}
