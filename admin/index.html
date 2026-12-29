@@ -115,6 +115,8 @@ const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
 window.setAdminSessionKey=function(key){adminKey=key;};
 const $=id=>document.getElementById(id);
+// Publish the hoisted login function immediately so the visible button never waits for later dashboard setup.
+window.login=login;
 function saveAdminSession(key){return window.FarmFreshAdminSession.save(key);}
 async function readAdminSession(){return window.FarmFreshAdminSession.read();}
 function clearAdminSession(){window.FarmFreshAdminSession.clear();}
@@ -170,8 +172,6 @@ async function login(){
   if(generation===(window.adminLoginGeneration||0)){btn.disabled=false;btn.textContent="Login";}
  }
 }
-// Expose login globally; the button invokes it directly from its inline action.
-window.login=login;
 const adminLoginButton=$("loginBtn");
 $("adminKey").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(typeof window.login==="function")window.login();}});
 async function logout(){
