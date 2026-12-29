@@ -107,13 +107,13 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 </div>
 <header><h1>🌿 FarmFresh Admin Control Center</h1><p>Customer App · Farmer Seller App · Delivery Partner App · FarmFresh Operations</p></header>
 <main>
-<section class="panel hidden" id="loginPanel">
+<section class="panel" id="loginPanel">
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
 <div class="row"><button id="loginBtn" type="button" onclick="if(typeof window.login==='function'){window.login();}else if(typeof window.FarmFreshDirectAdminLogin==='function'){window.FarmFreshDirectAdminLogin();}else{document.getElementById('message').textContent='Admin login module did not load. Please reopen the Admin link.';}">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p><div class="panel" style="margin-top:14px;background:#f8fcf8"><h3>Contact Support</h3><p class="muted">Forgot your Admin Secret Key or having trouble signing in?</p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Login%20Help" style="color:#176b3a;font-weight:700">✉ Email FarmFresh Support</a></p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0AI%20forgot%20my%20Admin%20Secret%20Key.%20Please%20verify%20my%20admin%20identity%20and%20guide%20me%20through%20a%20secure%20reset.%0AI%20will%20not%20send%20my%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700">Forgot Secret Key? — Request secure reset</a></p><p class="muted">For security, the existing key cannot be displayed or recovered by email. Support must verify your identity before arranging a reset.</p></div>
 </section>
-<p id="sessionLoading" class="panel muted">Checking Admin session…</p>
+<p id="sessionLoading" class="panel muted hidden">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
 <div class="admin-welcome"><h2>Welcome to FarmFresh Operations</h2><p>మూడు యాప్స్‌లో జరిగే orders, settlements, payouts, verification మరియు support‌ను ఒకే చోట నిర్వహించండి. Login session‌ను మీరు Logout చేసే వరకు సేవ్ చేస్తాము.</p></div>
 <nav class="quick-grid" aria-label="FarmFresh app management">
