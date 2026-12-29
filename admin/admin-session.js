@@ -9,7 +9,7 @@ async function idbWrite(value,remove){const db=await openDB();return new Promise
 async function idbRead(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),q=tx.objectStore(STORE).get(KEY);q.onsuccess=()=>{const value=typeof q.result==="string"?q.result:"";db.close();resolve(value);};q.onerror=()=>{db.close();reject(q.error||Error("Session read failed"));};});}
 function localRead(){try{return localStorage.getItem(KEY)||"";}catch(e){return "";}}
 function sessionRead(){try{return sessionStorage.getItem(KEY)||"";}catch(e){return "";}}
-async function candidates(){const list=[];const add=value=>{if(value&&!list.includes(value))list.push(value);};add(readCookie());add(localRead());add(sessionRead());try{add(await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]));}catch(e){}return list;}
+async function candidates(){const list=[];const add=value=>{if(value&&!list.includes(value))list.push(value);};add(localRead());add(sessionRead());add(readCookie());try{add(await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]));}catch(e){}return list;}
 async function save(key){if(!key)throw Error("Empty Admin key");let persisted=false;
 try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)persisted=true;}catch(e){}
 try{sessionStorage.setItem(KEY,key);if(sessionStorage.getItem(KEY)===key)persisted=true;}catch(e){}
@@ -17,7 +17,7 @@ const cookie=writeCookie(key);if(cookie)persisted=true;
 try{await idbWrite(key,false);if(await idbRead()===key)persisted=true;}catch(e){}
 if(!persisted)throw Error("Browser did not save the Admin session. Enable site storage/cookies and retry.");
 return true;}
-async function read(){const cookie=readCookie();if(cookie)return cookie;const local=localRead()||sessionRead();if(local)return local;try{return await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]);}catch(e){return "";}}
+async function read(){const local=localRead();if(local)return local;const session=sessionRead();if(session)return session;const cookie=readCookie();if(cookie)return cookie;try{return await Promise.race([idbRead(),new Promise(resolve=>setTimeout(()=>resolve(""),1500))]);}catch(e){return "";}}
 async function findValid(url){const list=await candidates();if(!list.length)return "";const checks=await Promise.all(list.map(async key=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(url||VALIDATE_URL,{method:"GET",cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+key}});const data=await response.json().catch(()=>({}));return {key,status:response.status,valid:response.ok&&data.success===true,transient:response.status!==401&&response.status!==403&&!response.ok};}catch(e){return {key,networkError:true,transient:true};}finally{clearTimeout(timer);}}));const valid=checks.find(x=>x.valid);if(valid){await save(valid.key);return valid.key;}if(checks.some(x=>x.transient))return list[0];return "";}
 async function clear(){try{localStorage.removeItem(KEY);}catch(e){}try{sessionStorage.removeItem(KEY);}catch(e){}try{await idbWrite("",true);}catch(e){}try{document.cookie=KEY+"=; Domain=farmfresh-admin.pages.dev; Path=/; Max-Age=0; Secure; SameSite=Lax";}catch(e){}}
 window.FarmFreshAdminSession={save,read,findValid,clear};
