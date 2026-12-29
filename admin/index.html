@@ -274,7 +274,15 @@ async function sendAdminCancellationRequest(orderId){
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;supportReplySaving=true;try{const result=await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("supportActionMessage").textContent=result.emailSent?"Email reply sent successfully.":"Reply saved to the support conversation.";await loadSupportInbox(true);}catch(e){$("supportActionMessage").textContent=e.message;}finally{supportReplySaving=false;}}
 async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved"){supportFilter="all";document.querySelectorAll("#supportStatusFilters [data-support-filter]").forEach(btn=>{const active=btn.getAttribute("data-support-filter")==="all";btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});}await loadSupportInbox(true);await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
 async function refresh(){
- if(!adminKey)return;
+ // Recover the saved Admin key if a page/view transition cleared the in-memory copy.
+ if(!adminKey){
+  try{adminKey=await readAdminSession();}catch(e){}
+ }
+ if(!adminKey){
+  $("orders").innerHTML="<p class='error'>Admin session is not available. Please login again to load orders.</p>";
+  $("message").textContent="Admin session missing. Login again to load Admin data.";
+  return;
+ }
  $("orders").innerHTML="<p class='muted'>Loading orders...</p>";
  const [ordersResult,driversResult]=await Promise.allSettled([api("/admin/orders"),api("/admin/delivery-drivers")]);
  if(ordersResult.status!=="fulfilled"){
