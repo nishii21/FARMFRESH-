@@ -501,8 +501,26 @@ document.addEventListener("click",event=>{
  event.preventDefault();event.stopPropagation();
  const view=target.searchParams.get("view")||"home";
  history.pushState({adminView:view},"",target.pathname+target.search+target.hash);
- applyAdminView(view);
- if(!adminKey){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("message").textContent="Admin session missing. Login again to load Admin data.";}
+ // A navigation tap must recover the durable key before deciding that the
+ // administrator is logged out. The in-memory variable can be empty while a
+ // stored session is still available (for example after a restored PWA page).
+ (async()=>{
+  if(!adminKey){
+   try{adminKey=await readAdminSession();}catch(error){console.warn("Admin session read during dashboard navigation:",error);}
+  }
+  if(!adminKey){
+   $("loginPanel").classList.remove("hidden");
+   $("dashboard").classList.add("hidden");
+   $("message").textContent="Admin session is not available. Please login again to load Admin data.";
+   return;
+  }
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  applyAdminView(view);
+  if(view==="orders")await refresh();
+  else if(view==="cod")await loadCodSettlements();
+  else if(view.startsWith("support_"))await loadSupportInbox(true);
+ })();
 },{capture:true});
 window.addEventListener("popstate",()=>{
  const view=new URLSearchParams(location.search).get("view")||"home";
