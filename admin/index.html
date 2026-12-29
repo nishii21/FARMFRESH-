@@ -459,31 +459,33 @@ window.addEventListener("pageshow",()=>{ensureAdminDashboardSession();});
 window.addEventListener("focus",()=>{if(!adminKey)ensureAdminDashboardSession();});
 // Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
-async function openAdminOrders(event){
- if(event)event.preventDefault();
- // Keep Orders in this document and restore the durable key directly. Do not
- // use the one-shot page-start restore guard: it may already have completed
- // before a later Orders click needs to recover the key.
+function openAdminOrders(event){
+ // Handle the tap synchronously so the browser never follows the fallback
+ // index.html?view=orders link and starts a fresh login document.
+ if(event){event.preventDefault();event.stopPropagation();}
  document.documentElement.dataset.adminView="orders";
  try{history.pushState({adminView:"orders"},"","index.html?view=orders");}catch(e){}
  $("orders").innerHTML="<p class='muted'>Loading Admin session and orders…</p>";
- try{
-  if(!adminKey)adminKey=await readAdminSession();
-  if(!adminKey){
-   $("dashboard").classList.add("hidden");
-   $("loginPanel").classList.remove("hidden");
-   $("message").textContent="Admin session is not available. Login again to load orders.";
-   $("orders").innerHTML="<p class='error'>Please login to load orders.</p>";
-   return false;
+ (async()=>{
+  try{
+   if(!adminKey)adminKey=await readAdminSession();
+   if(!adminKey){
+    $("dashboard").classList.add("hidden");
+    $("loginPanel").classList.remove("hidden");
+    $("message").textContent="Admin session is not available. Login again to load orders.";
+    $("orders").innerHTML="<p class='error'>Please login to load orders.</p>";
+    return;
+   }
+   $("loginPanel").classList.add("hidden");
+   $("dashboard").classList.remove("hidden");
+   await refresh();
+  }catch(error){
+   $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(error?.message||"Please try again.")+"</p>";
   }
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  await refresh();
- }catch(error){
-  $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(error?.message||"Please try again.")+"</p>";
- }
+ })();
  return false;
 }
+window.openAdminOrders=openAdminOrders;
 window.addEventListener("popstate",()=>{
  const view=new URLSearchParams(location.search).get("view")||"home";
  document.documentElement.dataset.adminView=view;
