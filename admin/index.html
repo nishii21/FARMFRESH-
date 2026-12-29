@@ -358,12 +358,11 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
- let saved=await window.FarmFreshAdminSession.findValid();
- // If validation is temporarily inconsistent after a successful login, retain the
- // locally persisted key and let the normal dashboard API request report its status.
- if(!saved)saved=await window.FarmFreshAdminSession.read();
- // A manual login may have completed while the saved-session check was pending.
- // Never let this older restore attempt overwrite the newer login UI state.
+ // Read the local session first. Do not make page access depend on a network
+ // validation request; refresh should restore the dashboard even when the API
+ // is temporarily slow or unreachable.
+ let saved=await window.FarmFreshAdminSession.read();
+ if(!saved)saved=await window.FarmFreshAdminSession.findValid();
  if(generation!==(window.adminLoginGeneration||0))return;
  $("sessionLoading").classList.add("hidden");
  if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
