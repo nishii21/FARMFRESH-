@@ -111,7 +111,8 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 </section>
 </main>
 <!-- Load optional session backups without blocking Admin startup; localStorage fallback is checked by the main page. -->
-<script async src="admin-session.js?v=3"></script>
+<!-- Load persistent Admin session helper synchronously before startup restoration. -->
+<script src="admin-session.js?v=4"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -318,5 +319,5 @@ async function restoreAdminSession(){const spinner=$("sessionLoading"),loginPane
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=10").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=11").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
