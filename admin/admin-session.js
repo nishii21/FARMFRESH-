@@ -9,5 +9,5 @@ async function candidates(){const list=[];for(const store of [localStorage,sessi
 async function read(){const list=await candidates();return list[0]||"";}
 async function findValid(url){const list=await candidates();if(!list.length)return "";let rejected=0;for(const key of list){let response;try{response=await fetch(url,{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+key}});}catch(e){throw Error("Could not verify the saved Admin session. Check your internet and retry.");}const data=await response.json().catch(()=>({}));if(response.ok&&data.success){await save(key);return key;}if(response.status===401||response.status===403){rejected++;continue;}throw Error(data.error||("Admin session check failed (HTTP "+response.status+")."));}if(rejected===list.length){await clear();return "";}return "";}
 async function clear(){try{localStorage.removeItem(KEY);}catch(e){}try{sessionStorage.removeItem(KEY);}catch(e){}try{await idbWrite("",true);}catch(e){}}
-window.FarmFreshAdminSession={save,read,clear};
+window.FarmFreshAdminSession={save,read,findValid,clear};
 })();
