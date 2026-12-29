@@ -19,24 +19,31 @@ function addLogout(){
  });
  document.body.appendChild(button);
 }
-// Preserve the durable Admin session before returning from a module page.
-// Some mobile browsers restore the dashboard document before storage is ready;
-// explicitly reading and re-saving here avoids a false login screen on return.
+// Return to the existing dashboard document when this module was opened from it.
+// This matches the working Android Back behavior and avoids re-running login UI.
 document.addEventListener("click",async event=>{
- const link=event.target.closest("a[href]");
+ const link=event.target instanceof Element?event.target.closest("a[href]"):null;
  if(!link)return;
  let target;
  try{target=new URL(link.href,location.href);}catch(e){return;}
  if(target.origin!==location.origin||!target.pathname.endsWith("/index.html"))return;
  event.preventDefault();
+ let cameFromDashboard=false;
+ try{
+  const previous=new URL(document.referrer);
+  cameFromDashboard=previous.origin===location.origin&&
+   (previous.pathname.endsWith("/index.html")||previous.pathname.endsWith("/"));
+ }catch(e){}
+ if(cameFromDashboard&&history.length>1){
+  history.back();
+  return;
+ }
  try{
   const key=await window.FarmFreshAdminSession?.read();
   if(key)await window.FarmFreshAdminSession.save(key);
  }catch(error){console.warn("Admin session handoff failed:",error);}
  location.assign(target.href);
 });
-// All Admin pages share the same origin and saved session. Removing the shared
-// localStorage key means an explicit Logout in any tab ends every Admin tab.
 window.addEventListener("storage",event=>{
  if(event.key===KEY&&event.newValue===null)redirectToLogin();
 });
