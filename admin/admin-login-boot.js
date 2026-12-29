@@ -3,6 +3,7 @@
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 function el(id){return document.getElementById(id);}
 async function handleLogin(event){
+ window.adminLoginGeneration=(window.adminLoginGeneration||0)+1;
  if(event){event.preventDefault();event.stopImmediatePropagation();}
  const key=(el("adminKey")&&el("adminKey").value||"").trim();
  const button=el("loginBtn"),message=el("message");
