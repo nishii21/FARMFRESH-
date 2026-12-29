@@ -354,7 +354,7 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
- const saved=await window.FarmFreshAdminSession.findValid(API+"/admin/delivery-drivers");
+ const saved=await window.FarmFreshAdminSession.read();
  // A manual login may have completed while the saved-session check was pending.
  // Never let this older restore attempt overwrite the newer login UI state.
  if(generation!==(window.adminLoginGeneration||0))return;
@@ -374,11 +374,7 @@ async function restoreAdminSession(){
  }catch(e){
   if(generation!==(window.adminLoginGeneration||0))return;
   if(e.status===401||e.status===403){
-   clearAdminSession();
-   adminKey="";
-   $("dashboard").classList.add("hidden");
-   $("loginPanel").classList.remove("hidden");
-   $("message").textContent="Admin session expired. Please login again.";
+   $("message").textContent="Admin API rejected the saved session. Your saved login was kept; please retry or use Logout to switch accounts.";
   }else{
    $("message").textContent=e.message+" Your Admin session is saved; tap Refresh to retry.";
   }
@@ -388,8 +384,8 @@ document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 // Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="admin-session.js?v=20"></script>
-<script src="admin-login-boot.js?v=2"></script>
+</script><script src="admin-session.js?v=21"></script>
+<script src="admin-login-boot.js?v=3"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=19").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=20").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
