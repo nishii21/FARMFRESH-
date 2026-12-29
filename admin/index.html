@@ -5,14 +5,14 @@
 <title>FarmFresh Admin — Delivery Assignment</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f8f3;color:#183323;font:15px system-ui,Arial,sans-serif}
-header{background:linear-gradient(120deg,#105a31,#21834b);color:#fff;padding:22px 16px;box-shadow:0 4px 18px #123c251c}header h1{margin:0;font-size:23px;letter-spacing:.2px}header p{margin:6px 0 0;opacity:.92;font-size:13px}
-main{max-width:1040px;margin:20px auto;padding:0 14px}.panel,.order{background:#fff;border:1px solid #dce8dd;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #16351a0b}
+header{background:#176b3a;color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.9}
+main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.order{background:#fff;border:1px solid #dce8dd;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #16351a0b}
 .hidden{display:none!important}input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #c8d8cb;width:100%;margin-top:8px}
 button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#e8f2ea;color:#176b3a}
 .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
 .order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
 .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.stat-card{background:#fff;border:1px solid #dce8dd;border-radius:13px;padding:12px 8px;text-align:center}.stat-icon{font-size:25px;display:block}.stat-card strong{display:block;font-size:21px;color:#176b3a}.stat-card small{font-size:12px;color:#617267}.filter-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.filter-btn{width:auto;margin:0;padding:9px 12px;background:#e8f2ea;color:#176b3a}.filter-btn.active{background:#176b3a;color:#fff}.search-box{margin:8px 0 12px}.order-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #edf2ed}.product-thumb,.product-placeholder{width:58px;height:58px;object-fit:cover;border-radius:10px;background:#edf4ed;flex:0 0 58px}.product-placeholder{display:grid;place-items:center;font-size:27px}@media(max-width:520px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}.admin-module{background:#fff;border:1px solid #dce8dd;border-radius:16px;padding:13px;box-shadow:0 3px 12px #16351a08}.admin-module h3{margin:0 0 10px;font-size:14px;color:#244b32}.admin-module .quick-card{min-height:76px}.admin-module .quick-grid-inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-welcome{padding:17px 18px;border-radius:16px;background:linear-gradient(120deg,#e8f5eb,#f7fbf7);border:1px solid #d6e9d9;margin:12px 0}.admin-welcome h2{margin:0 0 5px;font-size:19px}.admin-welcome p{margin:0;color:#617267;font-size:13px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.support-shortcut{width:100%;margin:0;cursor:pointer}.support-red-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e11d48;vertical-align:middle;margin-left:4px;box-shadow:0 0 0 2px #fff}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:720px){.quick-grid{grid-template-columns:1fr;gap:9px}.admin-module{padding:10px}.admin-module .quick-grid-inner{gap:7px}}@media(max-width:380px){.quick-card{font-size:12px;min-height:66px}.quick-card .qicon{font-size:21px}}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 16px}.quick-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;padding:9px 5px;border:1px solid #dce8dd;border-radius:12px;background:#fff;color:#176b3a;text-decoration:none;font-weight:700;font-size:12px;box-shadow:0 2px 8px #16351a0b}.quick-card .qicon{font-size:23px;line-height:1.1}.support-shortcut{width:100%;margin:0;cursor:pointer}.support-red-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e11d48;vertical-align:middle;margin-left:4px;box-shadow:0 0 0 2px #fff}.back-btn{width:auto;margin:0 0 10px;padding:8px 12px;font-size:13px}.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.dashboard-head h2{margin:8px 0}.dashboard-head .row{flex:0 0 auto}@media(max-width:520px){.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.quick-card{font-size:10px;min-height:70px}.quick-card .qicon{font-size:21px}}
 @media(max-width:520px){.row{flex-direction:column;align-items:stretch;gap:0}}
 
 /* FarmFresh: prevent long-press text selection/copy; keep form entry and OTP paste usable */
@@ -23,6 +23,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 
 html[data-admin-view="home"] #walletSettlement,
 html[data-admin-view="home"] #supportInbox,
+html[data-admin-view="home"] #orderStats,
 html[data-admin-view="home"] #ordersPanel,
 html[data-admin-view="home"] #orderSearch,
 html[data-admin-view="home"] #orderFilters,
@@ -65,33 +66,6 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="../icons/farmfresh-admin-app-192.png?v=2">
 <script>document.documentElement.dataset.adminView=new URLSearchParams(location.search).get("view")||"home";</script>
-<script>
-(function(){
- setTimeout(async function(){
-  const loading=document.getElementById("sessionLoading");
-  if(!loading||loading.classList.contains("hidden"))return;
-  const loginPanel=document.getElementById("loginPanel"),dashboard=document.getElementById("dashboard"),message=document.getElementById("message");
-  try{
-   const session=window.FarmFreshAdminSession;
-   if(session&&typeof session.read==="function"){
-    const key=await Promise.race([session.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Session recovery timed out")),2500))]);
-    if(key){
-     if(typeof window.setAdminSessionKey==="function")window.setAdminSessionKey(key);
-     loading.classList.add("hidden");
-     if(loginPanel)loginPanel.classList.add("hidden");
-     if(dashboard)dashboard.classList.remove("hidden");
-     if(typeof window.refresh==="function")await window.refresh();
-     return;
-    }
-   }
-  }catch(error){console.warn("Independent Admin session recovery:",error);}
-  loading.classList.add("hidden");
-  if(dashboard)dashboard.classList.add("hidden");
-  if(loginPanel)loginPanel.classList.remove("hidden");
-  if(message)message.textContent="Admin session restore did not complete. Please login again. Your saved session has not been cleared.";
- },4000);
-})();
-</script>
 </head>
 <body>
 <div id="adminActionPopup" class="admin-action-popup hidden" role="dialog" aria-modal="true" aria-labelledby="adminActionPopupTitle" aria-describedby="adminActionPopupMessage" aria-hidden="true">
@@ -105,23 +79,17 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
   </div>
  </div>
 </div>
-<header><h1>🌿 FarmFresh Admin Control Center</h1><p>Customer App · Farmer Seller App · Delivery Partner App · FarmFresh Operations</p></header>
+<header><h1>🌿 FarmFresh Admin</h1><p>Orders & Delivery Partner Assignment</p></header>
 <main>
-<section class="panel" id="loginPanel">
+<section class="panel hidden" id="loginPanel">
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
-<div class="row"><button id="loginBtn" type="button" onclick="if(typeof window.login==='function'){window.login();}else if(typeof window.FarmFreshDirectAdminLogin==='function'){window.FarmFreshDirectAdminLogin();}else{document.getElementById('message').textContent='Admin login module did not load. Please reopen the Admin link.';}">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="row"><button id="loginBtn" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p><div class="panel" style="margin-top:14px;background:#f8fcf8"><h3>Contact Support</h3><p class="muted">Forgot your Admin Secret Key or having trouble signing in?</p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Login%20Help" style="color:#176b3a;font-weight:700">✉ Email FarmFresh Support</a></p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0AI%20forgot%20my%20Admin%20Secret%20Key.%20Please%20verify%20my%20admin%20identity%20and%20guide%20me%20through%20a%20secure%20reset.%0AI%20will%20not%20send%20my%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700">Forgot Secret Key? — Request secure reset</a></p><p class="muted">For security, the existing key cannot be displayed or recovered by email. Support must verify your identity before arranging a reset.</p></div>
 </section>
-<p id="sessionLoading" class="panel muted hidden">Checking Admin session…</p>
+<p id="sessionLoading" class="panel muted">Checking Admin session…</p>
 <section id="dashboard" class="hidden"><div class="dashboard-head"><h2>Admin Dashboard</h2><div class="row"><button class="secondary" onclick="refresh()" style="max-width:120px">↻ Refresh</button><button onclick="logout()" style="max-width:100px">Logout</button></div></div>
-<div class="admin-welcome"><h2>Welcome to FarmFresh Operations</h2><p>మూడు యాప్స్‌లో జరిగే orders, settlements, payouts, verification మరియు support‌ను ఒకే చోట నిర్వహించండి. Login session‌ను మీరు Logout చేసే వరకు సేవ్ చేస్తాము.</p></div>
-<nav class="quick-grid" aria-label="FarmFresh app management">
- <section class="admin-module"><h3>🛒 Customer App</h3><div class="quick-grid-inner"><a class="quick-card" href="index.html?view=orders" onclick="return openAdminOrders(event)"><span class="qicon">📦</span><span>Orders & Delivery</span></a><a class="quick-card" href="index.html?view=support_customer"><span class="qicon">🎧</span><span>Customer Support</span></a></div></section>
- <section class="admin-module"><h3>🌾 Farmer Seller App</h3><div class="quick-grid-inner"><a class="quick-card" href="farmer-payouts.html"><span class="qicon">💸</span><span>Farmer Payouts</span></a><a class="quick-card" href="index.html?view=support_farmer"><span class="qicon">🎧</span><span>Farmer Support</span></a></div></section>
- <section class="admin-module"><h3>🛵 Delivery Partner App</h3><div class="quick-grid-inner"><a class="quick-card" href="withdrawals.html"><span class="qicon">💰</span><span>Partner Earnings</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Partner Verification</span></a><a class="quick-card" href="index.html?view=cod"><span class="qicon">🏦</span><span>COD Settlement</span></a><a class="quick-card" href="index.html?view=support_delivery"><span class="qicon">🎧</span><span>Partner Support</span></a></div></section>
- <section class="admin-module"><h3>🌿 FarmFresh Business</h3><div class="quick-grid-inner"><a class="quick-card" href="farmfresh-income.html"><span class="qicon">📈</span><span>FarmFresh Income</span></a></div></section>
-</nav>
+<nav class="quick-grid" aria-label="Admin shortcuts"><a class="quick-card" href="index.html?view=orders"><span class="qicon">📦</span><span>Orders</span></a><a class="quick-card" href="farmer-payouts.html"><span class="qicon">🌾</span><span>Farmer Payouts</span></a><a class="quick-card" href="withdrawals.html"><span class="qicon">🛵</span><span>Partner Earnings</span></a><a class="quick-card" href="farmfresh-income.html"><span class="qicon">🌿</span><span>FarmFresh Income</span></a><a class="quick-card" href="index.html?view=cod"><span class="qicon">💰</span><span>COD Settlement</span></a><a class="quick-card" href="verification.html"><span class="qicon">🪪</span><span>Verification</span></a><a class="quick-card" href="index.html?view=support_customer"><span class="qicon">👤</span><span>Customer Support</span></a><a class="quick-card" href="index.html?view=support_farmer"><span class="qicon">🌾</span><span>Farmer Support</span></a><a class="quick-card" href="index.html?view=support_delivery"><span class="qicon">🛵</span><span>Partner Support</span></a></nav>
 <section class="panel" id="walletSettlement"><div class="dashboard-head"><h2>💰 COD Wallet & Daily Settlement</h2><button class="secondary" style="max-width:110px" onclick="loadCodSettlements()">↻ Refresh</button></div><p class="muted">Partner App‌లో పంపిన UTR లేదా payment screenshot ఇక్కడ కనిపిస్తుంది. మీ BharatPe / బ్యాంక్ ఖాతాలో డబ్బు వచ్చిన తర్వాత మాత్రమే “Confirm Money Received” నొక్కండి. Admin ఇక్కడ UTR మళ్లీ నమోదు చేయాల్సిన అవసరం లేదు.</p><div class="order" style="text-align:center;background:#f8fcf8"><h3>🌿 Partner COD Payment కోసం FarmFresh Business QR</h3><img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=upi%3A%2F%2Fpay%3Fpa%3DBHARATPE2N0E0A8Q7X07863%40unitype%26pn%3DFarmFresh%26cu%3DINR" alt="FarmFresh BharatPe UPI QR" width="220" height="220" style="display:block;width:220px;height:220px;max-width:100%;margin:10px auto;background:#fff;border:8px solid #fff;border-radius:12px"><p class="muted">UPI ID: BHARATPE2N0E0A8Q7X07863@unitype</p><p class="muted">ఈ QR‌ను Delivery Partner తన ఫోన్‌తో scan చేసి COD మొత్తాన్ని Admin UPIకి పంపాలి. Admin డబ్బు ఖాతాలో అందిన తర్వాత మాత్రమే Confirm చేయాలి.</p></div><div class="stats-grid"><div class="stat-card"><span class="stat-icon">⏳</span><strong id="codPendingTotal">₹0</strong><small>Partner COD pending</small></div><div class="stat-card"><span class="stat-icon">📨</span><strong id="codSubmittedTotal">₹0</strong><small>Awaiting confirmation</small></div><div class="stat-card"><span class="stat-icon">✅</span><strong id="codReceivedTotal">₹0</strong><small>COD received</small></div></div><p id="codAdminMsg" class="muted">COD remittance details will appear here.</p><div id="codRemittanceRows"></div></section>
 <section class="panel hidden" id="supportInbox"><div class="dashboard-head"><h2 id="supportPageTitle">🎧 Support Inbox</h2><div class="row"><button class="secondary" style="max-width:110px" onclick="loadSupportInbox()">↻ Refresh</button><button class="secondary" style="max-width:42px;min-width:42px;font-size:22px;padding:6px" aria-label="Close Support Inbox" title="Close" onclick="closeSupportInbox()">×</button></div></div><div class="filter-row"><a class="filter-btn" href="index.html?view=support_customer">Customer</a><a class="filter-btn" href="index.html?view=support_farmer">Farmer</a><a class="filter-btn" href="index.html?view=support_delivery">Delivery Partner</a></div><p id="supportActionMessage" class="muted" role="status" aria-live="polite"></p><div class="filter-row" id="supportStatusFilters" role="group" aria-label="Filter support messages"><button type="button" class="filter-btn active" data-support-filter="all" aria-pressed="true" onclick="filterSupport('all')">Open</button><button type="button" class="filter-btn" data-support-filter="pending" aria-pressed="false" onclick="filterSupport('pending')">Pending</button><button type="button" class="filter-btn" data-support-filter="replied" aria-pressed="false" onclick="filterSupport('replied')">Replied</button><button type="button" class="filter-btn" data-support-filter="solved" aria-pressed="false" onclick="filterSupport('solved')">✅ Solved</button></div><div id="supportMessages"><p class="muted">Admin login తర్వాత messages కనిపిస్తాయి.</p></div></section>
 <div class="stats-grid" id="orderStats">
@@ -142,76 +110,29 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=46"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
-window.setAdminSessionKey=function(key){adminKey=key;};
 const $=id=>document.getElementById(id);
-// Publish the hoisted login function immediately so the visible button never waits for later dashboard setup.
-window.login=login;
-function saveAdminSession(key){return window.FarmFreshAdminSession.save(key);}
-async function readAdminSession(){return window.FarmFreshAdminSession.read();}
-function clearAdminSession(){window.FarmFreshAdminSession.clear();}
-window.completeAdminLogin=async function(key){
- adminKey=key;
- await saveAdminSession(key);
- $("loginPanel").classList.add("hidden");
- $("dashboard").classList.remove("hidden");
- $("message").textContent="Login successful. Loading Admin Dashboard…";
- const btn=$("loginBtn");
- if(btn){btn.disabled=false;btn.textContent="Login";}
- try{
-  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
-  await refresh();
-  updateSupportRedDot();
-  $("message").textContent="Admin Dashboard loaded successfully.";
- }catch(e){
-  $("message").textContent="Dashboard opened, but some data could not load: "+e.message;
- }
-};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function adminDateTime(value){if(!value)return "Not available";let d;if(typeof value==="object"&&value.seconds)d=new Date(value.seconds*1000);else if(typeof value==="number")d=new Date(value<1e12?value*1000:value);else d=new Date(value);if(Number.isNaN(d.getTime()))return "Not available";return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(d)+" IST";}
-async function api(path,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);let response;try{response=await fetch(API+path,{...options,signal:controller.signal,cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminKey,...(options.headers||{})}});}catch(e){if(e.name==="AbortError")throw Error("Admin server is taking too long to respond. Please try again.");throw Error("Could not connect to FarmFresh server. Check your internet and try again.");}finally{clearTimeout(timeout);}const data=await response.json().catch(()=>({}));if(!response.ok||!data.success){const error=Error(data.error||"Request failed");error.status=response.status;throw error;}return data;}
+async function api(path,options={}){const response=await fetch(API+path,{...options,cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+adminKey,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw Error(data.error||"Request failed");return data;}
 async function login(){
- window.adminLoginGeneration=(window.adminLoginGeneration||0)+1;
- const generation=window.adminLoginGeneration;
- const key=$("adminKey").value.trim();
- if(!key){$("message").textContent="Enter the Admin API key.";return;}
+ adminKey=$("adminKey").value.trim();
+ if(!adminKey){$("message").textContent="Enter the Admin API key.";return;}
  const btn=$("loginBtn");btn.disabled=true;btn.textContent="Logging in…";
- $("message").textContent="Connecting securely to FarmFresh…";
  try{
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),20000);
-  let response;
-  try{response=await fetch(API+"/admin/delivery-drivers",{method:"GET",cache:"no-store",signal:controller.signal,headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"}});}
-  finally{clearTimeout(timeout);}
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.success)throw Error(data.error||("Login failed (HTTP "+response.status+")."));
-  await saveAdminSession(key);
-  if(generation!==(window.adminLoginGeneration||0))return;
-  adminKey=key;
-  // Replace the login-page history entry after successful authentication so Android Back does not restore a stale login screen.
-  try{history.replaceState({adminAuthenticated:true,adminView:document.documentElement.dataset.adminView||"home"},"",location.pathname+location.search+location.hash);}catch(e){}
+  await api("/admin/delivery-drivers");
+  localStorage.setItem("farmfreshAdminKey",adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-  $("message").textContent="Login successful. Loading Admin Dashboard…";
   if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
-  await refresh();
-  if(generation!==(window.adminLoginGeneration||0))return;
-  updateSupportRedDot();
-  $("message").textContent="Admin Dashboard loaded successfully.";
- }catch(e){
-  if(generation===(window.adminLoginGeneration||0))$("message").textContent=e.name==="AbortError"?"Admin server is taking too long to respond. Please try again.":e.message;
- }finally{
-  if(generation===(window.adminLoginGeneration||0)){btn.disabled=false;btn.textContent="Login";}
- }
+  await refresh();updateSupportRedDot();
+ }catch(e){adminKey="";$("message").textContent=e.message;}
+ finally{btn.disabled=false;btn.textContent="Login";}
 }
-const adminLoginButton=$("loginBtn");
-$("adminKey").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();if(typeof window.login==="function")window.login();}});
-async function logout(){
- window.adminLoginGeneration=(window.adminLoginGeneration||0)+1;
- adminKey="";await clearAdminSession();$("adminKey").value="";
+function logout(){
+ adminKey="";localStorage.removeItem("farmfreshAdminKey");$("adminKey").value="";
  $("dashboard").classList.add("hidden");
  $("loginPanel").classList.remove("hidden");
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
@@ -220,7 +141,7 @@ async function logout(){
 let supportTickets=[],supportFilter="all",supportInboxOpen=false,supportReplySaving=false;
 function isSupportReplyEditing(){const active=document.activeElement;return !!(active&&active.matches("#supportMessages textarea[id^='reply-']"));}
 const supportView=new URLSearchParams(location.search).get("view")||"";
-let supportRole=supportView==="support_customer"?"customer":supportView==="support_farmer"?"farmer":supportView==="support_delivery"?"delivery":"all";
+const supportRole=supportView==="support_customer"?"customer":supportView==="support_farmer"?"farmer":supportView==="support_delivery"?"delivery":"all";
 function supportRoleLabel(role){return ({customer:"Customer",farmer:"Farmer",delivery:"Delivery Partner"})[String(role||"").toLowerCase()]||"Support";}
 function readableSupportText(value){
  if(value==null)return "";
@@ -307,41 +228,7 @@ async function sendAdminCancellationRequest(orderId){
 }
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;supportReplySaving=true;try{const result=await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("supportActionMessage").textContent=result.emailSent?"Email reply sent successfully.":"Reply saved to the support conversation.";await loadSupportInbox(true);}catch(e){$("supportActionMessage").textContent=e.message;}finally{supportReplySaving=false;}}
 async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved"){supportFilter="all";document.querySelectorAll("#supportStatusFilters [data-support-filter]").forEach(btn=>{const active=btn.getAttribute("data-support-filter")==="all";btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});}await loadSupportInbox(true);await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
-async function refresh(){
- // Recover the saved Admin key if a page/view transition cleared the in-memory copy.
- if(!adminKey){
-  try{adminKey=await readAdminSession();}catch(e){}
- }
- if(!adminKey){
-  $("orders").innerHTML="<p class='error'>Admin session is not available. Please login again to load orders.</p>";
-  $("message").textContent="Admin session missing. Login again to load Admin data.";
-  return;
- }
- $("orders").innerHTML="<p class='muted'>Loading orders...</p>";
- const [ordersResult,driversResult]=await Promise.allSettled([api("/admin/orders"),api("/admin/delivery-drivers")]);
- if(ordersResult.status!=="fulfilled"){
-  $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(ordersResult.reason?.message||"Admin API request failed")+"</p>";
-  $("countAll").textContent="—";$("countActive").textContent="—";$("countDelivered").textContent="—";$("countCancelled").textContent="—";
-  return;
- }
- const o=ordersResult.value;
- drivers=driversResult.status==="fulfilled"?(driversResult.value.drivers||[]):[];
- allOrders=Array.isArray(o.orders)?o.orders:[];
- renderWalletSettlement();
- const online=drivers.filter(x=>x.isOnline===true).length;
- const offline=drivers.length-online;
- const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());
- $("countAll").textContent=allOrders.length;
- $("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;
- $("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;
- $("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;
- let summary=$("driverAvailability");
- if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}
- summary.textContent=driversResult.status==="fulfilled"
-  ?"Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments."
-  :"Orders loaded. Delivery partner list unavailable: "+(driversResult.reason?.message||"please refresh partner status")+".";
- applyOrderFilters();
-}
+async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];renderWalletSettlement();const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
 async function renderWalletSettlement(){await loadCodSettlements();}
 async function loadFarmerSettlements(){
  if(!adminKey)return;
@@ -425,160 +312,9 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){
- const generation=window.adminLoginGeneration||0;
- // Read the local session first. Do not make page access depend on a network
- // validation request; refresh should restore the dashboard even when the API
- // is temporarily slow or unreachable.
- let saved=await window.FarmFreshAdminSession.read();
- if(generation!==(window.adminLoginGeneration||0))return;
- $("sessionLoading").classList.add("hidden");
- if(!saved){
-  $("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");
-  let status="Storage diagnostics unavailable.";
-  try{
-   const d=await window.FarmFreshAdminSession.diagnose();
-   status="Session storage check — Local: "+(d.localStorage?"FOUND":"empty")+
-    " · IndexedDB: "+(d.indexedDB?"FOUND":"empty")+
-    " · Cookie: "+(d.cookie?"FOUND":"empty")+
-    " · Session: "+(d.sessionStorage?"FOUND":"empty")+
-    " · Persistent storage: "+d.persistentStorage+
-    " · Installed app: "+(d.standalone?"Yes":"No");
-  }catch(error){status="Session storage check failed: "+(error?.message||"unknown error");}
-  $("message").textContent="Saved Admin login was not found. "+status;
-  return;
- }
- adminKey=saved;
- $("loginPanel").classList.add("hidden");
- $("dashboard").classList.remove("hidden");
- $("message").textContent="Restoring your Admin session…";
- try{
-  if(generation!==(window.adminLoginGeneration||0))return;
-  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
-  await refresh();
-  if(generation!==(window.adminLoginGeneration||0))return;
-  updateSupportRedDot();
-  $("message").textContent="Admin session restored.";
- }catch(e){
-  if(generation!==(window.adminLoginGeneration||0))return;
-  if(e.status===401||e.status===403){
-   $("message").textContent="Admin API rejected the saved session. Your saved login was kept; please retry or use Logout to switch accounts.";
-  }else{
-   $("message").textContent=e.message+" Your Admin session is saved; tap Refresh to retry.";
-  }
- }
-}
-// Start restoration even if this script is evaluated after DOMContentLoaded (e.g. cached/PWA navigation).
-let adminRestoreStarted=false;
-function startAdminSessionRestore(){
- if(adminRestoreStarted)return;
- adminRestoreStarted=true;
- restoreAdminSession().catch(error=>{
-  adminRestoreStarted=false;
-  $("sessionLoading").classList.add("hidden");
-  $("dashboard").classList.add("hidden");
-  $("loginPanel").classList.remove("hidden");
-  $("message").textContent="Admin session restore failed: "+(error?.message||"Please login again.");
- });
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startAdminSessionRestore,{once:true});
-else startAdminSessionRestore();
-// Re-check the durable session whenever the dashboard document is shown again.
-// This covers normal Back links, browser Back/Forward and PWA page restoration.
-async function ensureAdminDashboardSession(){
- try{
-  // Android Back/PWA bfcache can restore an older login-page DOM while the
-  // durable Admin session still exists. Reconcile storage and visible UI.
-  const dashboardVisible=!$("dashboard").classList.contains("hidden");
-  if(!adminKey){
-   const saved=await readAdminSession();
-   if(saved)adminKey=saved;
-  }
-  if(!adminKey)return;
-  if(dashboardVisible)return;
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  $("message").textContent="Admin session restored.";
-  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
-  await refresh();
-  updateSupportRedDot();
- }catch(error){
-  console.warn("Admin dashboard session recovery:",error);
- }
-}
-window.addEventListener("pageshow",()=>{ensureAdminDashboardSession();});
-window.addEventListener("focus",()=>{if(!adminKey)ensureAdminDashboardSession();});
-// Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
-window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
-function openAdminOrders(event){
- // Handle the tap synchronously so the browser never follows the fallback
- // index.html?view=orders link and starts a fresh login document.
- if(event){event.preventDefault();event.stopPropagation();}
- document.documentElement.dataset.adminView="orders";
- try{history.pushState({adminView:"orders"},"","index.html?view=orders");}catch(e){}
- $("orders").innerHTML="<p class='muted'>Loading Admin session and orders…</p>";
- (async()=>{
-  try{
-   if(!adminKey)adminKey=await readAdminSession();
-   if(!adminKey){
-    $("dashboard").classList.add("hidden");
-    $("loginPanel").classList.remove("hidden");
-    $("message").textContent="Admin session is not available. Login again to load orders.";
-    $("orders").innerHTML="<p class='error'>Please login to load orders.</p>";
-    return;
-   }
-   $("loginPanel").classList.add("hidden");
-   $("dashboard").classList.remove("hidden");
-   await refresh();
-  }catch(error){
-   $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(error?.message||"Please try again.")+"</p>";
-  }
- })();
- return false;
-}
-window.openAdminOrders=openAdminOrders;
-function applyAdminView(view){
- document.documentElement.dataset.adminView=view||"home";
- supportRole=view==="support_customer"?"customer":view==="support_farmer"?"farmer":view==="support_delivery"?"delivery":"all";
- if(view.startsWith("support_")){if(adminKey)openSupportInbox();}
- else closeSupportInbox();
- if(view==="orders"||view==="cod"){if(adminKey){if(view==="orders")refresh();else loadCodSettlements();}}
-}
-document.addEventListener("click",event=>{
- const link=event.target instanceof Element?event.target.closest("a[href]"):null;
- if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
- let target;try{target=new URL(link.href,location.href);}catch{return;}
- if(target.origin!==location.origin||!target.pathname.endsWith("/index.html")||!target.searchParams.has("view"))return;
- event.preventDefault();event.stopPropagation();
- const view=target.searchParams.get("view")||"home";
- history.pushState({adminView:view},"",target.pathname+target.search+target.hash);
- // A navigation tap must recover the durable key before deciding that the
- // administrator is logged out. The in-memory variable can be empty while a
- // stored session is still available (for example after a restored PWA page).
- (async()=>{
-  if(!adminKey){
-   try{adminKey=await readAdminSession();}catch(error){console.warn("Admin session read during dashboard navigation:",error);}
-  }
-  if(!adminKey){
-   $("loginPanel").classList.remove("hidden");
-   $("dashboard").classList.add("hidden");
-   $("message").textContent="Admin session is not available. Please login again to load Admin data.";
-   return;
-  }
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  applyAdminView(view);
- })();
-},{capture:true});
-window.addEventListener("popstate",async()=>{
- const view=new URLSearchParams(location.search).get("view")||"home";
- await ensureAdminDashboardSession();
- applyAdminView(view);
-});
+async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;try{await api("/admin/delivery-drivers");$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();await refresh();updateSupportRedDot();}catch(e){localStorage.removeItem("farmfreshAdminKey");adminKey="";$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("message").textContent="Session expired. Please login again.";}}
+document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script>
-<script src="admin-login-fallback.js?v=1"></script>
-<script src="admin-session-ui.js?v=9"></script>
-<script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=41").catch(e=>console.warn("PWA service worker:",e)));}</script>
+</script><script src="install-prompt.js?v=1"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=5").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
