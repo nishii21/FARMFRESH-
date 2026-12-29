@@ -12,7 +12,7 @@ async function candidates(){const list=quickCandidates();try{const value=await i
 async function save(key){if(!key)throw Error("Empty Admin key");let stored=false;try{localStorage.setItem(KEY,key);stored=true;}catch(e){}try{sessionStorage.setItem(KEY,key);stored=true;}catch(e){}const cookie=writeCookie(key);try{await idbWrite(key,false);stored=true;}catch(e){}if(!stored&&!cookie)throw Error("Browser storage is disabled. Enable site storage and retry.");return true;}
 async function findValid(url){const list=await candidates();if(!list.length)return "";const checks=await Promise.all(list.map(async key=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(url,{method:"GET",cache:"no-store",signal:controller.signal,headers:{Authorization:"Bearer "+key}});const data=await response.json().catch(()=>({}));return {key,status:response.status,valid:response.ok&&data.success===true};}catch(e){return {key,networkError:true};}finally{clearTimeout(timer);}}));const valid=checks.find(x=>x.valid);if(valid){await save(valid.key);return valid.key;}// Never discard a saved Admin session automatically. Only explicit Logout clears it.
 return list[0];}
-async function read(){return findValid(VALIDATE_URL);}
+async function read(){const quick=quickCandidates();if(quick.length)return quick[0];try{return await idbRead();}catch(e){return "";}}
 async function clear(){try{localStorage.removeItem(KEY);}catch(e){}try{sessionStorage.removeItem(KEY);}catch(e){}try{await idbWrite("",true);}catch(e){}try{document.cookie=KEY+"=; Path=/; Max-Age=0; Secure; SameSite=Lax";}catch(e){}}
 window.FarmFreshAdminSession={save,read,findValid,clear};
 })();
