@@ -115,7 +115,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=41"></script>
+<script src="admin-session.js?v=42"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -454,11 +454,16 @@ else startAdminSessionRestore();
 // Re-check the durable session whenever the dashboard document is shown again.
 // This covers normal Back links, browser Back/Forward and PWA page restoration.
 async function ensureAdminDashboardSession(){
- if(adminKey)return;
  try{
-  const saved=await readAdminSession();
-  if(!saved)return;
-  adminKey=saved;
+  // Android Back/PWA bfcache can restore an older login-page DOM while the
+  // durable Admin session still exists. Reconcile storage and visible UI.
+  const dashboardVisible=!$("dashboard").classList.contains("hidden");
+  if(!adminKey){
+   const saved=await readAdminSession();
+   if(saved)adminKey=saved;
+  }
+  if(!adminKey)return;
+  if(dashboardVisible)return;
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("message").textContent="Admin session restored.";
@@ -533,8 +538,9 @@ document.addEventListener("click",event=>{
   applyAdminView(view);
  })();
 },{capture:true});
-window.addEventListener("popstate",()=>{
+window.addEventListener("popstate",async()=>{
  const view=new URLSearchParams(location.search).get("view")||"home";
+ await ensureAdminDashboardSession();
  applyAdminView(view);
 });
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
@@ -542,5 +548,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 <script src="admin-login-fallback.js?v=1"></script>
 <script src="admin-session-ui.js?v=9"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=37").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=38").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
