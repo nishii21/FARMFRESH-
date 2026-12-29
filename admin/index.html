@@ -365,7 +365,7 @@ async function restoreAdminSession(){
 }
 document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="admin-session.js?v=13"></script><script src="login-handler.js?v=13"></script>
+</script><script src="admin-session.js?v=14"></script><script src="login-handler.js?v=14"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=13").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=14").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
