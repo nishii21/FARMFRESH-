@@ -3,50 +3,121 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#176b3a"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>FarmFresh Admin</title>
-<link rel="manifest" href="manifest.json">
+<title>FarmFresh Admin App</title><link rel="manifest" href="manifest.json">
 <style>
-:root{font-family:system-ui,Arial,sans-serif;color:#183323;background:#f3f7f2}*{box-sizing:border-box}body{margin:0}header{background:#176b3a;color:white;padding:20px max(18px,calc((100% - 1040px)/2))}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.88}main{max-width:1040px;margin:24px auto;padding:0 16px}.panel,.tile,.stat{background:#fff;border:1px solid #dce8dd;border-radius:16px;padding:18px;box-shadow:0 3px 12px #16351a0b}#login{max-width:440px;margin:8vh auto}h2{margin:0 0 12px}input,button{font:inherit;width:100%;padding:13px;border-radius:10px;border:1px solid #cbd9cd;margin-top:10px}button{background:#176b3a;color:#fff;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.6}.muted{color:#627267;font-size:13px}.error{color:#b42318}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.stat strong{display:block;font-size:26px;color:#176b3a}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tile{color:#176b3a;text-decoration:none;font-weight:700;min-height:88px;display:flex;align-items:center;gap:12px}.tile span{font-size:25px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top button{width:auto;margin:0;padding:9px 16px}.status{padding:12px;background:#f4f8f3;border-radius:10px;margin-top:12px}@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}header{padding:18px}}
+:root{font-family:system-ui,Arial,sans-serif;color:#183323;background:#f3f7f2}*{box-sizing:border-box}body{margin:0}header{background:#176b3a;color:white;padding:18px max(16px,calc((100% - 1080px)/2))}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.9}main{max-width:1080px;margin:22px auto;padding:0 14px}.panel,.tile,.stat{background:#fff;border:1px solid #dce8dd;border-radius:15px;padding:16px;box-shadow:0 3px 12px #16351a0b}#login{max-width:440px;margin:8vh auto}h2{margin:0 0 10px}input,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #cbd9cd;margin-top:10px}button{background:#176b3a;color:#fff;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.6}.muted{color:#627267;font-size:13px}.error{color:#b42318}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0}.stat strong{display:block;font-size:25px;color:#176b3a}.stat small{color:#627267}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.tile{color:#176b3a;text-decoration:none;font-weight:700;min-height:82px;display:flex;align-items:center;gap:11px}.tile span{font-size:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top button{width:auto;margin:0;padding:9px 15px}.status{padding:11px;background:#f4f8f3;border-radius:10px;margin:12px 0}.status.error{background:#fff4f2}.section-title{margin:22px 0 10px}.small-note{font-size:12px;color:#68786d;margin-top:10px}@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:17px 14px}.top{align-items:flex-start}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{font-size:13px;min-height:76px}}
 </style>
 </head>
 <body>
-<header><h1>🌿 FarmFresh Admin</h1><p>Admin Control Centre</p></header>
+<header><h1>🌿 FarmFresh Admin</h1><p>One control centre for Customer · Farmer · Delivery Partner operations</p></header>
 <main>
 <section id="login" class="panel">
-<h2>Admin Login</h2><p class="muted">Sign in with your existing FarmFresh Admin API key.</p>
+<h2>Admin Login</h2><p class="muted">Use your existing FarmFresh Admin API key.</p>
 <form id="loginForm"><input id="key" type="password" autocomplete="current-password" placeholder="Admin API key" required><button id="loginButton" type="submit">Login securely</button></form>
 <p id="message" class="muted" role="status" aria-live="polite"></p>
-<p class="muted">Login support: farmfreshcontactsupport@gmail.com</p>
+<p class="muted">Login help: farmfreshcontactsupport@gmail.com</p>
 </section>
 <section id="dashboard" class="hidden">
-<div class="top"><div><h2>Dashboard</h2><p class="muted">Your FarmFresh operations at a glance.</p></div><button id="logout" type="button">Logout</button></div>
-<div class="stats"><article class="stat"><span class="muted">Total orders</span><strong id="all">—</strong></article><article class="stat"><span class="muted">Active orders</span><strong id="active">—</strong></article><article class="stat"><span class="muted">Delivered</span><strong id="delivered">—</strong></article></div>
-<div id="status" class="status muted">Loading Admin data…</div>
-<h2 style="margin:22px 0 12px">Manage FarmFresh</h2>
+<div class="top"><div><h2>Admin Dashboard</h2><p class="muted">Live information from the existing FarmFresh API.</p></div><button id="logout" type="button">Logout</button></div>
+<div id="status" class="status muted" role="status" aria-live="polite">Connecting…</div>
+<div class="stats">
+<article class="stat"><small>Total Orders</small><strong id="all">—</strong></article>
+<article class="stat"><small>Active Orders</small><strong id="active">—</strong></article>
+<article class="stat"><small>Delivered</small><strong id="delivered">—</strong></article>
+<article class="stat"><small>Cancelled</small><strong id="cancelled">—</strong></article>
+<article class="stat"><small>Customers with Orders</small><strong id="customers">—</strong></article>
+<article class="stat"><small>Farmers with Orders</small><strong id="farmers">—</strong></article>
+<article class="stat"><small>Delivery Partners</small><strong id="partners">—</strong></article>
+<article class="stat"><small>Online Partners</small><strong id="online">—</strong></article>
+</div>
+<h3 class="section-title">Manage FarmFresh</h3>
 <nav class="tiles">
-<a class="tile" href="../index.html"><span>📦</span>Orders & Dashboard</a>
-<a class="tile" href="../farmer-payouts.html"><span>🌾</span>Farmer Payouts</a>
-<a class="tile" href="../withdrawals.html"><span>🛵</span>Partner Earnings</a>
-<a class="tile" href="../farmfresh-income.html"><span>💚</span>FarmFresh Income</a>
-<a class="tile" href="../verification.html"><span>🪪</span>Verification</a>
+<a class="tile" href="../index.html"><span>📦</span>Orders & Assignments</a>
 <a class="tile" href="../index.html?view=cod"><span>💰</span>COD Settlement</a>
-<a class="tile" href="../index.html?view=support_customer"><span>🎧</span>Customer Support</a>
+<a class="tile" href="../farmer-payouts.html"><span>🌾</span>Farmer Payouts</a>
+<a class="tile" href="../withdrawals.html"><span>🛵</span>Partner Earnings & Withdrawals</a>
+<a class="tile" href="../farmfresh-income.html"><span>💚</span>FarmFresh Income</a>
+<a class="tile" href="../verification.html"><span>🪪</span>Partner Verification</a>
+<a class="tile" href="../index.html?view=support_customer"><span>👤</span>Customer Support</a>
 <a class="tile" href="../index.html?view=support_farmer"><span>🌱</span>Farmer Support</a>
 <a class="tile" href="../index.html?view=support_delivery"><span>🛵</span>Partner Support</a>
 </nav>
+<p class="small-note">Customer/Farmer counts above are unique accounts referenced by orders, not a complete registration directory. The current API does not expose separate all-customer or all-farmer directory endpoints.</p>
 </section>
 </main>
+<script src="../admin-session.js?v=4"></script>
 <script>
 (()=>{"use strict";
-const API="https://farmfresh-api.nishanthgangadhari666.workers.dev",KEY="farmfreshAdminKey";
-const $=id=>document.getElementById(id);let token="",generation=0;
-async function request(path,key,signal){const r=await fetch(API+path,{cache:"no-store",signal,headers:{Authorization:"Bearer "+key}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||("Server returned "+r.status));return d;}
-function showLogin(msg=""){ $("dashboard").classList.add("hidden");$("login").classList.remove("hidden");$("message").textContent=msg;}
-async function enter(key){const current=++generation;token=key;$("status").textContent="Loading Admin data…";$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");try{const [orders,drivers]=await Promise.all([request("/admin/orders",key),request("/admin/delivery-drivers",key)]);if(current!==generation)return;const rows=orders.orders||[],states=rows.map(x=>String(x.status||"placed").toLowerCase());$("all").textContent=rows.length;$("delivered").textContent=states.filter(x=>x==="delivered").length;$("active").textContent=states.filter(x=>x!=="delivered"&&x!=="cancelled").length;$("status").textContent="Connected · "+(drivers.drivers||[]).length+" delivery partners. Use the sections below to manage operations.";}catch(e){if(current!==generation)return;if(/401|403|unauthorized|authentication|required/i.test(e.message)){try{localStorage.removeItem(KEY)}catch{}token="";showLogin("Your Admin session is no longer valid. Please sign in again.");}else{$("status").textContent="Could not load data: "+e.message+" · Your saved login is kept. Tap refresh or reopen this page.";}}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const key=$("key").value.trim();if(!key)return;const b=$("loginButton");b.disabled=true;b.textContent="Verifying…";$("message").textContent="Connecting to FarmFresh securely…";try{await request("/admin/delivery-drivers",key);localStorage.setItem(KEY,key);token=key;$("key").value="";await enter(key);}catch(err){$("message").textContent=err.message;}finally{b.disabled=false;b.textContent="Login securely";}});
-$("logout").addEventListener("click",()=>{generation++;token="";try{localStorage.removeItem(KEY)}catch{}showLogin("You have been logged out.");});
-async function boot(){let saved="";try{saved=localStorage.getItem(KEY)||""}catch{}if(saved)await enter(saved);else showLogin();}
-window.addEventListener("pageshow",()=>{if(!token)boot();});boot();
+const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
+const KEY="farmfreshAdminKey";
+const $=id=>document.getElementById(id);
+let token="",generation=0;
+async function api(path,key,signal){
+ const r=await fetch(API+path,{cache:"no-store",signal,headers:{Authorization:"Bearer "+key}});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.success)throw Error(d.error||("Server returned HTTP "+r.status));
+ return d;
+}
+function setStatus(message,isError=false){$("status").textContent=message;$("status").classList.toggle("error",isError);}
+function showLogin(message=""){$("dashboard").classList.add("hidden");$("login").classList.remove("hidden");$("message").textContent=message;}
+function uniqueCount(rows,fields){
+ const values=new Set();
+ for(const row of rows)for(const field of fields){const value=String(row[field]||"").trim();if(value){values.add(value);break;}}
+ return values.size;
+}
+async function enter(key){
+ const current=++generation;token=key;
+ $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ setStatus("Loading orders, farmers, customers, partners and settlements…");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+ try{
+  const paths=["/admin/orders","/admin/delivery-drivers","/admin/cod-settlements","/admin/support-messages","/admin/farmer-settlements","/admin/partner-earnings","/admin/farmfresh-income","/admin/delivery-verifications","/admin/withdrawals"];
+  const results=await Promise.allSettled(paths.map(path=>api(path,key,controller.signal)));
+  if(current!==generation)return;
+  const data={};paths.forEach((path,i)=>{if(results[i].status==="fulfilled")data[path]=results[i].value;});
+  const failures=paths.filter(path=>!data[path]);
+  const orders=data["/admin/orders"]?.orders||[];
+  const drivers=data["/admin/delivery-drivers"]?.drivers||[];
+  const states=orders.map(x=>String(x.status||"placed").toLowerCase());
+  $("all").textContent=orders.length;
+  $("active").textContent=states.filter(x=>x!=="delivered"&&x!=="cancelled").length;
+  $("delivered").textContent=states.filter(x=>x==="delivered").length;
+  $("cancelled").textContent=states.filter(x=>x==="cancelled").length;
+  $("customers").textContent=uniqueCount(orders,["customerMobile","customerId","customerUid"]);
+  $("farmers").textContent=uniqueCount(orders,["farmerMobile","farmerId","farmerUid"]);
+  $("partners").textContent=drivers.length;
+  $("online").textContent=drivers.filter(x=>x.isOnline===true).length;
+  if(failures.length){
+   setStatus("Core orders and partner data loaded. Some optional sections did not respond ("+failures.length+"). Open the relevant section below for its exact status.",false);
+  }else{
+   const cod=data["/admin/cod-settlements"]?.records||[];
+   const support=data["/admin/support-messages"]?.messages||[];
+   setStatus("Connected successfully · "+orders.length+" orders · "+drivers.length+" delivery partners · "+cod.length+" COD records · "+support.length+" support messages.");
+  }
+ }catch(e){
+  if(current!==generation)return;
+  if(/401|403|unauthorized|authentication|required/i.test(e.message)){
+   token="";try{await window.FarmFreshAdminSession?.clear();}catch{}showLogin("Admin key was rejected. Please sign in again.");
+  }else setStatus("Could not connect: "+e.message+". Saved login is retained; use Refresh or reopen.",true);
+ }finally{clearTimeout(timer);}
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const key=$("key").value.trim();if(!key)return;
+ const button=$("loginButton");button.disabled=true;button.textContent="Verifying…";$("message").textContent="Connecting securely to FarmFresh…";
+ try{
+  await api("/admin/delivery-drivers",key);
+  if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.save(key);else localStorage.setItem(KEY,key);
+  $("key").value="";await enter(key);
+ }catch(err){$("message").textContent=err.message;}
+ finally{button.disabled=false;button.textContent="Login securely";}
+});
+$("logout").addEventListener("click",async()=>{generation++;token="";try{if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.clear();else localStorage.removeItem(KEY);}catch{}showLogin("You have been logged out.");});
+async function boot(){
+ let saved="";
+ try{saved=window.FarmFreshAdminSession?await window.FarmFreshAdminSession.read():(localStorage.getItem(KEY)||"");}catch{}
+ if(saved)await enter(saved);else showLogin();
+}
+boot();
 })();
 </script>
 </body></html>
