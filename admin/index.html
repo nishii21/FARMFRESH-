@@ -110,7 +110,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=35"></script>
+<script src="admin-session.js?v=36"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -273,7 +273,33 @@ async function sendAdminCancellationRequest(orderId){
 }
 async function replySupport(id){const message=$("reply-"+id)?.value.trim();if(!message)return;supportReplySaving=true;try{const result=await api("/admin/support-reply",{method:"POST",body:JSON.stringify({id,message})});$("supportActionMessage").textContent=result.emailSent?"Email reply sent successfully.":"Reply saved to the support conversation.";await loadSupportInbox(true);}catch(e){$("supportActionMessage").textContent=e.message;}finally{supportReplySaving=false;}}
 async function setSupportStatus(id,status){try{await api("/admin/support-status",{method:"POST",body:JSON.stringify({id,status})});if(status==="resolved"){supportFilter="all";document.querySelectorAll("#supportStatusFilters [data-support-filter]").forEach(btn=>{const active=btn.getAttribute("data-support-filter")==="all";btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});}await loadSupportInbox(true);await updateSupportRedDot();}catch(e){$("message").textContent=e.message;}}
-async function refresh(){if(!adminKey)return;$("orders").innerHTML="<p class='muted'>Loading orders...</p>";try{const [o,d]=await Promise.all([api("/admin/orders"),api("/admin/delivery-drivers")]);drivers=d.drivers||[];allOrders=o.orders||[];renderWalletSettlement();const online=drivers.filter(x=>x.isOnline===true).length;const offline=drivers.length-online;const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());$("countAll").textContent=allOrders.length;$("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;$("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;$("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;let summary=$("driverAvailability");if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}summary.textContent="Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments.";applyOrderFilters();}catch(e){$("orders").innerHTML="<p class='error'>"+esc(e.message)+"</p>";}}
+async function refresh(){
+ if(!adminKey)return;
+ $("orders").innerHTML="<p class='muted'>Loading orders...</p>";
+ const [ordersResult,driversResult]=await Promise.allSettled([api("/admin/orders"),api("/admin/delivery-drivers")]);
+ if(ordersResult.status!=="fulfilled"){
+  $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(ordersResult.reason?.message||"Admin API request failed")+"</p>";
+  $("countAll").textContent="—";$("countActive").textContent="—";$("countDelivered").textContent="—";$("countCancelled").textContent="—";
+  return;
+ }
+ const o=ordersResult.value;
+ drivers=driversResult.status==="fulfilled"?(driversResult.value.drivers||[]):[];
+ allOrders=Array.isArray(o.orders)?o.orders:[];
+ renderWalletSettlement();
+ const online=drivers.filter(x=>x.isOnline===true).length;
+ const offline=drivers.length-online;
+ const statuses=allOrders.map(x=>String(x.status||"placed").toLowerCase());
+ $("countAll").textContent=allOrders.length;
+ $("countDelivered").textContent=statuses.filter(x=>x==="delivered").length;
+ $("countCancelled").textContent=statuses.filter(x=>x==="cancelled").length;
+ $("countActive").textContent=statuses.filter(x=>x!=="delivered"&&x!=="cancelled").length;
+ let summary=$("driverAvailability");
+ if(!summary){summary=document.createElement("p");summary.id="driverAvailability";summary.className="muted";$("orders").before(summary);}
+ summary.textContent=driversResult.status==="fulfilled"
+  ?"Delivery partners: "+online+" Online · "+offline+" Offline. Only Online partners can receive new assignments."
+  :"Orders loaded. Delivery partner list unavailable: "+(driversResult.reason?.message||"please refresh partner status")+".";
+ applyOrderFilters();
+}
 async function renderWalletSettlement(){await loadCodSettlements();}
 async function loadFarmerSettlements(){
  if(!adminKey)return;
@@ -392,7 +418,7 @@ window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script>
 <script src="admin-login-fallback.js?v=1"></script>
-<script src="admin-session-ui.js?v=3"></script>
+<script src="admin-session-ui.js?v=4"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=27").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=28").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
