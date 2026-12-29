@@ -22,6 +22,11 @@ function addLogout(){
 // Return to the existing dashboard document when this module was opened from it.
 // This matches the working Android Back behavior and avoids re-running login UI.
 document.addEventListener("click",async event=>{
+ // Dashboard view links already have their own navigation handlers. Never hijack
+ // a click that another handler has consumed, or a same-document dashboard tab
+ // link (Orders / Customer Support / COD / other Admin views).
+ if(event.defaultPrevented)return;
+ if(location.pathname.endsWith("/index.html")||location.pathname.endsWith("/"))return;
  const link=event.target instanceof Element?event.target.closest("a[href]"):null;
  if(!link)return;
  let target;
