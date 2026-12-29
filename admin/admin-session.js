@@ -47,6 +47,16 @@ async function read(){
  }
  return key;
 }
+async function diagnose(){
+ const result={localStorage:false,sessionStorage:false,cookie:false,indexedDB:false,persistentStorage:"unknown",standalone:false};
+ try{result.localStorage=!!localStorage.getItem(KEY);}catch(e){result.localStorage=false;}
+ try{result.sessionStorage=!!sessionStorage.getItem(KEY);}catch(e){result.sessionStorage=false;}
+ try{result.cookie=!!cookieRead();}catch(e){result.cookie=false;}
+ try{result.indexedDB=!!(await idbRead());}catch(e){result.indexedDB=false;}
+ try{if(navigator.storage&&typeof navigator.storage.persisted==="function")result.persistentStorage=(await navigator.storage.persisted())?"granted":"not granted";}catch(e){result.persistentStorage="unavailable";}
+ try{result.standalone=!!(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);}catch(e){}
+ return result;
+}
 async function clear(){
  try{localStorage.removeItem(KEY);}catch(e){}
  try{sessionStorage.removeItem(KEY);}catch(e){}
@@ -54,5 +64,5 @@ async function clear(){
  try{await idbWrite("",true);}catch(e){}
  return true;
 }
-window.FarmFreshAdminSession={save,read,clear};
+window.FarmFreshAdminSession={save,read,clear,diagnose};
 })();
