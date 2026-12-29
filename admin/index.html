@@ -336,6 +336,9 @@ async function setWithdrawalStatus(id,status){
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
  const saved=await window.FarmFreshAdminSession.findValid(API+"/admin/delivery-drivers");
+ // A manual login may have completed while the saved-session check was pending.
+ // Never let this older restore attempt overwrite the newer login UI state.
+ if(generation!==(window.adminLoginGeneration||0))return;
  $("sessionLoading").classList.add("hidden");
  if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
  adminKey=saved;
