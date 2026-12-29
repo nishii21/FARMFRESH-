@@ -191,7 +191,7 @@ async function logout(){
 let supportTickets=[],supportFilter="all",supportInboxOpen=false,supportReplySaving=false;
 function isSupportReplyEditing(){const active=document.activeElement;return !!(active&&active.matches("#supportMessages textarea[id^='reply-']"));}
 const supportView=new URLSearchParams(location.search).get("view")||"";
-const supportRole=supportView==="support_customer"?"customer":supportView==="support_farmer"?"farmer":supportView==="support_delivery"?"delivery":"all";
+let supportRole=supportView==="support_customer"?"customer":supportView==="support_farmer"?"farmer":supportView==="support_delivery"?"delivery":"all";
 function supportRoleLabel(role){return ({customer:"Customer",farmer:"Farmer",delivery:"Delivery Partner"})[String(role||"").toLowerCase()]||"Support";}
 function readableSupportText(value){
  if(value==null)return "";
@@ -486,10 +486,27 @@ function openAdminOrders(event){
  return false;
 }
 window.openAdminOrders=openAdminOrders;
+function applyAdminView(view){
+ document.documentElement.dataset.adminView=view||"home";
+ supportRole=view==="support_customer"?"customer":view==="support_farmer"?"farmer":view==="support_delivery"?"delivery":"all";
+ if(view.startsWith("support_")){if(adminKey)openSupportInbox();}
+ else closeSupportInbox();
+ if(view==="orders"||view==="cod"){if(adminKey){if(view==="orders")refresh();else loadCodSettlements();}}
+}
+document.addEventListener("click",event=>{
+ const link=event.target instanceof Element?event.target.closest("a[href]"):null;
+ if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ let target;try{target=new URL(link.href,location.href);}catch{return;}
+ if(target.origin!==location.origin||!target.pathname.endsWith("/index.html")||!target.searchParams.has("view"))return;
+ event.preventDefault();event.stopPropagation();
+ const view=target.searchParams.get("view")||"home";
+ history.pushState({adminView:view},"",target.pathname+target.search+target.hash);
+ applyAdminView(view);
+ if(!adminKey){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");$("message").textContent="Admin session missing. Login again to load Admin data.";}
+},{capture:true});
 window.addEventListener("popstate",()=>{
  const view=new URLSearchParams(location.search).get("view")||"home";
- document.documentElement.dataset.adminView=view;
- if(view==="orders"&&adminKey)refresh();
+ applyAdminView(view);
 });
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script>
