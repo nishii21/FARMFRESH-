@@ -7,15 +7,9 @@ async function idbRead(){const db=await openDB();return new Promise((resolve,rej
 async function save(key){
  if(!key)throw Error("Empty Admin key");
  let durable=false;
- try{
-  localStorage.setItem(KEY,key);
-  if(localStorage.getItem(KEY)===key)durable=true;
- }catch(e){}
+ try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)durable=true;}catch(e){}
  try{sessionStorage.setItem(KEY,key);}catch(e){}
- try{
-  await idbWrite(key,false);
-  if(await idbRead()===key)durable=true;
- }catch(e){}
+ try{await idbWrite(key,false);if(await idbRead()===key)durable=true;}catch(e){}
  if(!durable)throw Error("Admin login could not be saved across pages. Enable site storage and try again.");
  return true;
 }
@@ -30,6 +24,12 @@ async function read(){
   try{await idbWrite(key,false);}catch(e){}
  }
  return key;
+}
+async function clear(){
+ try{localStorage.removeItem(KEY);}catch(e){}
+ try{sessionStorage.removeItem(KEY);}catch(e){}
+ try{await idbWrite("",true);}catch(e){}
+ return true;
 }
 window.FarmFreshAdminSession={save,read,clear};
 })();
