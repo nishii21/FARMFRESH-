@@ -19,6 +19,22 @@ function addLogout(){
  });
  document.body.appendChild(button);
 }
+// Preserve the durable Admin session before returning from a module page.
+// Some mobile browsers restore the dashboard document before storage is ready;
+// explicitly reading and re-saving here avoids a false login screen on return.
+document.addEventListener("click",async event=>{
+ const link=event.target.closest("a[href]");
+ if(!link)return;
+ let target;
+ try{target=new URL(link.href,location.href);}catch(e){return;}
+ if(target.origin!==location.origin||!target.pathname.endsWith("/index.html"))return;
+ event.preventDefault();
+ try{
+  const key=await window.FarmFreshAdminSession?.read();
+  if(key)await window.FarmFreshAdminSession.save(key);
+ }catch(error){console.warn("Admin session handoff failed:",error);}
+ location.assign(target.href);
+});
 // All Admin pages share the same origin and saved session. Removing the shared
 // localStorage key means an explicit Logout in any tab ends every Admin tab.
 window.addEventListener("storage",event=>{
