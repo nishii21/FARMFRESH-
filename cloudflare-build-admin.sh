@@ -3,6 +3,9 @@ set -eu
 rm -rf dist
 mkdir -p dist/icons
 cp -R admin/. dist/
+# Isolated Admin v2 preview, sharing the same Pages origin and API.
+mkdir -p dist/admin-v2
+cp -R admin-v2/. dist/admin-v2/
 cp farmfresh-theme.css dist/farmfresh-theme.css
 find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|</head>|<link rel="stylesheet" href="farmfresh-theme.css?v=1"></head>|' {} +
 cp farmfresh-ai-support.js dist/farmfresh-ai-support.js

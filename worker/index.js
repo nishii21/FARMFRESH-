@@ -1525,6 +1525,22 @@ export default {
             vehicleNumber: d.vehicleNumber || "", isOnline: d.isOnline === true, serviceArea: d.serviceArea || null
           })) }, 200, origin);
         }
+        // Paginated Admin directories: keep reads bounded so opening the Admin
+        // dashboard never downloads the entire customer/farmer collections.
+        if ((path === "/admin/customers" || path === "/admin/farmers") && request.method === "GET") {
+          const collection = path === "/admin/customers" ? "customers" : "farmers";
+          const requested = Number(url.searchParams.get("pageSize") || 50);
+          const pageSize = Number.isFinite(requested) ? Math.max(1, Math.min(100, Math.floor(requested))) : 50;
+          const pageToken = String(url.searchParams.get("pageToken") || "");
+          const query = "?pageSize=" + pageSize + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+          const result = await firestoreRequest(env, collection + query);
+          const records = (result.documents || []).map(doc => ({
+            id: doc.name.split("/").pop(),
+            ...Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, fromFirestore(v)]))
+          }));
+          const key = collection === "customers" ? "customers" : "farmers";
+          return json({ success: true, [key]: records, nextPageToken: result.nextPageToken || null, pageSize }, 200, origin);
+        }
         if (path === "/admin/assign-delivery" && request.method === "POST") {
           const orderId = String(body.orderId || "").trim();
           const deliveryMobile = String(body.deliveryMobile || "").trim();
