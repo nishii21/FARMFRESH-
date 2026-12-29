@@ -517,9 +517,6 @@ document.addEventListener("click",event=>{
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   applyAdminView(view);
-  if(view==="orders")await refresh();
-  else if(view==="cod")await loadCodSettlements();
-  else if(view.startsWith("support_"))await loadSupportInbox(true);
  })();
 },{capture:true});
 window.addEventListener("popstate",()=>{
