@@ -111,6 +111,10 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 </section>
 </main>
 <script>
+// Independent startup guard: reveal the login screen if the main session bootstrap never completes.
+(function(){const timer=setTimeout(function(){const loading=document.getElementById("sessionLoading"),login=document.getElementById("loginPanel"),dashboard=document.getElementById("dashboard"),message=document.getElementById("message");if(loading&&!loading.classList.contains("hidden")&&dashboard&&dashboard.classList.contains("hidden")){loading.classList.add("hidden");if(login)login.classList.remove("hidden");if(message)message.textContent="Admin session check could not finish. Please sign in again; your saved session has not been erased.";}},18000);document.addEventListener("DOMContentLoaded",function(){const dashboard=document.getElementById("dashboard");if(dashboard&&!dashboard.classList.contains("hidden"))clearTimeout(timer);},{once:true});window.addEventListener("error",function(){const loading=document.getElementById("sessionLoading"),login=document.getElementById("loginPanel"),message=document.getElementById("message");if(loading&&!loading.classList.contains("hidden")){loading.classList.add("hidden");if(login)login.classList.remove("hidden");if(message)message.textContent="Admin page script failed to start. Please sign in again.";}});})();
+</script>
+<script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
 const $=id=>document.getElementById(id);
@@ -316,5 +320,5 @@ async function restoreAdminSession(){const saved=localStorage.getItem("farmfresh
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=5").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=6").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
