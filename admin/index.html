@@ -84,7 +84,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <section class="panel" id="loginPanel">
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
-<div class="row"><button id="loginBtn" type="button" onclick="login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="row"><button id="loginBtn" type="button">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p><div class="panel" style="margin-top:14px;background:#f8fcf8"><h3>Contact Support</h3><p class="muted">Forgot your Admin Secret Key or having trouble signing in?</p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Login%20Help" style="color:#176b3a;font-weight:700">✉ Email FarmFresh Support</a></p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0AI%20forgot%20my%20Admin%20Secret%20Key.%20Please%20verify%20my%20admin%20identity%20and%20guide%20me%20through%20a%20secure%20reset.%0AI%20will%20not%20send%20my%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700">Forgot Secret Key? — Request secure reset</a></p><p class="muted">For security, the existing key cannot be displayed or recovered by email. Support must verify your identity before arranging a reset.</p></div>
 </section>
 <p id="sessionLoading" class="panel muted hidden">Checking Admin session…</p>
@@ -385,7 +385,7 @@ document.addEventListener("DOMContentLoaded",()=>{restoreAdminSession();});
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="admin-session.js?v=25"></script>
-<!-- Login uses the single session-safe handler defined in this page. -->
+<script src="admin-login-boot.js?v=5"></script>
 <script src="install-prompt.js?v=1"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=24").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
