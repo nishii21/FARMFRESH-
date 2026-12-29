@@ -437,10 +437,26 @@ function startAdminSessionRestore(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startAdminSessionRestore,{once:true});
 else startAdminSessionRestore();
-// Re-check after returning to this page from the browser back/forward cache.
-window.addEventListener("pageshow",event=>{
- if(event.persisted && !$("dashboard").classList.contains("hidden") && !adminKey)startAdminSessionRestore();
-});
+// Re-check the durable session whenever the dashboard document is shown again.
+// This covers normal Back links, browser Back/Forward and PWA page restoration.
+async function ensureAdminDashboardSession(){
+ if(adminKey)return;
+ try{
+  const saved=await readAdminSession();
+  if(!saved)return;
+  adminKey=saved;
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("message").textContent="Admin session restored.";
+  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
+  await refresh();
+  updateSupportRedDot();
+ }catch(error){
+  console.warn("Admin dashboard session recovery:",error);
+ }
+}
+window.addEventListener("pageshow",()=>{ensureAdminDashboardSession();});
+window.addEventListener("focus",()=>{if(!adminKey)ensureAdminDashboardSession();});
 // Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
 async function openAdminOrders(event){
@@ -478,5 +494,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 <script src="admin-login-fallback.js?v=1"></script>
 <script src="admin-session-ui.js?v=6"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=30").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=31").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
