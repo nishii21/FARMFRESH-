@@ -25,12 +25,16 @@ async function requestPersistentStorage(){
 }
 async function save(key){
  if(!key)throw Error("Empty Admin key");
- await requestPersistentStorage();
+ // Write the primary same-origin persistent store immediately after successful
+ // authentication. Do not let the optional browser persistence prompt delay it.
  let durable=false;
  try{localStorage.setItem(KEY,key);if(localStorage.getItem(KEY)===key)durable=true;}catch(e){}
  try{sessionStorage.setItem(KEY,key);}catch(e){}
  if(cookieWrite(key))durable=true;
- try{await idbWrite(key,false);if(await idbRead()===key)durable=true;}catch(e){}
+ // Browser persistence and IndexedDB are secondary backups, not prerequisites
+ // for the primary localStorage session.
+ requestPersistentStorage().catch(e=>console.warn("Admin persistent storage request:",e));
+ try{await withTimeout(idbWrite(key,false),2000,"Admin IndexedDB save timed out");if(await withTimeout(idbRead(),1500,"Admin IndexedDB verify timed out")===key)durable=true;}catch(e){console.warn("Admin IndexedDB session save:",e);}
  if(!durable)throw Error("Admin login could not be saved across pages. Enable site storage and try again.");
  return true;
 }
