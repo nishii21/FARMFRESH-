@@ -110,7 +110,8 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=2"></script>
+<!-- Load optional session backups without blocking Admin startup; localStorage fallback is checked by the main page. -->
+<script async src="admin-session.js?v=3"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
