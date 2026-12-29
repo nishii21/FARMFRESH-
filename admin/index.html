@@ -65,6 +65,33 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="../icons/farmfresh-admin-app-192.png?v=2">
 <script>document.documentElement.dataset.adminView=new URLSearchParams(location.search).get("view")||"home";</script>
+<script>
+(function(){
+ setTimeout(async function(){
+  const loading=document.getElementById("sessionLoading");
+  if(!loading||loading.classList.contains("hidden"))return;
+  const loginPanel=document.getElementById("loginPanel"),dashboard=document.getElementById("dashboard"),message=document.getElementById("message");
+  try{
+   const session=window.FarmFreshAdminSession;
+   if(session&&typeof session.read==="function"){
+    const key=await Promise.race([session.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Session recovery timed out")),2500))]);
+    if(key){
+     if(typeof window.setAdminSessionKey==="function")window.setAdminSessionKey(key);
+     loading.classList.add("hidden");
+     if(loginPanel)loginPanel.classList.add("hidden");
+     if(dashboard)dashboard.classList.remove("hidden");
+     if(typeof window.refresh==="function")await window.refresh();
+     return;
+    }
+   }
+  }catch(error){console.warn("Independent Admin session recovery:",error);}
+  loading.classList.add("hidden");
+  if(dashboard)dashboard.classList.add("hidden");
+  if(loginPanel)loginPanel.classList.remove("hidden");
+  if(message)message.textContent="Admin session restore did not complete. Please login again. Your saved session has not been cleared.";
+ },4000);
+})();
+</script>
 </head>
 <body>
 <div id="adminActionPopup" class="admin-action-popup hidden" role="dialog" aria-modal="true" aria-labelledby="adminActionPopupTitle" aria-describedby="adminActionPopupMessage" aria-hidden="true">
@@ -115,7 +142,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=44"></script>
+<script src="admin-session.js?v=45"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -553,5 +580,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 <script src="admin-login-fallback.js?v=1"></script>
 <script src="admin-session-ui.js?v=9"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=39").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=40").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
