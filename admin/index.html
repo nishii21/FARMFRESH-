@@ -438,17 +438,28 @@ window.addEventListener("pageshow",event=>{
 });
 // Refresh Admin data in the background while the dashboard is open; pause in hidden tabs.
 window.setInterval(()=>{if(document.hidden||!adminKey||$("dashboard").classList.contains("hidden"))return;refresh();if(supportInboxOpen)loadSupportInbox();updateSupportRedDot();},30000);
-function openAdminOrders(event){
+async function openAdminOrders(event){
  if(event)event.preventDefault();
- // Keep the authenticated dashboard in the same document; a full page
- // navigation can race session restoration and leave the Orders panel empty.
+ // Keep Orders in this document and restore the durable key directly. Do not
+ // use the one-shot page-start restore guard: it may already have completed
+ // before a later Orders click needs to recover the key.
  document.documentElement.dataset.adminView="orders";
  try{history.pushState({adminView:"orders"},"","index.html?view=orders");}catch(e){}
- if(!adminKey){
-  $("orders").innerHTML="<p class='muted'>Restoring Admin session…</p>";
-  startAdminSessionRestore();
- }else{
-  refresh();
+ $("orders").innerHTML="<p class='muted'>Loading Admin session and orders…</p>";
+ try{
+  if(!adminKey)adminKey=await readAdminSession();
+  if(!adminKey){
+   $("dashboard").classList.add("hidden");
+   $("loginPanel").classList.remove("hidden");
+   $("message").textContent="Admin session is not available. Login again to load orders.";
+   $("orders").innerHTML="<p class='error'>Please login to load orders.</p>";
+   return false;
+  }
+  $("loginPanel").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  await refresh();
+ }catch(error){
+  $("orders").innerHTML="<p class='error'>Orders could not load: "+esc(error?.message||"Please try again.")+"</p>";
  }
  return false;
 }
