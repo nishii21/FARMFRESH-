@@ -115,7 +115,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<script src="admin-session.js?v=40"></script>
+<script src="admin-session.js?v=41"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -404,7 +404,21 @@ async function restoreAdminSession(){
  let saved=await window.FarmFreshAdminSession.read();
  if(generation!==(window.adminLoginGeneration||0))return;
  $("sessionLoading").classList.add("hidden");
- if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
+ if(!saved){
+  $("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");
+  let status="Storage diagnostics unavailable.";
+  try{
+   const d=await window.FarmFreshAdminSession.diagnose();
+   status="Session storage check — Local: "+(d.localStorage?"FOUND":"empty")+
+    " · IndexedDB: "+(d.indexedDB?"FOUND":"empty")+
+    " · Cookie: "+(d.cookie?"FOUND":"empty")+
+    " · Session: "+(d.sessionStorage?"FOUND":"empty")+
+    " · Persistent storage: "+d.persistentStorage+
+    " · Installed app: "+(d.standalone?"Yes":"No");
+  }catch(error){status="Session storage check failed: "+(error?.message||"unknown error");}
+  $("message").textContent="Saved Admin login was not found. "+status;
+  return;
+ }
  adminKey=saved;
  $("loginPanel").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
@@ -528,5 +542,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 <script src="admin-login-fallback.js?v=1"></script>
 <script src="admin-session-ui.js?v=9"></script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=36").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=37").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
