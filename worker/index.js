@@ -1311,6 +1311,11 @@ export default {
         if (!env.FARMFRESH_ADMIN_KEY || !adminToken || adminToken !== env.FARMFRESH_ADMIN_KEY) {
           return json({ success: false, error: "Admin authentication required." }, 401, origin);
         }
+        // Lightweight Admin session check: authenticate without reading Firestore.
+        // This keeps login restoration independent of Firestore reads and quota.
+        if (path === "/admin/session" && request.method === "GET") {
+          return json({ success: true, authenticated: true }, 200, origin);
+        }
         if (path === "/admin/support-messages" && request.method === "GET") {
           const messages = await readCollection(env,"supportMessages");
           // Email Support is a strict server-side view: only email-role tickets addressed to the exact FarmFresh mailbox.
