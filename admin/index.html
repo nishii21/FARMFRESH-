@@ -354,7 +354,10 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
- const saved=await window.FarmFreshAdminSession.findValid();
+ let saved=await window.FarmFreshAdminSession.findValid();
+ // If validation is temporarily inconsistent after a successful login, retain the
+ // locally persisted key and let the normal dashboard API request report its status.
+ if(!saved)saved=await window.FarmFreshAdminSession.read();
  // A manual login may have completed while the saved-session check was pending.
  // Never let this older restore attempt overwrite the newer login UI state.
  if(generation!==(window.adminLoginGeneration||0))return;
