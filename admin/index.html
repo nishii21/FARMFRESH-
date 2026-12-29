@@ -120,7 +120,7 @@ async function readAdminSession(){return window.FarmFreshAdminSession.read();}
 function clearAdminSession(){window.FarmFreshAdminSession.clear();}
 window.completeAdminLogin=async function(key){
  adminKey=key;
- saveAdminSession(key);
+ await saveAdminSession(key);
  $("loginPanel").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
  $("message").textContent="Login successful. Loading Admin Dashboard…";
@@ -335,7 +335,7 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const generation=window.adminLoginGeneration||0;
- const saved=await readAdminSession();
+ const saved=await window.FarmFreshAdminSession.findValid(API+"/admin/delivery-drivers");
  $("sessionLoading").classList.add("hidden");
  if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
  adminKey=saved;
