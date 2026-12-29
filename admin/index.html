@@ -110,6 +110,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
+<script src="admin-session.js?v=2"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -123,7 +124,7 @@ async function login(){
  const btn=$("loginBtn");btn.disabled=true;btn.textContent="Logging in…";
  try{
   await api("/admin/delivery-drivers");
-  localStorage.setItem("farmfreshAdminKey",adminKey);
+  if(window.FarmFreshAdminSession) await window.FarmFreshAdminSession.save(adminKey); else localStorage.setItem("farmfreshAdminKey",adminKey);
   $("loginPanel").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
@@ -132,7 +133,7 @@ async function login(){
  finally{btn.disabled=false;btn.textContent="Login";}
 }
 function logout(){
- adminKey="";localStorage.removeItem("farmfreshAdminKey");$("adminKey").value="";
+ adminKey="";try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(e){}$("adminKey").value="";
  $("dashboard").classList.add("hidden");
  $("loginPanel").classList.remove("hidden");
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
@@ -312,9 +313,9 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){const saved=localStorage.getItem("farmfreshAdminKey");if(!saved){$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");return;}adminKey=saved;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);try{await api("/admin/delivery-drivers",{signal:controller.signal});clearTimeout(timeout);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();await refresh();updateSupportRedDot();}catch(e){clearTimeout(timeout);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");if(e&&e.name==="AbortError"){$("message").textContent="Admin server did not respond. Your saved login is preserved; please try signing in.";return;}localStorage.removeItem("farmfreshAdminKey");adminKey="";$("message").textContent="Session expired. Please login again.";}}
+async function restoreAdminSession(){const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");let saved="";try{if(window.FarmFreshAdminSession)saved=await Promise.race([window.FarmFreshAdminSession.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Session storage timed out")),3000))]);else{try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(storageError){saved="";}}}catch(storageError){console.warn("Admin session storage unavailable:",storageError);}if(!saved){spinner.classList.add("hidden");loginPanel.classList.remove("hidden");if(message)message.textContent="Please login to open the Admin Dashboard.";return;}adminKey=saved;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);try{await api("/admin/delivery-drivers",{signal:controller.signal});clearTimeout(timeout);spinner.classList.add("hidden");loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();await refresh();updateSupportRedDot();}catch(e){clearTimeout(timeout);spinner.classList.add("hidden");loginPanel.classList.remove("hidden");if(e&&e.name==="AbortError"){message.textContent="FarmFresh server did not respond. Your saved Admin session is preserved; please try Login again.";return;}if(e&&/authentication|required|unauthorized|401/i.test(e.message||"")){try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(storageError){}adminKey="";message.textContent="Admin session expired. Please login again.";}else{message.textContent="Could not connect to the Admin server. Your saved login is preserved; please try again.";}}}
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=9").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=10").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
