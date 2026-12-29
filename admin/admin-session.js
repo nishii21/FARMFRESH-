@@ -1,7 +1,8 @@
 (function(){
 "use strict";
 const KEY="farmfreshAdminKey",DB="FarmFreshAdminSession",STORE="session";
-function openDB(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){reject(Error("IndexedDB unavailable"));return;}const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE);};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error("Session database unavailable"));});}
+function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(Error(label||"Session storage timed out")),ms))]);}
+function openDB(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){reject(Error("IndexedDB unavailable"));return;}const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(STORE))q.result.createObjectStore(STORE);};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error("Session database unavailable"));q.onblocked=()=>reject(Error("Session database is blocked"));});}
 async function idbWrite(value,remove){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite"),store=tx.objectStore(STORE);if(remove)store.delete(KEY);else store.put(value,KEY);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error||Error("Session storage failed"));};});}
 async function idbRead(){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),q=tx.objectStore(STORE).get(KEY);q.onsuccess=()=>{db.close();resolve(typeof q.result==="string"?q.result:"");};q.onerror=()=>{db.close();reject(q.error||Error("Session read failed"));};});}
 function cookieRead(){
@@ -34,16 +35,19 @@ async function save(key){
  return true;
 }
 async function read(){
+ // Read synchronous browser stores first. A stalled IndexedDB request must
+ // never leave the Admin screen on "Checking Admin session…" indefinitely.
  let key="";
  try{key=localStorage.getItem(KEY)||"";}catch(e){}
- if(!key){try{key=await idbRead();}catch(e){}}
  if(!key){try{key=sessionStorage.getItem(KEY)||"";}catch(e){}}
  if(!key)key=cookieRead();
+ if(!key){try{key=await withTimeout(idbRead(),1500,"Admin session database timed out");}catch(e){console.warn("Admin IndexedDB session read:",e);}}
  if(key){
   try{localStorage.setItem(KEY,key);}catch(e){}
   try{sessionStorage.setItem(KEY,key);}catch(e){}
   cookieWrite(key);
-  try{await idbWrite(key,false);}catch(e){}
+  // Repair IndexedDB in the background; don't block dashboard restoration.
+  idbWrite(key,false).catch(e=>console.warn("Admin session IndexedDB repair:",e));
  }
  return key;
 }
@@ -52,7 +56,7 @@ async function diagnose(){
  try{result.localStorage=!!localStorage.getItem(KEY);}catch(e){result.localStorage=false;}
  try{result.sessionStorage=!!sessionStorage.getItem(KEY);}catch(e){result.sessionStorage=false;}
  try{result.cookie=!!cookieRead();}catch(e){result.cookie=false;}
- try{result.indexedDB=!!(await idbRead());}catch(e){result.indexedDB=false;}
+ try{result.indexedDB=!!(await withTimeout(idbRead(),1200,"Admin session database timed out"));}catch(e){result.indexedDB=false;}
  try{if(navigator.storage&&typeof navigator.storage.persisted==="function")result.persistentStorage=(await navigator.storage.persisted())?"granted":"not granted";}catch(e){result.persistentStorage="unavailable";}
  try{result.standalone=!!(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);}catch(e){}
  return result;
