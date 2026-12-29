@@ -362,7 +362,6 @@ async function restoreAdminSession(){
  // validation request; refresh should restore the dashboard even when the API
  // is temporarily slow or unreachable.
  let saved=await window.FarmFreshAdminSession.read();
- if(!saved)saved=await window.FarmFreshAdminSession.findValid();
  if(generation!==(window.adminLoginGeneration||0))return;
  $("sessionLoading").classList.add("hidden");
  if(!saved){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return;}
