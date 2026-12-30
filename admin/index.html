@@ -357,8 +357,12 @@ async function restoreAdminSession(){
    }
   }catch(error){console.warn("Admin saved-session read failed:",error);}
   if(!saved){
+   let storageStatus=[];
+   try{storageStatus.push("localStorage="+(localStorage.getItem("farmfreshAdminKey")?"found":"empty"));}catch(e){storageStatus.push("localStorage=blocked");}
+   try{storageStatus.push("sessionStorage="+(sessionStorage.getItem("farmfreshAdminKey")?"found":"empty"));}catch(e){storageStatus.push("sessionStorage=blocked");}
+   try{storageStatus.push("cookie="+(document.cookie.split(";").some(x=>x.trim().startsWith("farmfreshAdminKey="))?"found":"empty"));}catch(e){storageStatus.push("cookie=blocked");}
    loginPanel.classList.remove("hidden");dashboard.classList.add("hidden");
-   if(message)message.textContent="Please login to open the Admin Dashboard.";
+   if(message)message.textContent="Session restore found no saved Admin key ("+storageStatus.join(", ")+"). Please login.";
    return;
   }
   adminKey=saved;
