@@ -13,3 +13,13 @@
 .language-setting{margin-top:14px;padding:12px;background:#f5faf4;border:1px solid #e0ece0;border-radius:12px}.language-setting label{margin-top:0}.language-setting select{margin-top:5px}.language-setting .muted{margin:5px 0 0}
 
 .shop-address-entry{margin-top:16px;padding-top:12px;border-top:1px solid #e2ece3}.shop-address-entry h3{margin-top:0}#shopMap{touch-action:pan-x pan-y}
+
+
+/* FarmFresh login entrance animation */
+@keyframes ffLoginEnter{0%{opacity:0;transform:translate3d(0,18px,0) scale(.985)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes ffLoginGlow{0%,100%{box-shadow:0 5px 20px #173b1b0a}50%{box-shadow:0 10px 30px #176b3a20}}
+.wrap > .card:first-child{animation:ffLoginEnter .62s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top}
+.wrap > .card:first-child input,.wrap > .card:first-child button,.wrap > .card:first-child label{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.wrap > .card:first-child input:focus{outline:none;border-color:#279653;box-shadow:0 0 0 3px #27965320}
+.wrap > .card:first-child button:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){.wrap > .card:first-child,.wrap > .card:first-child *{animation:none!important;transition:none!important}}
