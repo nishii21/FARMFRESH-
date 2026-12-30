@@ -472,6 +472,26 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
  }
 })();
 </script><script>
+/* Recover the Orders panel if session restoration showed the dashboard but did not start its data load. */
+(function(){
+ window.setTimeout(function(){
+  const dashboard=document.getElementById("dashboard");
+  const orders=document.getElementById("orders");
+  if(!dashboard||dashboard.classList.contains("hidden")||!orders)return;
+  if(!/Login to load orders/i.test(orders.textContent||""))return;
+  let saved="";
+  try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
+  if(!saved){try{saved=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
+  if(!saved){try{const p="farmfreshAdminKey=";const c=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(p));if(c)saved=decodeURIComponent(c.slice(p.length));}catch(e){}}
+  if(!saved){orders.innerHTML="<p class='error'>Admin session not available. Please login again.</p>";return;}
+  if(typeof window.refresh==="function"){
+   window.refresh().catch(function(error){orders.innerHTML="<p class='error'>"+String(error&&error.message||"Could not load Admin orders.")+"</p>";});
+  }else{
+   orders.innerHTML="<p class='error'>Admin order loader did not start. Please refresh Admin once.</p>";
+  }
+ },700);
+})();
+</script><script>
 /* Independent Admin startup recovery: login is already visible; this is only a last-resort guard. */
 (function(){
  const recover=()=>{
