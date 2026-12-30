@@ -474,24 +474,62 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
  }
 })();
 </script><script>
-/* Recover the Orders panel if session restoration showed the dashboard but did not start its data load. */
+/* Last-resort Orders loader. It works even if the main Admin script fails before defining refresh(). */
 (function(){
- window.setTimeout(function(){
-  const dashboard=document.getElementById("dashboard");
-  const orders=document.getElementById("orders");
-  if(!dashboard||dashboard.classList.contains("hidden")||!orders)return;
-  if(!/Login to load orders/i.test(orders.textContent||""))return;
-  let saved="";
-  try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
-  if(!saved){try{saved=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
-  if(!saved){try{const p="farmfreshAdminKey=";const c=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(p));if(c)saved=decodeURIComponent(c.slice(p.length));}catch(e){}}
-  if(!saved){orders.innerHTML="<p class='error'>Admin session not available. Please login again.</p>";return;}
-  if(typeof window.refresh==="function"){
-   window.refresh().catch(function(error){orders.innerHTML="<p class='error'>"+String(error&&error.message||"Could not load Admin orders.")+"</p>";});
-  }else{
-   orders.innerHTML="<p class='error'>Admin order loader did not start. Please refresh Admin once.</p>";
+ const API_URL="https://farmfresh-api.nishanthgangadari666.workers.dev";
+ const get=id=>document.getElementById(id);
+ const escText=value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ function savedKey(){
+  let key="";
+  try{key=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
+  if(!key){try{key=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
+  if(!key){try{const p="farmfreshAdminKey=";const item=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(p));if(item)key=decodeURIComponent(item.slice(p.length));}catch(e){}}
+  return key;
+ }
+ function dateText(value){
+  if(!value)return "Not available";
+  const d=typeof value==="number"?new Date(value<1e12?value*1000:value):new Date(value);
+  return Number.isNaN(d.getTime())?String(value):d.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+ }
+ async function standaloneLoad(){
+  const target=get("orders");
+  if(!target)return;
+  const key=savedKey();
+  if(!key){target.innerHTML="<p class='error'>Admin session not available. Please login again.</p>";return;}
+  target.innerHTML="<p class='muted'>Loading orders securely…</p>";
+  try{
+   const headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"};
+   const responses=await Promise.all([
+    fetch(API_URL+"/admin/orders",{method:"GET",cache:"no-store",headers}),
+    fetch(API_URL+"/admin/delivery-drivers",{method:"GET",cache:"no-store",headers})
+   ]);
+   const payloads=await Promise.all(responses.map(async response=>({ok:response.ok,status:response.status,data:await response.json().catch(()=>({}))})));
+   for(const result of payloads){if(!result.ok||!result.data.success)throw new Error(result.data.error||("Admin API request failed ("+result.status+")"));}
+   const orders=Array.isArray(payloads[0].data.orders)?payloads[0].data.orders:[];
+   const drivers=Array.isArray(payloads[1].data.drivers)?payloads[1].data.drivers:[];
+   const statuses=orders.map(o=>String(o.status||"placed").toLowerCase());
+   if(get("countAll"))get("countAll").textContent=orders.length;
+   if(get("countActive"))get("countActive").textContent=statuses.filter(s=>s!=="delivered"&&s!=="cancelled").length;
+   if(get("countDelivered"))get("countDelivered").textContent=statuses.filter(s=>s==="delivered").length;
+   if(get("countCancelled"))get("countCancelled").textContent=statuses.filter(s=>s==="cancelled").length;
+   const online=drivers.filter(d=>d.isOnline===true).length;
+   let html="<p class='muted'>Orders loaded using the independent Admin recovery loader. Delivery partners: "+online+" online / "+drivers.length+" total.</p>";
+   if(!orders.length)html+="<p class='muted'>ప్రస్తుతం Orders లేవు.</p>";
+   html+=orders.map(o=>{
+    const items=Array.isArray(o.items)?o.items:[];
+    const products=items.map(i=>"<div class='order-item'><span><b>"+escText(i.name||"Product")+"</b><br><small>Quantity: "+escText(i.quantity||1)+"</small></span></div>").join("");
+    return "<article class='order'><h3>Order <span class='order-id-copy'>"+escText(o.id||"—")+"</span></h3><p><b>Customer:</b> "+escText(o.customerName||"—")+" · "+escText(o.customerMobile||"")+"</p><p><b>Address:</b> "+escText(o.address||"—")+"</p><b>Products</b>"+(products||"<p class='muted'>Item details unavailable.</p>")+"<p><b>Total:</b> ₹"+Number(o.total||0).toFixed(2)+"</p><p><b>Order Time:</b> "+escText(dateText(o.createdAt||o.orderCreatedAt))+"</p><p><b>Status:</b> <span class='status'>"+escText(o.status||"placed")+"</span></p><p><b>Delivery partner:</b> "+escText(o.deliveryName||o.deliveryMobile||"Not assigned")+"</p></article>";
+   }).join("");
+   target.innerHTML=html;
+  }catch(error){
+   target.innerHTML="<p class='error'>Orders load failed: "+escText(error&&error.message||"Unknown error")+"</p>";
   }
- },700);
+ }
+ if(typeof window.refresh!=="function")window.refresh=standaloneLoad;
+ window.setTimeout(function(){
+  const dashboard=get("dashboard"),orders=get("orders");
+  if(dashboard&&!dashboard.classList.contains("hidden")&&orders&&/Login to load orders|Admin order loader did not start/i.test(orders.textContent||""))standaloneLoad();
+ },900);
 })();
 </script><script>
 /* Independent Admin startup recovery: login is already visible; this is only a last-resort guard. */
