@@ -387,10 +387,9 @@ async function restoreAdminSession(){
  restoreAdminSession().catch(error=>{console.error("Admin session restore failed:",error);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
-/* Standalone login recovery: works even if the main Admin script failed before binding login. */
+/* Standalone login and session recovery: keep sign-in persistent even if the main Admin bundle fails. */
 (function(){
- if(typeof window.login==="function")return;
- window.login=async function(){
+ if(typeof window.login!=="function") window.login=async function(){
   const key=(document.getElementById("adminKey")?.value||"").trim();
   const message=document.getElementById("message");
   const button=document.getElementById("loginBtn");
@@ -418,6 +417,35 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
    if(button){button.disabled=false;button.textContent="Login";}
   }
  };
+ // If the main Admin bundle did not initialize, restore the saved session here too.
+ if(typeof window.refresh!=="function"){
+  (async function(){
+   const loginPanel=document.getElementById("loginPanel");
+   const dashboard=document.getElementById("dashboard");
+   const spinner=document.getElementById("sessionLoading");
+   const message=document.getElementById("message");
+   let saved="";
+   try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
+   if(!saved){try{saved=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
+   if(!saved){try{const p="farmfreshAdminKey=";const item=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(p));if(item)saved=decodeURIComponent(item.slice(p.length));}catch(e){}}
+   if(!saved){if(spinner)spinner.classList.add("hidden");if(loginPanel)loginPanel.classList.remove("hidden");return;}
+   try{
+    const response=await fetch("https://farmfresh-api.nishanthgangadari666.workers.dev/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+saved,"Content-Type":"application/json"}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.success===false)throw new Error(data.error||"Admin session expired. Please login again.");
+    if(loginPanel)loginPanel.classList.add("hidden");
+    if(spinner)spinner.classList.add("hidden");
+    if(dashboard)dashboard.classList.remove("hidden");
+    if(message)message.textContent="Admin session restored.";
+   }catch(error){
+    try{localStorage.removeItem("farmfreshAdminKey");sessionStorage.removeItem("farmfreshAdminKey");document.cookie="farmfreshAdminKey=; Path=/; Max-Age=0; SameSite=Lax; Secure";}catch(e){}
+    if(spinner)spinner.classList.add("hidden");
+    if(dashboard)dashboard.classList.add("hidden");
+    if(loginPanel)loginPanel.classList.remove("hidden");
+    if(message)message.textContent=error.message||"Admin session expired. Please login again.";
+   }
+  })();
+ }
 })();
 </script><script>
 /* Independent Admin startup recovery: login is already visible; this is only a last-resort guard. */
