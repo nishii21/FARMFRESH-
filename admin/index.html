@@ -112,7 +112,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 </main>
 <!-- Load optional session backups without blocking Admin startup; localStorage fallback is checked by the main page. -->
 <!-- Load persistent Admin session helper synchronously before startup restoration. -->
-<script src="admin-session.js?v=5"></script>
+<script src="admin-session.js?v=6"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -349,40 +349,6 @@ document.getElementById("loginBtn")?.addEventListener("click",login);
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
-/* Reliable direct login binding, independent of dashboard startup. */
-(function(){
- const bind=()=>{
-  const button=document.getElementById("loginBtn");
-  if(!button||button.dataset.directLoginBound==="yes")return;
-  button.dataset.directLoginBound="yes";
-  button.addEventListener("click",async()=>{
-   if(typeof window.login==="function"){
-    try{await window.login();}catch(error){const m=document.getElementById("message");if(m)m.textContent=error?.message||"Admin login failed.";}
-    return;
-   }
-   const field=document.getElementById("adminKey"),message=document.getElementById("message");
-   const key=(field?.value||"").trim();
-   if(!key){if(message)message.textContent="Enter the Admin API key.";return;}
-   button.disabled=true;button.textContent="Logging in…";
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-   try{
-    const response=await fetch("https://farmfresh-api.nishanthgangadhari666.workers.dev/admin/session",{headers:{"Authorization":"Bearer "+key},cache:"no-store",signal:controller.signal});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.success)throw Error(data.error||"Admin authentication failed.");
-    localStorage.setItem("farmfreshAdminKey",key);
-    sessionStorage.setItem("farmfreshAdminKey",key);
-    if(message)message.textContent="Login successful. Opening dashboard…";
-    document.getElementById("loginPanel")?.classList.add("hidden");
-    document.getElementById("sessionLoading")?.classList.add("hidden");
-    document.getElementById("dashboard")?.classList.remove("hidden");
-    /* Do not reload here: it restarts the session-check path and returns to login. */
-   }catch(error){if(message)message.textContent=error?.name==="AbortError"?"FarmFresh server did not respond. Please try again.":(error?.message||"Admin login failed.");}
-   finally{clearTimeout(timer);button.disabled=false;button.textContent="Login";}
-  });
- };
- bind();document.addEventListener("DOMContentLoaded",bind);
-})();
-</script><script>
 /* Independent Admin startup recovery: never leave the existing login screen hidden forever. */
 (function(){
  const recover=()=>{
@@ -409,5 +375,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=12").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=13").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
