@@ -518,13 +518,14 @@ async function loadWallet(){
  try{
   const d=await walletApi("/delivery/wallet");
   $("walletBalance").textContent="₹"+Number(d.balance||0).toFixed(2);
-  $("walletTotal").textContent="Total earned: ₹"+Number(d.totalEarned||0).toFixed(2);
+  const reservedWithdrawal=(d.withdrawals||[]).filter(x=>["pending","approved","paid"].includes(String(x.status||"").toLowerCase())).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
+  $("walletTotal").textContent="Total earned: ₹"+Number(d.totalEarned||0).toFixed(2)+" · Withdrawal reserved: ₹"+reservedWithdrawal.toFixed(2);
   if(d.bank){$("bankName").value=d.bank.bankName||"";$("accountName").value=d.bank.accountName||"";$("accountNumber").value="";$("accountNumber").placeholder="Saved account ending "+String(d.bank.accountNumber||"").slice(-4);$("ifsc").value=d.bank.ifsc||"";$("bankMsg").textContent="Bank account saved · ••••"+String(d.bank.accountNumber||"").slice(-4);}
   $("walletTransactions").innerHTML=(d.transactions||[]).length?d.transactions.map(x=>'<div class="profile-line"><b>'+esc(x.title||x.type)+'</b><div class="muted">'+esc(x.createdAt||"")+'</div><b style="color:#176b3a">+₹'+Number(x.amount||0).toFixed(2)+'</b></div>').join(""):"No earnings yet. Complete your first delivery.";
   $("codPendingAmount").textContent="₹"+Number(d.codPendingAmount||0).toFixed(2);
   $("codPendingCount").textContent=(d.codPending||[]).length+" orders · Admin confirmation pending";
   $("codRemittanceHistory").innerHTML=(d.remittances||[]).length?(d.remittances||[]).map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"submitted")+'<div class="muted">UTR: '+esc(x.reference||"")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No COD remittance submitted yet.";
-  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"pending")+'<div class="muted">Method: '+(x.payoutMethod==="cash"?"Cash":x.payoutMethod==="bank_upi"?"Bank / UPI":"Not selected")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No withdrawal requests yet.";
+  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"pending")+'<div class="muted">Method: '+(x.payoutMethod==="cash"?"Cash":x.payoutMethod==="upi_qr"?"UPI QR":x.payoutMethod==="bank_upi"?"Bank / UPI":"Not selected")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No withdrawal requests yet.";
  }catch(e){$("walletTransactions").textContent=e.message;$("withdrawalHistory").textContent=e.message;}
 }
 let codProofBlob=null,codProofUrl="";
