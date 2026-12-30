@@ -174,11 +174,19 @@ window.login=login;
 const adminLoginButton=$("loginBtn");
 if(adminLoginButton){adminLoginButton.disabled=false;adminLoginButton.addEventListener("click",()=>{if(typeof window.login==="function")window.login();else $("message").textContent="Login is loading. Please refresh once.";});}
 function logout(){
- adminKey="";try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(e){}$("adminKey").value="";
+ adminKey="";
+ try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();}catch(e){}
+ try{localStorage.removeItem("farmfreshAdminKey");}catch(e){}
+ try{sessionStorage.removeItem("farmfreshAdminKey");}catch(e){}
+ try{document.cookie="farmfreshAdminKey=; Path=/; Max-Age=0; SameSite=Lax; Secure";}catch(e){}
+ document.documentElement.dataset.adminSession="none";
+ $("adminKey").value="";
  $("dashboard").classList.add("hidden");
  $("loginPanel").classList.remove("hidden");
+ $("sessionLoading").classList.add("hidden");
  $("orders").innerHTML="<p class='muted'>Login to load orders.</p>";
- $("message").textContent="Logged out.";drivers=[];
+ $("supportMessages").innerHTML="<p class='muted'>Login to load support messages.</p>";
+ $("message").textContent="Logged out.";drivers=[];allOrders=[];supportTickets=[];supportInboxOpen=false;
 }
 let supportTickets=[],supportFilter="all",supportInboxOpen=false,supportReplySaving=false;
 function isSupportReplyEditing(){const active=document.activeElement;return !!(active&&active.matches("#supportMessages textarea[id^='reply-']"));}
