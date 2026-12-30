@@ -1413,15 +1413,15 @@ export default {
           return json({success:true,settlements:rows.sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")))},200,origin);
         }
         if(path==="/admin/farmer-settlement-status" && request.method==="POST"){
-          const orderId=String(body.orderId||"").trim(),reference=String(body.reference||"").trim().slice(0,80);
-          if(!orderId||!reference)return json({success:false,error:"Order ID and payout UTR / reference are required."},400,origin);
+          const orderId=String(body.orderId||"").trim(),paymentMethod=String(body.paymentMethod||"upi"),reference=String(body.reference||"").trim().slice(0,80);
+          if(!orderId||!["upi","cash"].includes(paymentMethod)||(paymentMethod==="upi"&&!reference))return json({success:false,error:"Select UPI/Bank Transfer or Cash; UPI/Bank requires a transaction reference."},400,origin);
           const order=await readDocumentWithVersion(env,"orders",orderId).catch(()=>null);
           if(!order?.data||String(order.data.status||"").toLowerCase()!=="delivered"||!order.data.farmerMobile)return json({success:false,error:"Delivered farmer order not found."},404,origin);
           const codDoc=await firestoreRequest(env,"codCollections/"+encodeURIComponent(orderId)).catch(()=>null);
           if(codDoc?.fields?.status?.stringValue!=="received")return json({success:false,error:"Admin COD receipt must be confirmed before farmer payout."},409,origin);
           const current=await readDocumentWithVersion(env,"farmerSettlements",orderId).catch(()=>null);
           if(current?.data?.status==="paid")return json({success:true,orderId,status:"paid",alreadyPaid:true},200,origin);
-          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,(Number(order.data.productTotal??order.data.total)||0)-(Number(order.data.platformFee)||0)),status:"paid",reference,paidAt,updatedAt:paidAt};
+          const paidAt=new Date().toISOString(),record={orderId,farmerMobile:order.data.farmerMobile,amount:Math.max(0,(Number(order.data.productTotal??order.data.total)||0)-(Number(order.data.platformFee)||0)),status:"paid",paymentMethod,reference,paidAt,updatedAt:paidAt};
           await saveDocument(env,"farmerSettlements",orderId,record);
           return json({success:true,orderId,status:"paid",paidAt},200,origin);
         }
