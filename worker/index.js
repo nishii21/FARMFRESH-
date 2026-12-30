@@ -1416,8 +1416,22 @@ export default {
           return json({success:true,orderId,status:"paid",paidAt},200,origin);
         }
         if(path==="/admin/cod-settlements" && request.method==="GET"){
-          const records=await readCollection(env,"codCollections");
-          const remittances=await readCollection(env,"codRemittances");
+          const [records,remittances,orders]=await Promise.all([
+            readCollection(env,"codCollections"),readCollection(env,"codRemittances"),readCollection(env,"orders")
+          ]);
+          // Recover only missing small COD test collections (₹10 or less) from delivered orders.
+          // Keep them review_required: never assume the partner has handed cash to Admin.
+          const known=new Set(records.map(x=>String(x.orderId||x.id)));
+          for(const order of orders){
+            const method=String(order.paymentMethod||order.paymentMode||"cod").toLowerCase();
+            const amount=Number(order.total)||0;
+            if(String(order.status||"").toLowerCase()!=="delivered"||method!=="cod"||amount<=0||amount>10||known.has(String(order.id)))continue;
+            const deliveredAt=order.deliveredAt||order.updatedAt||order.createdAt||new Date().toISOString();
+            const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(deliveredAt));
+            const recovered={id:order.id,orderId:order.id,deliveryMobile:order.deliveryMobile||"",deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"review_required",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt,recoveredForReview:true};
+            await saveDocument(env,"codCollections",String(order.id),recovered);
+            records.push(recovered);known.add(String(order.id));
+          }
           return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
         }
         if(path==="/admin/cod-cash-received" && request.method==="POST"){
@@ -1427,7 +1441,7 @@ export default {
           if(!current?.data)return json({success:false,error:"COD collection record not found."},404,origin);
           const record=current.data;
           if(String(record.status||"pending")==="received")return json({success:true,id,status:"received",alreadyConfirmed:true},200,origin);
-          if(String(record.status||"pending")!=="pending"||record.remittanceId)return json({success:false,error:"Only pending COD cash records without a submitted remittance can be confirmed here."},409,origin);
+          if(!["pending","review_required"].includes(String(record.status||"pending"))||record.remittanceId)return json({success:false,error:"Only pending or recovered-for-review COD cash records without a submitted remittance can be confirmed here."},409,origin);
           const order=await readDocumentWithVersion(env,"orders",String(record.orderId||id)).catch(()=>null);
           if(!order?.data||String(order.data.status||"").toLowerCase()!=="delivered")return json({success:false,error:"Only delivered COD orders can be confirmed as cash received."},409,origin);
           const receivedAt=new Date().toISOString();
