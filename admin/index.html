@@ -346,15 +346,29 @@ document.getElementById("loginBtn")?.addEventListener("click",login);
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
-/* Independent login click binding: runs even if optional dashboard startup code fails. */
+/* Independent Admin login recovery: works even if the main dashboard script fails to initialize. */
 (function(){
+ const api="https://farmfresh-api.nishanthgangadhari666.workers.dev";
  const bind=()=>{
   const button=document.getElementById("loginBtn");
   if(!button||button.dataset.loginBound==="true")return;
   button.dataset.loginBound="true";
-  button.addEventListener("click",function(){
-   if(typeof window.login==="function")window.login();
-   else{const message=document.getElementById("message");if(message)message.textContent="Admin login script did not load. Refresh this page once."}
+  button.addEventListener("click",async function(){
+   if(typeof window.login==="function")return window.login();
+   const key=(document.getElementById("adminKey")?.value||"").trim();
+   const message=document.getElementById("message");
+   if(!key){if(message)message.textContent="Enter the Admin API key.";return;}
+   button.disabled=true;button.textContent="Logging in…";
+   try{
+    const response=await fetch(api+"/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+key}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.success)throw new Error(data.error||"Admin login failed.");
+    if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.save(key);
+    else{localStorage.setItem("farmfreshAdminKey",key);sessionStorage.setItem("farmfreshAdminKey",key);}
+    if(message)message.textContent="Login successful. Opening Admin dashboard…";
+    location.reload();
+   }catch(error){if(message)message.textContent=error.message||"Admin login failed. Please try again.";}
+   finally{button.disabled=false;button.textContent="Login";}
   });
  };
  bind();
