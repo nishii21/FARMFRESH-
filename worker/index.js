@@ -1130,10 +1130,10 @@ export default {
       }
 
       if (path === "/delivery/upi-qr" && request.method === "POST") {
-        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const upiQrDataUrl=String(body.upiQrDataUrl||"");
-        if(!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(upiQrDataUrl)||upiQrDataUrl.length>420000)return json({success:false,error:"Upload a valid UPI QR screenshot (maximum 300 KB after compression)."},400,origin);
+        if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(upiQrDataUrl)||upiQrDataUrl.length>420000)return json({success:false,error:"Upload a valid UPI QR screenshot (maximum 300 KB after compression)."},400,origin);
         const current=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
         const driver=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
         driver.upiQrDataUrl=upiQrDataUrl;driver.upiQrUpdatedAt=new Date().toISOString();
