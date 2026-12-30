@@ -1420,6 +1420,20 @@ export default {
           const remittances=await readCollection(env,"codRemittances");
           return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
         }
+        if(path==="/admin/cod-cash-received" && request.method==="POST"){
+          const id=String(body.id||"").trim();
+          if(!id)return json({success:false,error:"COD order ID is required."},400,origin);
+          const current=await readDocumentWithVersion(env,"codCollections",id).catch(()=>null);
+          if(!current?.data)return json({success:false,error:"COD collection record not found."},404,origin);
+          const record=current.data;
+          if(String(record.status||"pending")==="received")return json({success:true,id,status:"received",alreadyConfirmed:true},200,origin);
+          if(String(record.status||"pending")!=="pending"||record.remittanceId)return json({success:false,error:"Only pending COD cash records without a submitted remittance can be confirmed here."},409,origin);
+          const order=await readDocumentWithVersion(env,"orders",String(record.orderId||id)).catch(()=>null);
+          if(!order?.data||String(order.data.status||"").toLowerCase()!=="delivered")return json({success:false,error:"Only delivered COD orders can be confirmed as cash received."},409,origin);
+          const receivedAt=new Date().toISOString();
+          await saveDocumentIfUnchanged(env,"codCollections",id,{...record,status:"received",receivedAt,receivedBy:"admin",receiptMethod:"cash_handover",receiptNote:"Delivery partner handed COD cash directly to Admin"},current.updateTime);
+          return json({success:true,id,status:"received",receivedAt,receiptMethod:"cash_handover"},200,origin);
+        }
         if(path==="/admin/cod-archive-test" && request.method==="POST"){
           const ids=Array.isArray(body.ids)?[...new Set(body.ids.map(x=>String(x||"").trim()).filter(Boolean))]:[];
           if(!ids.length||ids.length>50)return json({success:false,error:"Select 1 to 50 COD test orders."},400,origin);
