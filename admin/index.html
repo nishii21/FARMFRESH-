@@ -188,6 +188,11 @@ function logout(){
  $("supportMessages").innerHTML="<p class='muted'>Login to load support messages.</p>";
  $("message").textContent="Logged out.";drivers=[];allOrders=[];supportTickets=[];supportInboxOpen=false;
 }
+window.logout=logout;
+document.querySelectorAll('button[onclick="logout()"]').forEach(button=>{
+ button.removeAttribute("onclick");
+ button.addEventListener("click",event=>{event.preventDefault();logout();});
+});
 let supportTickets=[],supportFilter="all",supportInboxOpen=false,supportReplySaving=false;
 function isSupportReplyEditing(){const active=document.activeElement;return !!(active&&active.matches("#supportMessages textarea[id^='reply-']"));}
 const supportView=new URLSearchParams(location.search).get("view")||"";
