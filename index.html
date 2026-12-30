@@ -508,7 +508,7 @@ body:has(#page-orders.active) #mainNavigation button[data-page="home"]{display:n
 </head>
 <body class="login-active">
 <div id="ffLaunchSplash" aria-hidden="true"><div class="ff-launch-content"><div class="ff-launch-mark"><svg viewBox="0 0 100 100" role="presentation"><path d="M18 42h64l-6 43H24z" fill="#1b6840"/><path d="M14 38h72l-4 10H18z" fill="#d5a943"/><path d="M29 42l6-17 12 17M53 42l7-20 13 20" fill="none" stroke="#d96d35" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="35" r="8" fill="#e96f3e"/><circle cx="64" cy="33" r="9" fill="#e4b943"/><path d="M28 57h44M30 68h40M33 78h34" stroke="#f8e8b5" stroke-width="5" stroke-linecap="round"/><path d="M49 17c-1-7 4-12 11-12 1 7-3 12-11 12z" fill="#5b9b59"/></svg></div><div class="ff-launch-name">FarmFresh</div><div class="ff-launch-tag">Fresh From Farmers</div><div class="ff-launch-line"></div></div></div>
-<script>(function(){var splash=document.getElementById('ffLaunchSplash');if(!splash)return;window.setTimeout(function(){splash.classList.add('ff-launch-hide');window.setTimeout(function(){splash.remove()},550)},1750)})();</script>
+<script>(function(){var splash=document.getElementById('ffLaunchSplash');if(!splash)return;var nav=performance.getEntriesByType('navigation')[0];if(nav&&nav.type==='reload'){splash.remove();return;}window.setTimeout(function(){splash.classList.add('ff-launch-hide');window.setTimeout(function(){splash.remove()},550)},1750)})();</script>
 <div id="loginScreen">
  <div class="login-card">
   <h1>🌿 FarmFresh</h1>
