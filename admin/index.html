@@ -384,7 +384,7 @@ async function restoreAdminSession(){
 // Run immediately because this script is at the end of the document.
  restoreAdminSession().catch(error=>{console.error("Admin session restore failed:",error);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="login-handler.js?v=1"></script><script>
+</script><script>
 /* Independent Admin startup recovery: login is already visible; this is only a last-resort guard. */
 (function(){
  const recover=()=>{
