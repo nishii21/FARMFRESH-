@@ -403,8 +403,15 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
    localStorage.setItem("farmfreshAdminKey",key);
    sessionStorage.setItem("farmfreshAdminKey",key);
    document.cookie="farmfreshAdminKey="+encodeURIComponent(key)+"; Path=/; Max-Age=2592000; SameSite=Lax; Secure";
-   if(message)message.textContent="Login successful. Opening Admin Dashboard…";
-   location.reload();
+   const loginPanel=document.getElementById("loginPanel");
+   const dashboard=document.getElementById("dashboard");
+   const spinner=document.getElementById("sessionLoading");
+   if(loginPanel)loginPanel.classList.add("hidden");
+   if(spinner)spinner.classList.add("hidden");
+   if(dashboard)dashboard.classList.remove("hidden");
+   if(message)message.textContent="Login successful. Admin session saved.";
+   if(typeof window.refresh==="function"){try{await window.refresh();}catch(refreshError){console.warn("Admin data refresh:",refreshError);}}
+   if(typeof window.updateSupportRedDot==="function"){try{await window.updateSupportRedDot();}catch(ignore){}}
   }catch(error){
    if(message)message.textContent=error.message||"Admin login failed. Please try again.";
   }finally{
