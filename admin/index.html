@@ -112,7 +112,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 </main>
 <!-- Load optional session backups without blocking Admin startup; localStorage fallback is checked by the main page. -->
 <!-- Load persistent Admin session helper synchronously before startup restoration. -->
-<script src="admin-session.js?v=8"></script>
+<script src="admin-session.js?v=9"></script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -318,36 +318,43 @@ async function setWithdrawalStatus(id,status){
  catch(e){$("message").textContent=e.message;}
 }
 async function restoreAdminSession(){
- const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");
- // A saved same-origin session is restored locally first. Never hold the user
- // on a blocking server check before showing the existing Admin dashboard.
- spinner.classList.add("hidden");
- let saved="";
- try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
- if(!saved){try{saved=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
- if(!saved){
+  const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");
+  spinner.classList.add("hidden");
+  let saved="";
   try{
-   const prefix="farmfreshAdminKey=";
-   const item=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(prefix));
-   if(item)saved=decodeURIComponent(item.slice(prefix.length));
-  }catch(e){}
- }
- if(!saved){
-  loginPanel.classList.remove("hidden");dashboard.classList.add("hidden");
-  if(message)message.textContent="Please login to open the Admin Dashboard.";
-  return;
- }
- adminKey=saved;
- loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
- if(message)message.textContent="Admin session restored. Loading dashboard…";
- // Load dashboard data immediately; the server session check runs separately
- // and can never delay the visible page or its navigation.
- if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support"){
-  try{await openSupportInbox();}catch(e){console.warn("Admin support view load:",e);}
- }
- try{await refresh();updateSupportRedDot();}catch(e){console.warn("Admin dashboard data load:",e);}
- if(message)message.textContent="Admin session restored. Use Refresh if any section has not loaded.";
- // Verify in the background. Keep the dashboard available during network
+   if(window.FarmFreshAdminSession) saved=await window.FarmFreshAdminSession.read();
+   else{
+    try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(e){}
+    if(!saved){try{saved=sessionStorage.getItem("farmfreshAdminKey")||"";}catch(e){}}
+    if(!saved){try{const prefix="farmfreshAdminKey=";const item=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(prefix));if(item)saved=decodeURIComponent(item.slice(prefix.length));}catch(e){}}
+   }
+  }catch(error){console.warn("Admin saved-session read failed:",error);}
+  if(!saved){
+   loginPanel.classList.remove("hidden");dashboard.classList.add("hidden");
+   if(message)message.textContent="Please login to open the Admin Dashboard.";
+   return;
+  }
+  adminKey=saved;
+  loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
+  if(message)message.textContent="Admin session restored. Loading dashboard…";
+  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support"){
+   try{await openSupportInbox();}catch(e){console.warn("Admin support view load:",e);}
+  }
+  try{await refresh();updateSupportRedDot();}catch(e){console.warn("Admin dashboard data load:",e);}
+  if(message)message.textContent="Admin session restored. Use Refresh if any section has not loaded.";
+  // Verify in the background. Keep the dashboard available during network
+  // delays; only a definite authorization rejection ends the saved session.
+  fetch(API+"/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+saved,"Content-Type":"application/json"},signal:AbortSignal.timeout(8000)})
+   .then(async response=>{
+    if(response.status!==401&&response.status!==403)return;
+    if(adminKey!==saved)return;
+    adminKey="";
+    try{if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.clear();else{localStorage.removeItem("farmfreshAdminKey");sessionStorage.removeItem("farmfreshAdminKey");}}catch(e){}
+    dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");
+    if(message)message.textContent="Admin session expired. Please login again.";
+   })
+   .catch(error=>console.warn("Background Admin session verification delayed; saved session kept:",error));
+} Keep the dashboard available during network
  // delays; only a definite authorization rejection ends the saved session.
  fetch(API+"/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+saved,"Content-Type":"application/json"},signal:AbortSignal.timeout(8000)})
   .then(async response=>{
@@ -361,7 +368,8 @@ async function restoreAdminSession(){
   .catch(error=>console.warn("Background Admin session verification delayed; saved session kept:",error));
 }
 /* Login is bound directly on the button. */
-document.addEventListener("DOMContentLoaded",restoreAdminSession);
+// Run immediately because this script is at the end of the document.
+ restoreAdminSession().catch(error=>{console.error("Admin session restore failed:",error);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
 /* Independent Admin startup recovery: never leave the existing login screen hidden forever. */
@@ -390,5 +398,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=15").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=16").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
