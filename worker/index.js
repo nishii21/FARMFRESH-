@@ -1133,9 +1133,10 @@ export default {
         const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const mobile = await verifyDeliverySession(token, env);
         const amount = Math.floor(Number(body.amount));
+        const payoutMethod = String(body.payoutMethod || "cash").trim().toLowerCase();
         if (!Number.isFinite(amount) || amount < 100) return json({success:false,error:"Minimum withdrawal is ₹100."},400,origin);
-        const driverDoc = await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile)).catch(()=>null);
-        if (!driverDoc?.fields?.bankDetails) return json({success:false,error:"Add your bank account details first."},409,origin);
+        if (!["cash","bank_upi"].includes(payoutMethod)) return json({success:false,error:"Select Cash or Bank / UPI payout."},400,origin);
+        if (payoutMethod === "bank_upi") return json({success:false,error:"Bank / UPI withdrawal will be enabled after genuine bank account verification is connected. Please select Cash for now."},409,origin);
         const tx = await readCollectionByField(env,"deliveryWalletTransactions","mobile",mobile);
         const requests = await readCollectionByField(env,"deliveryWithdrawals","mobile",mobile);
         const earnings = tx.filter(x => ["earning","bonus"].includes(String(x.type||"").toLowerCase()));
@@ -1143,9 +1144,8 @@ export default {
         const reserved = requests.filter(x=>["pending","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         if (amount > earned-reserved) return json({success:false,error:"Insufficient available wallet balance."},409,origin);
         const id = crypto.randomUUID(), createdAt = new Date().toISOString();
-        await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,status:"pending",createdAt,
-          bankDetails:fromFirestore(driverDoc.fields.bankDetails)});
-        return json({success:true,id,status:"pending",message:"Withdrawal request submitted. Admin will process the bank transfer."},200,origin);
+        await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,payoutMethod,status:"pending",createdAt});
+        return json({success:true,id,status:"pending",payoutMethod,message:"Cash withdrawal request submitted. Admin will approve and hand over cash before marking it Paid."},200,origin);
       }
 
       if (path === "/delivery/location" && request.method === "POST") {
@@ -1583,8 +1583,11 @@ export default {
           if (!item) return json({success:false,error:"Withdrawal request not found."},404,origin);
           if (item.status==="paid" || item.status==="rejected") return json({success:false,error:"This request is already closed."},409,origin);
           if (status==="paid" && item.status!=="approved") return json({success:false,error:"Approve the request before marking it paid."},409,origin);
-          await saveDocument(env,"deliveryWithdrawals",id,{...item,status,updatedAt:new Date().toISOString()});
-          return json({success:true,id,status},200,origin);
+          const payoutMethod = String(body.payoutMethod || item.payoutMethod || "").trim().toLowerCase();
+          if (status==="paid" && !["cash","bank_upi"].includes(payoutMethod)) return json({success:false,error:"Payout method is missing. Select Cash or Bank / UPI before marking Paid."},400,origin);
+          if (status==="paid" && payoutMethod==="bank_upi") return json({success:false,error:"Bank / UPI payout is not enabled until genuine account verification is connected."},409,origin);
+          await saveDocument(env,"deliveryWithdrawals",id,{...item,status,...(status==="paid"?{payoutMethod,paidAt:new Date().toISOString()}:{}),updatedAt:new Date().toISOString()});
+          return json({success:true,id,status,payoutMethod:status==="paid"?payoutMethod:undefined},200,origin);
         }
         if (path === "/admin/delivery-drivers" && request.method === "GET") {
           const drivers = await readCollection(env, "deliveryDrivers");
