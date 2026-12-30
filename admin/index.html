@@ -617,5 +617,50 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=18").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>
+/* Independent logout controller: works even if the main dashboard script failed to initialize. */
+(function(){
+ function forceAdminLogout(){
+  try{window.FarmFreshAdminSession&&window.FarmFreshAdminSession.clear();}catch(e){}
+  try{localStorage.removeItem("farmfreshAdminKey");}catch(e){}
+  try{sessionStorage.removeItem("farmfreshAdminKey");}catch(e){}
+  try{document.cookie="farmfreshAdminKey=; Path=/; Max-Age=0; SameSite=Lax; Secure";}catch(e){}
+  document.documentElement.dataset.adminSession="none";
+  var dashboard=document.getElementById("dashboard");
+  var login=document.getElementById("loginPanel");
+  var spinner=document.getElementById("sessionLoading");
+  if(dashboard)dashboard.classList.add("hidden");
+  if(login)login.classList.remove("hidden");
+  if(spinner)spinner.classList.add("hidden");
+  ["orders","supportMessages"].forEach(function(id){
+   var el=document.getElementById(id);
+   if(el)el.innerHTML="<p class='muted'>Login to load data.</p>";
+  });
+  var key=document.getElementById("adminKey");if(key)key.value="";
+  var message=document.getElementById("message");if(message)message.textContent="Logged out.";
+  try{window.scrollTo(0,0);}catch(e){}
+ }
+ window.logout=forceAdminLogout;
+ function handleLogout(event){
+  var node=event.target;
+  var button=node&&node.closest?node.closest("button"):null;
+  if(!button)return;
+  var label=(button.textContent||"").replace(/\s+/g," ").trim().toLowerCase();
+  if(label!=="logout"&&button.getAttribute("onclick")!=="logout()")return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  forceAdminLogout();
+ }
+ document.addEventListener("click",handleLogout,true);
+ document.addEventListener("pointerup",function(event){
+  var node=event.target,button=node&&node.closest?node.closest("button"):null;
+  if(!button)return;
+  var label=(button.textContent||"").replace(/\s+/g," ").trim().toLowerCase();
+  if(label==="logout"||button.getAttribute("onclick")==="logout()"){
+   event.preventDefault();forceAdminLogout();
+  }
+ },true);
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=19").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
