@@ -59,7 +59,17 @@ html[data-admin-view^="support_"] #orderFilters,
 html[data-admin-view^="support_"] #orders,
 html[data-admin-view^="support_"] #ordersExtraLinks {display:none!important}
 html[data-admin-view^="support_"] #supportInbox {display:block!important}
-\n/* Clear, message-style confirmation popup for Admin cancellation actions */\n.admin-action-popup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,30,18,.58)}.admin-action-popup.hidden{display:none!important}.admin-action-popup-card{width:min(100%,390px);padding:24px 20px 18px;border-radius:20px;background:#fff;text-align:center;box-shadow:0 18px 60px #071b0e55;animation:adminPopupIn .18s ease-out}.admin-action-popup-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#e8f4eb;color:#176b3a;font-size:30px;font-weight:800}.admin-action-popup-icon.success{background:#e5f7eb;color:#16803d}.admin-action-popup-icon.error{background:#fff0ed;color:#c0392b}.admin-action-popup-card h3{margin:5px 0 9px;font-size:19px;color:#183323}.admin-action-popup-card p{margin:0 0 18px;color:#53665a;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.admin-action-popup-actions{display:flex;gap:9px}.admin-action-popup-actions button{margin:0;min-height:44px}.admin-action-popup-actions .secondary{background:#edf3ee}@keyframes adminPopupIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}\n</style>
+\n/* Clear, message-style confirmation popup for Admin cancellation actions */\n.admin-action-popup{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(12,30,18,.58)}.admin-action-popup.hidden{display:none!important}.admin-action-popup-card{width:min(100%,390px);padding:24px 20px 18px;border-radius:20px;background:#fff;text-align:center;box-shadow:0 18px 60px #071b0e55;animation:adminPopupIn .18s ease-out}.admin-action-popup-icon{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#e8f4eb;color:#176b3a;font-size:30px;font-weight:800}.admin-action-popup-icon.success{background:#e5f7eb;color:#16803d}.admin-action-popup-icon.error{background:#fff0ed;color:#c0392b}.admin-action-popup-card h3{margin:5px 0 9px;font-size:19px;color:#183323}.admin-action-popup-card p{margin:0 0 18px;color:#53665a;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}.admin-action-popup-actions{display:flex;gap:9px}.admin-action-popup-actions button{margin:0;min-height:44px}.admin-action-popup-actions .secondary{background:#edf3ee}@keyframes adminPopupIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}\n
+/* FarmFresh login entrance animation */
+@keyframes ffLoginEnter{0%{opacity:0;transform:translate3d(0,18px,0) scale(.985)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes ffLoginGlow{0%,100%{box-shadow:0 5px 20px #173b1b0a}50%{box-shadow:0 10px 30px #176b3a20}}
+#loginPanel{animation:ffLoginEnter .62s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top}
+#loginPanel input,#loginPanel button,#loginPanel label{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+#loginPanel input:focus{outline:none;border-color:#279653;box-shadow:0 0 0 3px #27965320}
+#loginPanel button:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){#loginPanel,#loginPanel *{animation:none!important;transition:none!important}}
+
+</style>
 <link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#176b3a">
 <meta name="mobile-web-app-capable" content="yes">
