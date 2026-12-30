@@ -1074,7 +1074,7 @@ export default {
         const codPending=codCollections.filter(x=>["pending","submitted"].includes(String(x.status||"pending")));
         const codPendingAmount=codPending.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         const remittances=(await readCollectionByField(env,"codRemittances","deliveryMobile",mobile)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-        return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions:earnings, withdrawals, bank, baseFee:25,
+        return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions:earnings, withdrawals, bank, upiQrDataUrl:driverDoc?.fields?.upiQrDataUrl?fromFirestore(driverDoc.fields.upiQrDataUrl):"", baseFee:25,
           codCollections,codPending,codPendingAmount,remittances,
           offers:[{title:"Complete 5 deliveries",reward:50,description:"5 completed orders bonus"},{title:"Complete 10 deliveries",reward:120,description:"10 completed orders bonus"}] },200,origin);
       }
@@ -1127,6 +1127,18 @@ export default {
         driver.bankDetails = {accountName,accountNumber,ifsc,bankName};
         await saveDocument(env,"deliveryDrivers",mobile,driver);
         return json({success:true,message:"Bank details saved securely."},200,origin);
+      }
+
+      if (path === "/delivery/upi-qr" && request.method === "POST") {
+        const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+        const mobile = await verifyDeliverySession(token, env);
+        const upiQrDataUrl=String(body.upiQrDataUrl||"");
+        if(!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(upiQrDataUrl)||upiQrDataUrl.length>420000)return json({success:false,error:"Upload a valid UPI QR screenshot (maximum 300 KB after compression)."},400,origin);
+        const current=await firestoreRequest(env,"deliveryDrivers/"+encodeURIComponent(mobile));
+        const driver=Object.fromEntries(Object.entries(current.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
+        driver.upiQrDataUrl=upiQrDataUrl;driver.upiQrUpdatedAt=new Date().toISOString();
+        await saveDocument(env,"deliveryDrivers",mobile,driver);
+        return json({success:true,message:"Your UPI QR has been saved. You can change it anytime."},200,origin);
       }
 
       if (path === "/delivery/withdraw" && request.method === "POST") {
