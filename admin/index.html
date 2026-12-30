@@ -570,6 +570,40 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
   const d=typeof value==="number"?new Date(value<1e12?value*1000:value):new Date(value);
   return Number.isNaN(d.getTime())?String(value):d.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
  }
+ let codFallbackBusy=false;
+ async function standaloneCodLoad(){
+  const msg=get("codAdminMsg"),rows=get("codRemittanceRows");
+  if(codFallbackBusy||!msg||!rows)return;
+  const key=savedKey();if(!key)return;
+  codFallbackBusy=true;
+  try{
+   const response=await fetch(API_URL+"/admin/cod-settlements",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"}});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.success===false)throw new Error(data.error||("COD API request failed ("+response.status+")"));
+   const records=Array.isArray(data.records)?data.records:[],remittances=Array.isArray(data.remittances)?data.remittances:[];
+   const pending=records.filter(x=>["pending","review_required"].includes(String(x.status||"pending"))),submitted=records.filter(x=>x.status==="submitted"),received=records.filter(x=>x.status==="received");
+   const total=list=>list.reduce((sum,x)=>sum+Number(x.amount||0),0);
+   if(get("codPendingTotal"))get("codPendingTotal").textContent="₹"+total(pending).toFixed(2);
+   if(get("codSubmittedTotal"))get("codSubmittedTotal").textContent="₹"+total(submitted).toFixed(2);
+   if(get("codReceivedTotal"))get("codReceivedTotal").textContent="₹"+total(received).toFixed(2);
+   const diagnostic=data.recoveryDiagnostics&&data.recoveryDiagnostics.legacyTrial;
+   msg.textContent="COD orders: "+records.length+" · Review/pending: "+pending.length+" · Remittance requests: "+remittances.length+(diagnostic?" · Legacy ₹10 check: "+(diagnostic.found?("found; status="+(diagnostic.status||"blank")+", payment="+(diagnostic.paymentMethod||"blank")+", amount=₹"+Number(diagnostic.amount||0).toFixed(2)):"order document not found"):"")+".";
+   const remittanceHtml=remittances.length?remittances.map(x=>"<article class='order'><h3>Delivery Partner · "+escText(x.deliveryMobile||"")+"</h3><p><b>Amount:</b> ₹"+Number(x.amount||0).toFixed(2)+"</p><p><b>UPI reference / UTR:</b> "+escText(x.reference||"Not provided")+"</p><p><b>Status:</b> "+escText(x.status||"submitted")+"</p>"+(x.status==="submitted"?"<button type='button' onclick='window.farmfreshFallbackConfirmRemittance && window.farmfreshFallbackConfirmRemittance("+JSON.stringify(String(x.id||""))+")'>Confirm Money Received</button>":"<p class='status'>✓ Received · "+escText(dateText(x.receivedAt))+"</p>")+"</article>").join(""):"<p class='muted'>No COD remittance submitted yet.</p>";
+   const pendingHtml=pending.length?pending.map(x=>"<article class='order'><h3>"+(x.status==="review_required"?"Recovered COD · Needs Admin Review":"Pending COD")+" · "+escText(x.orderId||x.id||"")+"</h3><p>Partner: "+escText(x.deliveryMobile||"")+"</p><p>Amount: <b>₹"+Number(x.amount||0).toFixed(2)+"</b></p><p class='muted'>Delivered: "+escText(dateText(x.collectedAt))+"</p><button type='button' onclick='window.farmfreshFallbackConfirmCash && window.farmfreshFallbackConfirmCash("+JSON.stringify(String(x.id||x.orderId||""))+")'>Confirm Cash Received from Partner</button></article>").join(""):"<p class='muted'>No pending COD records.</p>";
+   rows.innerHTML=remittanceHtml+"<hr><h3>Pending COD Cash from Delivery Partners</h3><p class='muted'>Partner cash handover నిజంగా Admin‌కు అందినప్పుడు మాత్రమే Confirm చేయండి. Confirm చేసిన తర్వాత Farmer payout enable అవుతుంది.</p>"+pendingHtml;
+  }catch(error){msg.textContent="COD load failed: "+(error&&error.message||"Unknown error");}
+  finally{codFallbackBusy=false;}
+ }
+ window.farmfreshFallbackConfirmCash=async id=>{
+  const key=savedKey();if(!key)return;
+  if(!confirm("Delivery Partner నిజంగా COD cash Admin‌కు ఇచ్చారా? అందిన తర్వాత మాత్రమే Confirm చేయండి."))return;
+  try{const response=await fetch(API_URL+"/admin/cod-cash-received",{method:"POST",cache:"no-store",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({id})});const data=await response.json().catch(()=>({}));if(!response.ok||data.success===false)throw new Error(data.error||"COD receipt confirmation failed");await standaloneCodLoad();}catch(error){const msg=get("codAdminMsg");if(msg)msg.textContent=error.message||"COD receipt confirmation failed";}
+ };
+ window.farmfreshFallbackConfirmRemittance=async id=>{
+  const key=savedKey();if(!key)return;
+  if(!confirm("Admin bank/UPI account‌లో ఈ remittance నిజంగా అందిందా?"))return;
+  try{const response=await fetch(API_URL+"/admin/cod-settlement-status",{method:"POST",cache:"no-store",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({id,status:"received"})});const data=await response.json().catch(()=>({}));if(!response.ok||data.success===false)throw new Error(data.error||"Remittance confirmation failed");await standaloneCodLoad();}catch(error){const msg=get("codAdminMsg");if(msg)msg.textContent=error.message||"Remittance confirmation failed";}
+ };
  let cachedOrders=[],cachedDrivers=[],activeFilter="all",searchText="",loading=false;
  function renderCached(){
   const target=get("orders");if(!target)return;
