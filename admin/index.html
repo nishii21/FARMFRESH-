@@ -319,6 +319,8 @@ async function setWithdrawalStatus(id,status){
 }
 async function restoreAdminSession(){
  const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");
+ /* Show the existing login screen immediately; session verification continues in background. */
+ spinner.classList.add("hidden");loginPanel.classList.remove("hidden");
  let saved="";
  try{
   try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(storageError){saved="";}
