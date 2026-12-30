@@ -110,9 +110,33 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <div class="panel" id="ordersExtraLinks"><p><a href="withdrawals.html" style="color:#176b3a;font-weight:700">Open separate Withdrawals page →</a></p><p><a href="verification.html">Open Delivery Partner Selfie Verification →</a></p></div>
 </section>
 </main>
-<!-- Load optional session backups without blocking Admin startup; localStorage fallback is checked by the main page. -->
-<!-- Load persistent Admin session helper synchronously before startup restoration. -->
-<script src="admin-session.js?v=9"></script>
+<!-- Keep session bootstrap inline so a stalled helper-file request can never block Admin startup. -->
+<script>
+(function(){
+ const KEY="farmfreshAdminKey";
+ function read(){
+  try{const v=localStorage.getItem(KEY);if(v)return v;}catch(e){}
+  try{const v=sessionStorage.getItem(KEY);if(v)return v;}catch(e){}
+  try{const p=KEY+"=";const c=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(p));if(c)return decodeURIComponent(c.slice(p.length));}catch(e){}
+  return "";
+ }
+ function save(value){
+  let ok=false;
+  try{localStorage.setItem(KEY,value);ok=localStorage.getItem(KEY)===value;}catch(e){}
+  try{sessionStorage.setItem(KEY,value);}catch(e){}
+  try{document.cookie=KEY+"="+encodeURIComponent(value)+"; Path=/; Max-Age=2592000; SameSite=Lax; Secure";}catch(e){}
+  if(!ok)throw Error("Admin login could not be saved. Enable browser site storage and try again.");
+  return true;
+ }
+ function clear(){
+  try{localStorage.removeItem(KEY);}catch(e){}
+  try{sessionStorage.removeItem(KEY);}catch(e){}
+  try{document.cookie=KEY+"=; Path=/; Max-Age=0; SameSite=Lax; Secure";}catch(e){}
+  return true;
+ }
+ window.FarmFreshAdminSession={read,save,clear};
+})();
+</script>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let adminKey="",drivers=[],allOrders=[],orderFilter="all";
@@ -386,5 +410,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=16").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=17").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
