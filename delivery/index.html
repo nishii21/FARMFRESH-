@@ -56,6 +56,16 @@ textarea{width:100%;min-height:110px;border:1px solid #ccd9ce;border-radius:11px
 /* FarmFresh: prevent long-press text selection/copy; keep form entry and OTP paste usable */
 html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+
+/* FarmFresh login entrance animation */
+@keyframes ffLoginEnter{0%{opacity:0;transform:translate3d(0,18px,0) scale(.985)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes ffLoginGlow{0%,100%{box-shadow:0 5px 20px #173b1b0a}50%{box-shadow:0 10px 30px #176b3a20}}
+#login{animation:ffLoginEnter .62s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top}
+#login input,#login button,#login label{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+#login input:focus{outline:none;border-color:#279653;box-shadow:0 0 0 3px #27965320}
+#login button:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){#login,#login *{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <script>try{if(localStorage.getItem('farmfreshDeliverySession')||sessionStorage.getItem('farmfreshDeliverySession'))document.documentElement.classList.add('session-restoring')}catch(e){}</script>
