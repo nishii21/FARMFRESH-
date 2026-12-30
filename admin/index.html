@@ -343,6 +343,32 @@ async function restoreAdminSession(){
 }
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
-</script><script src="install-prompt.js?v=1"></script>
+</script><script>
+/* Independent Admin startup recovery: never leave the existing login screen hidden forever. */
+(function(){
+ const recover=()=>{
+  const spinner=document.getElementById("sessionLoading");
+  const login=document.getElementById("loginPanel");
+  const dashboard=document.getElementById("dashboard");
+  if(!spinner||spinner.classList.contains("hidden")||!login||!dashboard)return;
+  spinner.classList.add("hidden");
+  if(dashboard.classList.contains("hidden")){
+   login.classList.remove("hidden");
+   const message=document.getElementById("message");
+   if(message&&!message.textContent)message.textContent="Admin session check did not finish. Please login again.";
+  }
+ };
+ window.setTimeout(recover,15000);
+ window.addEventListener("error",event=>{
+  console.error("FarmFresh Admin startup error:",event.error||event.message);
+  window.setTimeout(recover,0);
+ });
+ window.addEventListener("unhandledrejection",event=>{
+  console.error("FarmFresh Admin startup promise error:",event.reason);
+  window.setTimeout(recover,0);
+ });
+})();
+</script>
+<script src="install-prompt.js?v=1"></script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=12").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
