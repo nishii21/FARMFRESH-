@@ -387,6 +387,32 @@ async function restoreAdminSession(){
  restoreAdminSession().catch(error=>{console.error("Admin session restore failed:",error);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
+/* Standalone login recovery: works even if the main Admin script failed before binding login. */
+(function(){
+ if(typeof window.login==="function")return;
+ window.login=async function(){
+  const key=(document.getElementById("adminKey")?.value||"").trim();
+  const message=document.getElementById("message");
+  const button=document.getElementById("loginBtn");
+  if(!key){if(message)message.textContent="Enter the Admin API key.";return;}
+  if(button){button.disabled=true;button.textContent="Logging in…";}
+  try{
+   const response=await fetch("https://farmfresh-api.nishanthgangadhari666.workers.dev/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"}});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.success===false)throw new Error(data.error||"Admin login failed. Check the key and try again.");
+   localStorage.setItem("farmfreshAdminKey",key);
+   sessionStorage.setItem("farmfreshAdminKey",key);
+   document.cookie="farmfreshAdminKey="+encodeURIComponent(key)+"; Path=/; Max-Age=2592000; SameSite=Lax; Secure";
+   if(message)message.textContent="Login successful. Opening Admin Dashboard…";
+   location.reload();
+  }catch(error){
+   if(message)message.textContent=error.message||"Admin login failed. Please try again.";
+  }finally{
+   if(button){button.disabled=false;button.textContent="Login";}
+  }
+ };
+})();
+</script><script>
 /* Independent Admin startup recovery: login is already visible; this is only a last-resort guard. */
 (function(){
  const recover=()=>{
