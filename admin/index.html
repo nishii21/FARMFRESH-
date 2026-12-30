@@ -442,11 +442,21 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
     if(dashboard)dashboard.classList.remove("hidden");
     if(message)message.textContent="Admin session restored.";
    }catch(error){
-    try{localStorage.removeItem("farmfreshAdminKey");sessionStorage.removeItem("farmfreshAdminKey");document.cookie="farmfreshAdminKey=; Path=/; Max-Age=0; SameSite=Lax; Secure";}catch(e){}
+    // A network/CORS failure is not proof that the saved Admin key is invalid.
+    // Keep the key and preserve Dashboard access; clear it only after an explicit
+    // authentication rejection returned by the API.
+    const unauthorized=!!(error&&(/401|403|authentication required|session expired/i.test(String(error.message||""))));
+    if(unauthorized){
+     try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else{localStorage.removeItem("farmfreshAdminKey");sessionStorage.removeItem("farmfreshAdminKey");document.cookie="farmfreshAdminKey=; Path=/; Max-Age=0; SameSite=Lax; Secure";}}catch(e){}
+     if(dashboard)dashboard.classList.add("hidden");
+     if(loginPanel)loginPanel.classList.remove("hidden");
+     if(message)message.textContent="Admin session expired. Please login again.";
+    }else{
+     if(loginPanel)loginPanel.classList.add("hidden");
+     if(dashboard)dashboard.classList.remove("hidden");
+     if(message)message.textContent="Saved Admin session kept. Server connection failed ("+(error&&error.message||"network error")+"). Check connection and use Refresh.";
+    }
     if(spinner)spinner.classList.add("hidden");
-    if(dashboard)dashboard.classList.add("hidden");
-    if(loginPanel)loginPanel.classList.remove("hidden");
-    if(message)message.textContent=error.message||"Admin session expired. Please login again.";
    }
   })();
  }
