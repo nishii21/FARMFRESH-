@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f8f3;color:#183323;font:15px system-ui,Arial,sans-serif}
 header{background:#176b3a;color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:5px 0 0;opacity:.9}
 main{max-width:900px;margin:20px auto;padding:0 14px}.panel,.order{background:#fff;border:1px solid #dce8dd;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #16351a0b}
-.hidden{display:none!important}input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #c8d8cb;width:100%;margin-top:8px}
+.hidden{display:none!important}#loginPanel{position:relative;z-index:5;pointer-events:auto}#loginPanel #loginBtn{position:relative;z-index:6;pointer-events:auto;touch-action:manipulation}input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #c8d8cb;width:100%;margin-top:8px}
 button{background:#176b3a;color:#fff;border:0;font-weight:650;cursor:pointer}.secondary{background:#e8f2ea;color:#176b3a}
 .row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.muted{color:#617267;font-size:13px}.status{font-weight:650;color:#176b3a}.error{color:#b42318}
 .order h3{margin:0 0 8px;font-size:17px}.order p{margin:5px 0}.items{font-size:14px}
@@ -84,7 +84,7 @@ html[data-admin-view^="support_"] #supportInbox {display:block!important}
 <section class="panel hidden" id="loginPanel">
 <h2>Admin Login</h2><p class="muted">Enter the Admin API key configured in your Cloudflare Worker secret.</p>
 <input id="adminKey" type="password" autocomplete="current-password" placeholder="Admin API key">
-<div class="row"><button id="loginBtn" type="button" onclick="window.login()">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="row"><button id="loginBtn" type="button">Login</button><button class="secondary" onclick="logout()">Logout</button></div>
 <p id="message" class="muted" role="status"></p><div class="panel" style="margin-top:14px;background:#f8fcf8"><h3>Contact Support</h3><p class="muted">Forgot your Admin Secret Key or having trouble signing in?</p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Login%20Help" style="color:#176b3a;font-weight:700">✉ Email FarmFresh Support</a></p><p><a href="mailto:farmfreshcontactsupport@gmail.com?subject=FarmFresh%20Admin%20Secret%20Key%20Reset%20Request&body=Hello%20FarmFresh%20Support%2C%0AI%20forgot%20my%20Admin%20Secret%20Key.%20Please%20verify%20my%20admin%20identity%20and%20guide%20me%20through%20a%20secure%20reset.%0AI%20will%20not%20send%20my%20secret%20key%20by%20email." style="color:#176b3a;font-weight:700">Forgot Secret Key? — Request secure reset</a></p><p class="muted">For security, the existing key cannot be displayed or recovered by email. Support must verify your identity before arranging a reset.</p></div>
 </section>
 <p id="sessionLoading" class="panel muted">Checking Admin session…</p>
@@ -161,6 +161,8 @@ async function login(){
  finally{btn.disabled=false;btn.textContent="Login";}
 }
 window.login=login;
+const adminLoginButton=$("loginBtn");
+if(adminLoginButton){adminLoginButton.disabled=false;adminLoginButton.addEventListener("click",()=>{if(typeof window.login==="function")window.login();else $("message").textContent="Login is loading. Please refresh once.";});}
 function logout(){
  adminKey="";try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(e){}$("adminKey").value="";
  $("dashboard").classList.add("hidden");
