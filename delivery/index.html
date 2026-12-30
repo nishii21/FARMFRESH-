@@ -152,9 +152,10 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <label for="ifsc">IFSC code</label><input id="ifsc" maxlength="11" autocapitalize="characters" placeholder="ABCD0123456">
  <button onclick="saveBankDetails()">Save Bank Details</button><div id="bankMsg" class="notice">Bank details ఇంకా save చేయలేదు.</div>
  </div>
- <div class="card"><h3>Withdraw Money</h3><p class="muted">Minimum withdrawal ₹100. Request Admin‌కు వెళ్తుంది. Bank transfer చేసిన తర్వాతే Paid status చూపిస్తాం.</p>
+ <div class="card"><h3>Withdraw Money</h3><p class="muted">Minimum withdrawal ₹100. Cash payout ప్రస్తుతం అందుబాటులో ఉంది. Admin నిజంగా నగదు ఇచ్చిన తర్వాతే Paid చేస్తారు.</p>
+ <label for="payoutMethod">Payout method</label><select id="payoutMethod"><option value="cash" selected>Cash · Available now</option><option value="bank_upi" disabled>Bank / UPI · After account verification</option></select>
  <label for="withdrawAmount">Withdrawal amount (₹)</label><input id="withdrawAmount" type="number" min="100" step="1" placeholder="100">
- <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Available balance ఆధారంగా request చేయండి.</div>
+ <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Cash payout ఎంచుకొని request చేయండి. Bank / UPI genuine verification setup తర్వాత enable అవుతుంది.</div>
  </div>
  <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
  <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
@@ -515,7 +516,7 @@ async function loadWallet(){
   $("codPendingAmount").textContent="₹"+Number(d.codPendingAmount||0).toFixed(2);
   $("codPendingCount").textContent=(d.codPending||[]).length+" orders · Admin confirmation pending";
   $("codRemittanceHistory").innerHTML=(d.remittances||[]).length?(d.remittances||[]).map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"submitted")+'<div class="muted">UTR: '+esc(x.reference||"")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No COD remittance submitted yet.";
-  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"pending")+'<div class="muted">'+esc(x.createdAt||"")+'</div></div>').join(""):"No withdrawal requests yet.";
+  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"pending")+'<div class="muted">Method: '+(x.payoutMethod==="cash"?"Cash":x.payoutMethod==="bank_upi"?"Bank / UPI":"Not selected")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No withdrawal requests yet.";
  }catch(e){$("walletTransactions").textContent=e.message;$("withdrawalHistory").textContent=e.message;}
 }
 let codProofBlob=null,codProofUrl="";
@@ -548,9 +549,10 @@ async function saveBankDetails(){
  catch(e){$("bankMsg").textContent=e.message;}
 }
 async function requestWithdrawal(){
- const amount=Number($("withdrawAmount").value);if(!Number.isFinite(amount)||amount<100)return message("withdrawMsg","Minimum withdrawal ₹100.");
- if(!confirm("₹"+amount+" withdrawal request submit చేయాలా?"))return;
- try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount})});message("withdrawMsg",d.message);$("withdrawAmount").value="";await loadWallet();}
+ const amount=Number($("withdrawAmount").value),payoutMethod=$("payoutMethod").value;if(!Number.isFinite(amount)||amount<100)return message("withdrawMsg","Minimum withdrawal ₹100.");
+ if(payoutMethod!=="cash")return message("withdrawMsg","Bank / UPI payout genuine account verification పూర్తయ్యాక enable అవుతుంది. ప్రస్తుతం Cash ఎంచుకోండి.");
+ if(!confirm("₹"+amount+" Cash withdrawal request submit చేయాలా?"))return;
+ try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount,payoutMethod})});message("withdrawMsg",d.message);$("withdrawAmount").value="";await loadWallet();}
  catch(e){message("withdrawMsg",e.message);}
 }
 
