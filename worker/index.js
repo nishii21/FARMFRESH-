@@ -1135,8 +1135,10 @@ export default {
         const amount = Math.floor(Number(body.amount));
         const payoutMethod = String(body.payoutMethod || "cash").trim().toLowerCase();
         if (!Number.isFinite(amount) || amount < 100) return json({success:false,error:"Minimum withdrawal is ₹100."},400,origin);
-        if (!["cash","bank_upi"].includes(payoutMethod)) return json({success:false,error:"Select Cash or Bank / UPI payout."},400,origin);
-        if (payoutMethod === "bank_upi") return json({success:false,error:"Bank / UPI withdrawal will be enabled after genuine bank account verification is connected. Please select Cash for now."},409,origin);
+        if (!["cash","bank_upi","upi_qr"].includes(payoutMethod)) return json({success:false,error:"Select Cash or UPI QR payout."},400,origin);
+        if (payoutMethod === "bank_upi") return json({success:false,error:"Bank account withdrawal requires genuine account verification. Please select Cash or UPI QR."},409,origin);
+        const upiQrDataUrl=String(body.upiQrDataUrl||"");
+        if(payoutMethod==="upi_qr"&&(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(upiQrDataUrl)||upiQrDataUrl.length>420000))return json({success:false,error:"Upload a valid UPI QR screenshot (maximum 300 KB after compression)."},400,origin);
         const tx = await readCollectionByField(env,"deliveryWalletTransactions","mobile",mobile);
         const requests = await readCollectionByField(env,"deliveryWithdrawals","mobile",mobile);
         const earnings = tx.filter(x => ["earning","bonus"].includes(String(x.type||"").toLowerCase()));
@@ -1144,8 +1146,8 @@ export default {
         const reserved = requests.filter(x=>["pending","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         if (amount > earned-reserved) return json({success:false,error:"Insufficient available wallet balance."},409,origin);
         const id = crypto.randomUUID(), createdAt = new Date().toISOString();
-        await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,payoutMethod,status:"pending",createdAt});
-        return json({success:true,id,status:"pending",payoutMethod,message:"Cash withdrawal request submitted. Admin will approve and hand over cash before marking it Paid."},200,origin);
+        await saveDocument(env,"deliveryWithdrawals",id,{id,mobile,amount,payoutMethod,...(payoutMethod==="upi_qr"?{upiQrDataUrl}:{}),status:"pending",createdAt});
+        return json({success:true,id,status:"pending",payoutMethod,message:payoutMethod==="upi_qr"?"UPI QR withdrawal request submitted. Admin will scan your QR, verify the payee name and pay before marking it Paid.":"Cash withdrawal request submitted. Admin will approve and hand over cash before marking it Paid."},200,origin);
       }
 
       if (path === "/delivery/location" && request.method === "POST") {
@@ -1584,8 +1586,9 @@ export default {
           if (item.status==="paid" || item.status==="rejected") return json({success:false,error:"This request is already closed."},409,origin);
           if (status==="paid" && item.status!=="approved") return json({success:false,error:"Approve the request before marking it paid."},409,origin);
           const payoutMethod = String(body.payoutMethod || item.payoutMethod || "").trim().toLowerCase();
-          if (status==="paid" && !["cash","bank_upi"].includes(payoutMethod)) return json({success:false,error:"Payout method is missing. Select Cash or Bank / UPI before marking Paid."},400,origin);
-          if (status==="paid" && payoutMethod==="bank_upi") return json({success:false,error:"Bank / UPI payout is not enabled until genuine account verification is connected."},409,origin);
+          if (status==="paid" && !["cash","bank_upi","upi_qr"].includes(payoutMethod)) return json({success:false,error:"Payout method is missing. Select Cash or UPI QR before marking Paid."},400,origin);
+          if (status==="paid" && payoutMethod==="bank_upi") return json({success:false,error:"Bank account payout requires genuine account verification."},409,origin);
+          if (status==="paid" && payoutMethod==="upi_qr" && !/^data:image\/(jpeg|png|webp);base64,/.test(String(item.upiQrDataUrl||""))) return json({success:false,error:"UPI QR screenshot is missing. Do not mark this request Paid."},409,origin);
           await saveDocument(env,"deliveryWithdrawals",id,{...item,status,...(status==="paid"?{payoutMethod,paidAt:new Date().toISOString()}:{}),updatedAt:new Date().toISOString()});
           return json({success:true,id,status,payoutMethod:status==="paid"?payoutMethod:undefined},200,origin);
         }
