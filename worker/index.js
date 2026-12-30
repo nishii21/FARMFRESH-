@@ -1424,9 +1424,16 @@ export default {
           const recoveryCandidates=[...orders];
           // Include the known legacy ₹10 trial order even if it falls outside the collection page window.
           const legacyTrialId="2ab1ed48-66b0-4999-8816-aa62dacb20f5";
-          if(!known.has(legacyTrialId)&&!recoveryCandidates.some(x=>String(x.id)===legacyTrialId)){
-            const legacy=await readDocumentWithVersion(env,"orders",legacyTrialId).catch(()=>null);
-            if(legacy?.data)recoveryCandidates.push({...legacy.data,id:legacyTrialId,_legacyTrial:true});
+          let legacyDiagnostic={orderId:legacyTrialId,found:false,alreadyInCodCollections:known.has(legacyTrialId)};
+          if(!recoveryCandidates.some(x=>String(x.id)===legacyTrialId)){
+            try{
+              const legacy=await readDocumentWithVersion(env,"orders",legacyTrialId);
+              if(legacy?.data){
+                const data=legacy.data;
+                legacyDiagnostic={orderId:legacyTrialId,found:true,alreadyInCodCollections:known.has(legacyTrialId),status:String(data.status||""),paymentMethod:String(data.paymentMethod||data.paymentMode||data.paymentType||""),amount:Number(data.total??data.grandTotal??data.productTotal??data.amount)||0};
+                if(!known.has(legacyTrialId))recoveryCandidates.push({...data,id:legacyTrialId,_legacyTrial:true});
+              }
+            }catch(e){legacyDiagnostic={orderId:legacyTrialId,found:false,alreadyInCodCollections:known.has(legacyTrialId),lookupError:String(e.message||e).slice(0,180)};}
           }
           const isCodOrder=order=>{
             const raw=String(order.paymentMethod||order.paymentMode||order.paymentType||"").trim().toLowerCase().replace(/[ _-]+/g," ");
@@ -1441,7 +1448,7 @@ export default {
             await saveDocument(env,"codCollections",String(order.id),recovered);
             records.push(recovered);known.add(String(order.id));
           }
-          return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))},200,origin);
+          return json({success:true,records:records.sort((a,b)=>String(b.collectedAt||"").localeCompare(String(a.collectedAt||""))),remittances:remittances.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))),recoveryDiagnostics:{legacyTrial:legacyDiagnostic}},200,origin);
         }
         if(path==="/admin/cod-cash-received" && request.method==="POST"){
           const id=String(body.id||"").trim();
