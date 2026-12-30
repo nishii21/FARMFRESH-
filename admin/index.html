@@ -345,6 +345,21 @@ document.getElementById("loginBtn")?.addEventListener("click",login);
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script>
+/* Independent login click binding: runs even if optional dashboard startup code fails. */
+(function(){
+ const bind=()=>{
+  const button=document.getElementById("loginBtn");
+  if(!button||button.dataset.loginBound==="true")return;
+  button.dataset.loginBound="true";
+  button.addEventListener("click",function(){
+   if(typeof window.login==="function")window.login();
+   else{const message=document.getElementById("message");if(message)message.textContent="Admin login script did not load. Refresh this page once."}
+  });
+ };
+ bind();
+ document.addEventListener("DOMContentLoaded",bind);
+})();
+</script><script>
 /* Independent Admin startup recovery: never leave the existing login screen hidden forever. */
 (function(){
  const recover=()=>{
