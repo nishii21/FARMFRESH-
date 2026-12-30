@@ -375,7 +375,7 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
     document.getElementById("loginPanel")?.classList.add("hidden");
     document.getElementById("sessionLoading")?.classList.add("hidden");
     document.getElementById("dashboard")?.classList.remove("hidden");
-    location.reload();
+    /* Do not reload here: it restarts the session-check path and returns to login. */
    }catch(error){if(message)message.textContent=error?.name==="AbortError"?"FarmFresh server did not respond. Please try again.":(error?.message||"Admin login failed.");}
    finally{clearTimeout(timer);button.disabled=false;button.textContent="Login";}
   });
