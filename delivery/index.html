@@ -569,7 +569,7 @@ async function requestWithdrawal(){
  if(payoutMethod==="bank_upi")return message("withdrawMsg","Bank account verification పూర్తయ్యాక మాత్రమే enable అవుతుంది.");
  if(payoutMethod==="upi_qr"&&!withdrawalQrDataUrl)return message("withdrawMsg","ముందుగా మీ UPI QR screenshot upload చేయండి.");
  const methodName=payoutMethod==="upi_qr"?"UPI QR":"Cash";
- if(!confirm("₹"+amount+" "+methodName+" withdrawal request submit చేయాలా?"))return;
+ if(!await askActionConfirm("Withdrawal Request Confirm","₹"+amount+" · "+methodName+" withdrawal request submit చేయాలా?","Yes, Submit Request"))return;
  try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount,payoutMethod,...(payoutMethod==="upi_qr"?{upiQrDataUrl:withdrawalQrDataUrl}:{})})});message("withdrawMsg",d.message);$("withdrawAmount").value="";clearWithdrawalQr();$("payoutMethod").value="cash";toggleWithdrawalQr();await loadWallet();}
  catch(e){message("withdrawMsg",e.message);}
 }
