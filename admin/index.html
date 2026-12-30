@@ -86,8 +86,26 @@ document.documentElement.dataset.adminView=new URLSearchParams(location.search).
  document.documentElement.dataset.adminSession=saved?"saved":"none";
 })();
 </script>
+<style id="ff-role-splash-css">
+#ffRoleSplash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#28734a 0%,#164b32 52%,#09291d 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
+#ffRoleSplash.ff-role-hide{opacity:0;visibility:hidden;pointer-events:none}
+#ffRoleSplash:before,#ffRoleSplash:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #f6df9c35;border-radius:50%;animation:ffRoleOrbit 5s linear infinite}
+#ffRoleSplash:after{width:315px;height:315px;animation-direction:reverse;opacity:.65}
+.ff-role-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;animation:ffRoleRise .7s cubic-bezier(.2,.75,.25,1) both}
+.ff-role-icon{width:118px;height:118px;display:grid;place-items:center;border-radius:34px;background:linear-gradient(145deg,#fff9e8,#f0d88e);box-shadow:0 14px 44px #061d1480,0 0 0 9px #f8e8b52b;font-size:66px;animation:ffRolePop .85s cubic-bezier(.18,.8,.25,1.2) both}
+.ff-role-title{margin:23px 0 0;font-size:clamp(27px,7vw,38px);font-weight:900;letter-spacing:.4px;color:#fff;text-shadow:0 3px 16px #061d1466}
+.ff-role-sub{margin:8px 0 0;color:#f8e8b5;font-size:12px;font-weight:750;letter-spacing:1.8px;text-transform:uppercase}
+.ff-role-loader{width:112px;height:3px;margin-top:25px;overflow:hidden;border-radius:8px;background:#ffffff2c}
+.ff-role-loader:after{content:"";display:block;width:42%;height:100%;border-radius:8px;background:#f3d47c;animation:ffRoleLoad 1.2s ease-in-out infinite}
+@keyframes ffRoleRise{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ffRolePop{0%{opacity:0;transform:scale(.72) rotate(-7deg)}75%{transform:scale(1.06) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes ffRoleOrbit{to{transform:rotate(360deg)}}
+@keyframes ffRoleLoad{0%{transform:translateX(-110%)}100%{transform:translateX(270%)}}
+@media(prefers-reduced-motion:reduce){#ffRoleSplash,#ffRoleSplash *{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<div id="ffRoleSplash" aria-label="Opening FarmFresh Admin App"><div class="ff-role-inner"><div class="ff-role-icon" aria-hidden="true">🌿</div><div class="ff-role-title">FarmFresh</div><div class="ff-role-sub">FARMFRESH CONTROL CENTER</div><div class="ff-role-loader"></div></div></div>
 <div id="adminActionPopup" class="admin-action-popup hidden" role="dialog" aria-modal="true" aria-labelledby="adminActionPopupTitle" aria-describedby="adminActionPopupMessage" aria-hidden="true">
  <div class="admin-action-popup-card">
   <div id="adminActionPopupIcon" class="admin-action-popup-icon">?</div>
@@ -693,4 +711,4 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=19").catch(e=>console.warn("PWA service worker:",e)));}</script>
-</body></html>
+<script>(function(){var s=document.getElementById("ffRoleSplash");if(!s)return;var n=performance.getEntriesByType("navigation")[0];if(n&&n.type==="reload"){s.remove();return;}window.setTimeout(function(){s.classList.add("ff-role-hide");window.setTimeout(function(){s.remove();},480);},1550);})();</script></body></html>
