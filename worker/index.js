@@ -1380,31 +1380,21 @@ export default {
           return json({success:true,total:rows.reduce((sum,x)=>sum+x.amount,0),orders:rows.sort((x,y)=>String(y.deliveredAt||"").localeCompare(String(x.deliveredAt||"")))},200,origin);
         }
         if(path==="/admin/farmer-settlements" && request.method==="GET"){
-          // Query only delivered orders, then fetch the matching settlement/COD
-          // documents and each distinct farmer profile in parallel. Avoid full
-          // collection scans and serial per-order farmer reads on this page.
-          const orders=(await readCollectionByField(env,"orders","status","delivered"))
-            .filter(o=>o.farmerMobile);
-          const farmerMobiles=[...new Set(orders.map(o=>String(o.farmerMobile)))];
-          const [farmerEntries,detailEntries]=await Promise.all([
-            Promise.all(farmerMobiles.map(async mobile=>{
-              const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(mobile)).catch(()=>null);
-              const data=doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-              return [mobile,data];
-            })),
-            Promise.all(orders.map(async o=>{
-              const [settlement,cod]=await Promise.all([
-                firestoreRequest(env,"farmerSettlements/"+encodeURIComponent(o.id)).catch(()=>null),
-                firestoreRequest(env,"codCollections/"+encodeURIComponent(o.id)).catch(()=>null)
-              ]);
-              const decode=doc=>doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-              return [o.id,decode(settlement),decode(cod)];
-            }))
+          // Batch collection reads instead of issuing three Firestore requests
+          // for every delivered order. This avoids request fan-out and long waits.
+          const [orders,farmerDocs,settlementDocs,codDocs]=await Promise.all([
+            readCollectionByField(env,"orders","status","delivered"),
+            readCollection(env,"farmers"),
+            readCollection(env,"farmerSettlements"),
+            readCollection(env,"codCollections")
           ]);
-          const farmers=new Map(farmerEntries),details=new Map(detailEntries.map(([id,settlement,cod])=>[id,{settlement,cod}]));
-          const rows=orders.map(o=>{
-            const farmer=farmers.get(String(o.farmerMobile))||{},detail=details.get(o.id)||{};
-            const record=detail.settlement||{},collection=detail.cod||{};
+          const farmers=new Map(farmerDocs.map(x=>[String(x.id),x]));
+          const settlements=new Map(settlementDocs.map(x=>[String(x.orderId||x.id),x]));
+          const codCollections=new Map(codDocs.map(x=>[String(x.orderId||x.id),x]));
+          const rows=orders.filter(o=>o.farmerMobile).map(o=>{
+            const farmer=farmers.get(String(o.farmerMobile))||{};
+            const record=settlements.get(String(o.id))||{};
+            const collection=codCollections.get(String(o.id))||{};
             return {orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",
               amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),
               deliveredAt:o.deliveredAt||null,codReceived:collection.status==="received",
