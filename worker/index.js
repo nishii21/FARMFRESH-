@@ -1425,7 +1425,10 @@ export default {
           // Include the known legacy ₹10 trial order even if it falls outside the collection page window.
           const legacyTrialId="2ab1ed48-66b0-4999-8816-aa62dacb20f5";
           let legacyDiagnostic={orderId:legacyTrialId,found:false,alreadyInCodCollections:known.has(legacyTrialId)};
-          if(!recoveryCandidates.some(x=>String(x.id)===legacyTrialId)){
+          const legacyInList=recoveryCandidates.find(x=>String(x.id)===legacyTrialId);
+          if(legacyInList){
+            legacyDiagnostic={orderId:legacyTrialId,found:true,alreadyInCodCollections:known.has(legacyTrialId),status:String(legacyInList.status||""),paymentMethod:String(legacyInList.paymentMethod||legacyInList.paymentMode||legacyInList.paymentType||""),amount:Number(legacyInList.total??legacyInList.grandTotal??legacyInList.productTotal??legacyInList.amount)||0};
+          }else{
             try{
               const legacy=await readDocumentWithVersion(env,"orders",legacyTrialId);
               if(legacy?.data){
