@@ -354,20 +354,8 @@ async function restoreAdminSession(){
     if(message)message.textContent="Admin session expired. Please login again.";
    })
    .catch(error=>console.warn("Background Admin session verification delayed; saved session kept:",error));
-} Keep the dashboard available during network
- // delays; only a definite authorization rejection ends the saved session.
- fetch(API+"/admin/session",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+saved,"Content-Type":"application/json"},signal:AbortSignal.timeout(8000)})
-  .then(async response=>{
-   if(response.status!==401&&response.status!==403)return;
-   if(adminKey!==saved)return;
-   adminKey="";
-   try{if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.clear();else{localStorage.removeItem("farmfreshAdminKey");sessionStorage.removeItem("farmfreshAdminKey");}}catch(e){}
-   dashboard.classList.add("hidden");loginPanel.classList.remove("hidden");
-   if(message)message.textContent="Admin session expired. Please login again.";
-  })
-  .catch(error=>console.warn("Background Admin session verification delayed; saved session kept:",error));
 }
-/* Login is bound directly on the button. */
+ /* Login is bound directly on the button. */
 // Run immediately because this script is at the end of the document.
  restoreAdminSession().catch(error=>{console.error("Admin session restore failed:",error);$("sessionLoading").classList.add("hidden");$("loginPanel").classList.remove("hidden");});
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
