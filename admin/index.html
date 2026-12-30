@@ -127,11 +127,12 @@ async function login(){
  try{
   await api("/admin/session");
   if(window.FarmFreshAdminSession) await window.FarmFreshAdminSession.save(adminKey); else localStorage.setItem("farmfreshAdminKey",adminKey);
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();
-  await refresh();updateSupportRedDot();
- }catch(e){adminKey="";$("message").textContent=e.message;}
+  $("loginPanel").classList.add("hidden");$("sessionLoading").classList.add("hidden");$("dashboard").classList.remove("hidden");
+  $("message").textContent="Login successful. Loading Admin Dashboard…";
+  try{if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")await openSupportInbox();}catch(e){console.warn("Admin support view load:",e);}
+  try{await refresh();updateSupportRedDot();}catch(e){console.warn("Admin dashboard data load:",e);}
+  $("message").textContent="Admin login successful. Use Refresh if any section has not loaded.";
+ }catch(e){adminKey="";$("message").textContent=e.message||"Admin login failed. Please try again.";}
  finally{btn.disabled=false;btn.textContent="Login";}
 }
 function logout(){
@@ -315,7 +316,31 @@ async function setWithdrawalStatus(id,status){
  try{await api("/admin/withdrawal-status",{method:"POST",body:JSON.stringify({id,status})});$("message").textContent="Withdrawal status updated: "+status;await loadWithdrawals();}
  catch(e){$("message").textContent=e.message;}
 }
-async function restoreAdminSession(){const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");let saved="";try{if(window.FarmFreshAdminSession)saved=await Promise.race([window.FarmFreshAdminSession.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Session storage timed out")),3000))]);else{try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(storageError){saved="";}}}catch(storageError){console.warn("Admin session storage unavailable:",storageError);}if(!saved){spinner.classList.add("hidden");loginPanel.classList.remove("hidden");if(message)message.textContent="Please login to open the Admin Dashboard.";return;}adminKey=saved;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);try{await api("/admin/session",{signal:controller.signal});clearTimeout(timeout);spinner.classList.add("hidden");loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")openSupportInbox();await refresh();updateSupportRedDot();}catch(e){clearTimeout(timeout);spinner.classList.add("hidden");loginPanel.classList.remove("hidden");if(e&&e.name==="AbortError"){message.textContent="FarmFresh server did not respond. Your saved Admin session is preserved; please try Login again.";return;}if(e&&/authentication|required|unauthorized|401/i.test(e.message||"")){try{if(window.FarmFreshAdminSession)window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(storageError){}adminKey="";message.textContent="Admin session expired. Please login again.";}else{message.textContent="Could not connect to the Admin server. Your saved login is preserved; please try again.";}}}
+async function restoreAdminSession(){
+ const spinner=$("sessionLoading"),loginPanel=$("loginPanel"),dashboard=$("dashboard"),message=$("message");
+ let saved="";
+ try{
+  if(window.FarmFreshAdminSession)saved=await Promise.race([window.FarmFreshAdminSession.read(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Session storage timed out")),3000))]);
+  else{try{saved=localStorage.getItem("farmfreshAdminKey")||"";}catch(storageError){saved="";}}
+ }catch(storageError){console.warn("Admin session storage unavailable:",storageError);}
+ if(!saved){spinner.classList.add("hidden");loginPanel.classList.remove("hidden");if(message)message.textContent="Please login to open the Admin Dashboard.";return;}
+ adminKey=saved;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ try{await api("/admin/session",{signal:controller.signal});}
+ catch(e){
+  if(e&&/authentication|required|unauthorized|401/i.test(e.message||"")){
+   try{if(window.FarmFreshAdminSession)await window.FarmFreshAdminSession.clear();else localStorage.removeItem("farmfreshAdminKey");}catch(storageError){}
+   adminKey="";spinner.classList.add("hidden");loginPanel.classList.remove("hidden");message.textContent="Admin session expired. Please login again.";return;
+  }
+  spinner.classList.add("hidden");loginPanel.classList.remove("hidden");
+  message.textContent=e&&e.name==="AbortError"?"FarmFresh server did not respond. Your saved Admin session is preserved; please try again.":"Could not verify the Admin server. Your saved login is preserved; please try again.";return;
+ }finally{clearTimeout(timeout);}
+ spinner.classList.add("hidden");loginPanel.classList.add("hidden");dashboard.classList.remove("hidden");
+ if(message)message.textContent="Admin session restored. Loading dashboard…";
+ try{if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")await openSupportInbox();}catch(e){console.warn("Admin support view load:",e);}
+ try{await refresh();updateSupportRedDot();}catch(e){console.warn("Admin dashboard data load:",e);}
+ if(message)message.textContent="Admin session restored. Use Refresh if any section has not loaded.";
+}
 document.addEventListener("DOMContentLoaded",restoreAdminSession);
 async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$("message").textContent="Select a delivery partner first.";return;}try{await api("/admin/assign-delivery",{method:"POST",body:JSON.stringify({orderId:id,deliveryMobile:mobile})});$("message").textContent="Delivery partner assigned successfully.";await refresh();}catch(e){$("message").textContent=e.message;}}
 </script><script src="install-prompt.js?v=1"></script>
