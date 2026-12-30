@@ -189,10 +189,24 @@ function logout(){
  $("message").textContent="Logged out.";drivers=[];allOrders=[];supportTickets=[];supportInboxOpen=false;
 }
 window.logout=logout;
-document.querySelectorAll('button[onclick="logout()"]').forEach(button=>{
- button.removeAttribute("onclick");
- button.addEventListener("click",event=>{event.preventDefault();logout();});
-});
+/* Capture Logout taps at document level so PWA/browser button handlers cannot swallow them. */
+document.addEventListener("click",event=>{
+ const button=event.target&&event.target.closest?event.target.closest("button"):null;
+ if(!button)return;
+ const label=(button.textContent||"").trim().toLowerCase();
+ if(label!=="logout"&&button.getAttribute("onclick")!=="logout()")return;
+ event.preventDefault();
+ event.stopPropagation();
+ try{logout();}catch(error){
+  console.error("Admin logout failed:",error);
+  try{adminKey="";window.FarmFreshAdminSession&&window.FarmFreshAdminSession.clear();}catch(ignore){}
+  document.documentElement.dataset.adminSession="none";
+  $("dashboard")?.classList.add("hidden");
+  $("loginPanel")?.classList.remove("hidden");
+  $("sessionLoading")?.classList.add("hidden");
+  const message=$("message");if(message)message.textContent="Logged out. Please sign in again.";
+ }
+},true);
 let supportTickets=[],supportFilter="all",supportInboxOpen=false,supportReplySaving=false;
 function isSupportReplyEditing(){const active=document.activeElement;return !!(active&&active.matches("#supportMessages textarea[id^='reply-']"));}
 const supportView=new URLSearchParams(location.search).get("view")||"";
@@ -603,5 +617,5 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
 })();
 </script>
 <script src="install-prompt.js?v=1"></script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=17").catch(e=>console.warn("PWA service worker:",e)));}</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=18").catch(e=>console.warn("PWA service worker:",e)));}</script>
 </body></html>
