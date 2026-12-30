@@ -164,7 +164,7 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Cash లేదా UPI QR ఎంచుకొని request చేయండి.</div>
  </div>
  <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
- <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
+ <div class="card"><h3>Withdrawal History</h3><div class="notice"><b>🕒 Pending Withdrawals</b><div id="withdrawalPendingHistory" class="muted">Loading…</div></div><div class="notice" style="background:#edf8ef;margin-top:12px"><b>✓ Received Withdrawals</b><div id="withdrawalReceivedHistory" class="muted">Loading…</div></div><div class="notice" style="background:#fff5f3;margin-top:12px"><b>Rejected Withdrawals</b><div id="withdrawalRejectedHistory" class="muted">Loading…</div></div></div>
  </div>
  <div id="view-offers" class="view"><button class="secondary" onclick="showView('home')">← Back to Home</button><div class="card"><h3>Offers & Extra Incentives</h3><div class="notice"><b>5 completed deliveries</b><br>Extra ₹50 milestone bonus.</div><div class="notice"><b>10 completed deliveries</b><br>Extra ₹120 milestone bonus.</div><div class="notice"><b>Every completed delivery</b><br>₹25 base delivery earning.</div><p class="muted">Bonus eligible deliveries server‌లో లెక్కించబడతాయి. ఒకే milestone bonus రెండుసార్లు జమ కాదు.</p><button class="back-home-btn back-wallet-btn" onclick="showView('wallet')">← &nbsp; BACK TO WALLET</button></div></div>
  <div id="view-profile" class="view">
@@ -514,7 +514,7 @@ async function saveDeliverySettings(){
 }
 async function walletApi(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.error||"Wallet request failed");return d;}
 async function loadWallet(){
- $("walletTransactions").textContent="Loading…";$("withdrawalHistory").textContent="Loading…";
+ $("walletTransactions").textContent="Loading…";["withdrawalPendingHistory","withdrawalReceivedHistory","withdrawalRejectedHistory"].forEach(id=>$(id).textContent="Loading…");
  try{
   const d=await walletApi("/delivery/wallet");
   $("walletBalance").textContent="₹"+Number(d.balance||0).toFixed(2);
@@ -526,8 +526,8 @@ async function loadWallet(){
   $("codPendingAmount").textContent="₹"+Number(d.codPendingAmount||0).toFixed(2);
   $("codPendingCount").textContent=(d.codPending||[]).length+" orders · Admin confirmation pending";
   $("codRemittanceHistory").innerHTML=(d.remittances||[]).length?(d.remittances||[]).map(x=>'<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · '+esc(x.status||"submitted")+'<div class="muted">UTR: '+esc(x.reference||"")+' · '+esc(x.createdAt||"")+'</div></div>').join(""):"No COD remittance submitted yet.";
-  $("withdrawalHistory").innerHTML=(d.withdrawals||[]).length?d.withdrawals.map(x=>{const st=String(x.status||"pending").toLowerCase(),label=st==="paid"?"Received":(["pending","approved"].includes(st)?"Pending":st==="rejected"?"Rejected":st);const color=st==="paid"?"#176b3a":st==="rejected"?"#b42318":"#9a5b08";return '<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b> · <b style="color:'+color+'">'+esc(label)+'</b><div class="muted">Method: '+(x.payoutMethod==="cash"?"Cash":x.payoutMethod==="upi_qr"?"UPI QR":x.payoutMethod==="bank_upi"?"Bank / UPI":"Not selected")+' · '+esc(x.createdAt||"")+(x.status==="paid"?" · Admin payment completed":"")+'</div></div>'}).join(""):"No withdrawal requests yet.";
- }catch(e){$("walletTransactions").textContent=e.message;$("withdrawalHistory").textContent=e.message;}
+  const withdrawals=d.withdrawals||[],renderWithdrawalItems=items=>items.length?items.map(x=>{const st=String(x.status||"pending").toLowerCase();return '<div class="profile-line"><b>₹'+Number(x.amount||0).toFixed(2)+'</b><div class="muted">Method: '+(x.payoutMethod==="cash"?"Cash":x.payoutMethod==="upi_qr"?"UPI QR":x.payoutMethod==="bank_upi"?"Bank / UPI":"Not selected")+' · '+esc(x.createdAt||"")+(st==="paid"?" · Admin payment completed":"")+(st==="approved"?" · Approved, payment pending":"")+'</div></div>'}).join(""):"No records."; $("withdrawalPendingHistory").innerHTML=renderWithdrawalItems(withdrawals.filter(x=>["pending","approved"].includes(String(x.status||"pending").toLowerCase())));$("withdrawalReceivedHistory").innerHTML=renderWithdrawalItems(withdrawals.filter(x=>String(x.status||"").toLowerCase()==="paid"));$("withdrawalRejectedHistory").innerHTML=renderWithdrawalItems(withdrawals.filter(x=>String(x.status||"").toLowerCase()==="rejected"));
+ }catch(e){$("walletTransactions").textContent=e.message;["withdrawalPendingHistory","withdrawalReceivedHistory","withdrawalRejectedHistory"].forEach(id=>$(id).textContent=e.message);}
 }
 let codProofBlob=null,codProofUrl="";
 function clearCodProof(){codProofBlob=null;if(codProofUrl)URL.revokeObjectURL(codProofUrl);codProofUrl="";$("codProofFile").value="";$("codProofPreview").classList.add("hidden");$("codProofImage").removeAttribute("src");}
