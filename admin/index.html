@@ -657,6 +657,8 @@ async function assignOrder(id){const mobile=$("driver-"+id)?.value;if(!mobile){$
   }finally{loading=false;}
  }
  if(typeof window.refresh!=="function")window.refresh=standaloneLoad;
+ window.setTimeout(standaloneCodLoad,1200);
+ window.setInterval(function(){const d=get("dashboard");if(!document.hidden&&d&&!d.classList.contains("hidden"))standaloneCodLoad();},15000);
  window.setTimeout(function(){
   const dashboard=get("dashboard"),orders=get("orders");
   if(dashboard&&!dashboard.classList.contains("hidden")&&orders&&/Login to load orders|Admin order loader did not start/i.test(orders.textContent||""))standaloneLoad();
