@@ -1138,7 +1138,8 @@ export default {
         if (!driverDoc?.fields?.bankDetails) return json({success:false,error:"Add your bank account details first."},409,origin);
         const tx = await readCollectionByField(env,"deliveryWalletTransactions","mobile",mobile);
         const requests = await readCollectionByField(env,"deliveryWithdrawals","mobile",mobile);
-        const earned = tx.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+        const earnings = tx.filter(x => ["earning","bonus"].includes(String(x.type||"").toLowerCase()));
+        const earned = earnings.reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
         const reserved = requests.filter(x=>["pending","approved","paid"].includes(x.status)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         if (amount > earned-reserved) return json({success:false,error:"Insufficient available wallet balance."},409,origin);
         const id = crypto.randomUUID(), createdAt = new Date().toISOString();
