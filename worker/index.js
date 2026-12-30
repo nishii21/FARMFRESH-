@@ -1408,7 +1408,7 @@ export default {
             return {orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",
               amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),
               deliveredAt:o.deliveredAt||null,codReceived:collection.status==="received",
-              status:record.status||"pending",paidAt:record.paidAt||null,reference:record.reference||""};
+              status:record.status||"pending",paymentMethod:record.paymentMethod||"upi",paidAt:record.paidAt||null,reference:record.reference||""};
           });
           return json({success:true,settlements:rows.sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")))},200,origin);
         }
