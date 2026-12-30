@@ -1380,16 +1380,36 @@ export default {
           return json({success:true,total:rows.reduce((sum,x)=>sum+x.amount,0),orders:rows.sort((x,y)=>String(y.deliveredAt||"").localeCompare(String(x.deliveredAt||"")))},200,origin);
         }
         if(path==="/admin/farmer-settlements" && request.method==="GET"){
-          const orders=(await readCollection(env,"orders")).filter(o=>String(o.status||"").toLowerCase()==="delivered"&&o.farmerMobile);
-          const ledger=await readCollection(env,"farmerSettlements");
-          const cod=await readCollection(env,"codCollections");
-          const rows=[];
-          for(const o of orders){
-            const record=ledger.find(x=>x.orderId===o.id),collection=cod.find(x=>x.orderId===o.id);
-            const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(o.farmerMobile)).catch(()=>null);
-            const farmer=farmerDoc?.fields?Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
-            rows.push({orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),deliveredAt:o.deliveredAt||null,codReceived:collection?.status==="received",status:record?.status||"pending",paidAt:record?.paidAt||null,reference:record?.reference||""});
-          }
+          // Query only delivered orders, then fetch the matching settlement/COD
+          // documents and each distinct farmer profile in parallel. Avoid full
+          // collection scans and serial per-order farmer reads on this page.
+          const orders=(await readCollectionByField(env,"orders","status","delivered"))
+            .filter(o=>o.farmerMobile);
+          const farmerMobiles=[...new Set(orders.map(o=>String(o.farmerMobile)))];
+          const [farmerEntries,detailEntries]=await Promise.all([
+            Promise.all(farmerMobiles.map(async mobile=>{
+              const doc=await firestoreRequest(env,"farmers/"+encodeURIComponent(mobile)).catch(()=>null);
+              const data=doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+              return [mobile,data];
+            })),
+            Promise.all(orders.map(async o=>{
+              const [settlement,cod]=await Promise.all([
+                firestoreRequest(env,"farmerSettlements/"+encodeURIComponent(o.id)).catch(()=>null),
+                firestoreRequest(env,"codCollections/"+encodeURIComponent(o.id)).catch(()=>null)
+              ]);
+              const decode=doc=>doc?.fields?Object.fromEntries(Object.entries(doc.fields).map(([k,v])=>[k,fromFirestore(v)])):{};
+              return [o.id,decode(settlement),decode(cod)];
+            }))
+          ]);
+          const farmers=new Map(farmerEntries),details=new Map(detailEntries.map(([id,settlement,cod])=>[id,{settlement,cod}]));
+          const rows=orders.map(o=>{
+            const farmer=farmers.get(String(o.farmerMobile))||{},detail=details.get(o.id)||{};
+            const record=detail.settlement||{},collection=detail.cod||{};
+            return {orderId:o.id,farmerMobile:o.farmerMobile,farmerName:farmer.farmName||farmer.name||"",
+              amount:Math.max(0,(Number(o.productTotal??o.total)||0)-(Number(o.platformFee)||0)),
+              deliveredAt:o.deliveredAt||null,codReceived:collection.status==="received",
+              status:record.status||"pending",paidAt:record.paidAt||null,reference:record.reference||""};
+          });
           return json({success:true,settlements:rows.sort((a,b)=>String(b.deliveredAt||"").localeCompare(String(a.deliveredAt||"")))},200,origin);
         }
         if(path==="/admin/farmer-settlement-status" && request.method==="POST"){
