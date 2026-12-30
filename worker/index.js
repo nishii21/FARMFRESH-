@@ -1419,13 +1419,22 @@ export default {
           const [records,remittances,orders]=await Promise.all([
             readCollection(env,"codCollections"),readCollection(env,"codRemittances"),readCollection(env,"orders")
           ]);
-          // Recover only missing small COD test collections (₹10 or less) from delivered orders.
-          // Keep them review_required: never assume the partner has handed cash to Admin.
+          // Recover missing small COD trial records without ever marking cash as received.
           const known=new Set(records.map(x=>String(x.orderId||x.id)));
-          for(const order of orders){
-            const method=String(order.paymentMethod||order.paymentMode||"cod").toLowerCase();
-            const amount=Number(order.total)||0;
-            if(String(order.status||"").toLowerCase()!=="delivered"||method!=="cod"||amount<=0||amount>10||known.has(String(order.id)))continue;
+          const recoveryCandidates=[...orders];
+          // Include the known legacy ₹10 trial order even if it falls outside the collection page window.
+          const legacyTrialId="2ab1ed48-66b0-4999-8816-aa62dacb20f5";
+          if(!known.has(legacyTrialId)&&!recoveryCandidates.some(x=>String(x.id)===legacyTrialId)){
+            const legacy=await readDocumentWithVersion(env,"orders",legacyTrialId).catch(()=>null);
+            if(legacy?.data)recoveryCandidates.push({...legacy.data,id:legacyTrialId,_legacyTrial:true});
+          }
+          const isCodOrder=order=>{
+            const raw=String(order.paymentMethod||order.paymentMode||order.paymentType||"").trim().toLowerCase().replace(/[ _-]+/g," ");
+            return ["cod","cash","cash on delivery","cash on delivery (cod)"].includes(raw)||Boolean(order._legacyTrial&& !raw);
+          };
+          for(const order of recoveryCandidates){
+            const amount=Number(order.total??order.grandTotal??order.productTotal??order.amount)||0;
+            if(String(order.status||"").toLowerCase()!=="delivered"||!isCodOrder(order)||amount<=0||amount>10||known.has(String(order.id)))continue;
             const deliveredAt=order.deliveredAt||order.updatedAt||order.createdAt||new Date().toISOString();
             const indiaDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(deliveredAt));
             const recovered={id:order.id,orderId:order.id,deliveryMobile:order.deliveryMobile||"",deliveryName:order.deliveryName||"",customerMobile:order.customerMobile||"",amount,paymentMethod:"cod",status:"review_required",collectionDate:indiaDate,collectedAt:deliveredAt,createdAt:deliveredAt,recoveredForReview:true};
