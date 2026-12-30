@@ -126,7 +126,7 @@ async function login(){
  const btn=$("loginBtn");btn.disabled=true;btn.textContent="Logging in…";
  try{
   await api("/admin/session");
-  localStorage.setItem("farmfreshAdminKey",adminKey); sessionStorage.setItem("farmfreshAdminKey",adminKey); if(localStorage.getItem("farmfreshAdminKey")!==adminKey) throw Error("Admin session could not be saved. Enable browser site storage and try again.");
+  if(window.FarmFreshAdminSession){await window.FarmFreshAdminSession.save(adminKey);}else{localStorage.setItem("farmfreshAdminKey",adminKey);sessionStorage.setItem("farmfreshAdminKey",adminKey);if(localStorage.getItem("farmfreshAdminKey")!==adminKey)throw Error("Admin session could not be saved. Enable browser site storage and try again.");}
   $("loginPanel").classList.add("hidden");$("sessionLoading").classList.add("hidden");$("dashboard").classList.remove("hidden");
   $("message").textContent="Login successful. Loading Admin Dashboard…";
   try{if(supportView.startsWith("support_")||document.documentElement.dataset.adminView==="support")await openSupportInbox();}catch(e){console.warn("Admin support view load:",e);}
