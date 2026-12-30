@@ -66,6 +66,11 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 #login button:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){#login,#login *{animation:none!important;transition:none!important}}
 
+
+/* FarmFresh polished withdrawal feedback toast */
+#ffWithdrawToast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,18px);z-index:2147483000;width:min(92vw,420px);padding:15px 16px;display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid #d8e8da;border-radius:17px;box-shadow:0 14px 42px #10271935;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,transform .22s ease,visibility .22s ease}
+#ffWithdrawToast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}#ffWithdrawToast .ff-toast-icon{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#e8f6eb;color:#176b3a;font-size:19px;font-weight:900}#ffWithdrawToast.error .ff-toast-icon{background:#fff0ee;color:#b42318}#ffWithdrawToast .ff-toast-copy{min-width:0}#ffWithdrawToast strong{display:block;color:#176b3a;font-size:14px;margin:1px 0 3px}#ffWithdrawToast.error strong{color:#b42318}#ffWithdrawToast span{display:block;color:#405347;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#ffWithdrawToast{transition:none}}
 </style>
 <style id="ff-role-splash-css">
 #ffRoleSplash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 40%,#28734a 0%,#164b32 52%,#09291d 100%);color:#fff;opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
@@ -214,11 +219,13 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
 <div class="foot">FarmFresh Delivery • Keep your location sharing on only during active deliveries.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="" onerror="this.onerror=function(){this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'};this.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'"></script>
+<div id="ffWithdrawToast" role="status" aria-live="polite"><div class="ff-toast-icon" id="ffWithdrawToastIcon">✓</div><div class="ff-toast-copy"><strong id="ffWithdrawToastTitle">FarmFresh</strong><span id="ffWithdrawToastText"></span></div></div>
 <script>
 const API="https://farmfresh-api.nishanthgangadhari666.workers.dev";
 let requestId="",accessToken="",sessionToken="",driver={},areaMap=null,areaMarker=null,areaCircle=null,areaRadiusHandle=null,areaPoint=null,deliveryLocationWatch=null,activeDeliveryOrderIds=[],selfieApprovedToday=false,availabilityReady=false,mapLoadAttempts=0;
 const $=id=>document.getElementById(id);
-function message(id,text){const target=$(id);if(target)target.textContent=text;}
+let ffWithdrawToastTimer=null;
+function message(id,text){const target=$(id);if(target)target.textContent=text;if(id==="withdrawMsg"){const toast=$("ffWithdrawToast");if(toast){const failed=/failed|error|invalid|not |cannot|could not|మాత్రమే|కాదు|లేదు|కాలేదు|పెద్దగా|upload చేయండి|ఎంచుకోండి/i.test(String(text));toast.classList.toggle("error",failed);$("ffWithdrawToastIcon").textContent=failed?"!":"✓";$("ffWithdrawToastTitle").textContent=failed?"దయచేసి గమనించండి":"FarmFresh Update";$("ffWithdrawToastText").textContent=String(text);toast.classList.add("show");if(ffWithdrawToastTimer)clearTimeout(ffWithdrawToastTimer);ffWithdrawToastTimer=setTimeout(()=>toast.classList.remove("show"),4200);}}}
 function renderAvailabilityStatus(isOnline){const dot=$("availabilityDot");if(!dot)return;dot.classList.toggle("online",!!isOnline);$("availabilityTitle").textContent=isOnline?"Online":"Offline";$("availabilitySubtitle").textContent=isOnline?"Green dot · మీరు orders స్వీకరించగలరు":"Grey dot · కొత్త orders assign కావు";$("onlineToggle").checked=!!isOnline;const box=$("availabilityMsg");if(box)box.textContent=isOnline?"✓ Daily Selfie Verified Successfully! మీరు Online‌లో ఉన్నారు. ఇప్పుడు New Orders Receive అవుతాయి.":(selfieApprovedToday?"Daily Selfie Verified ✓ మీరు ప్రస్తుతం Offline‌లో ఉన్నారు. Online toggle నొక్కండి.":"మీరు Offline‌లో ఉన్నారు. Online అవ్వడానికి ముందుగా Daily Selfie Verify చేయండి.");}
 async function sendOtp(){
  const mobile=$("mobile").value.trim();
