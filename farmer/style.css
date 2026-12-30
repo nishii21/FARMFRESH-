@@ -23,3 +23,5 @@
 .wrap > .card:first-child input:focus{outline:none;border-color:#279653;box-shadow:0 0 0 3px #27965320}
 .wrap > .card:first-child button:active{transform:scale(.985)}
 @media(prefers-reduced-motion:reduce){.wrap > .card:first-child,.wrap > .card:first-child *{animation:none!important;transition:none!important}}
+
+/* Deployment refresh trigger: FarmFresh Farmer login animation styles. */
