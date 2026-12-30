@@ -304,7 +304,7 @@ function showView(name){
  if(name==="not-accepted")loadNotAcceptedOrders();
  if(name==="wallet")loadWallet();
  if(name==="home"){setTimeout(()=>{if(!areaMap)initAreaMap();if(areaMap)areaMap.invalidateSize(true)},250)}
- if(name==="profile")renderDriverProfile();
+ if(name==="profile"){renderDriverProfile();window.scrollTo({top:0,left:0,behavior:"auto"});}
 }
 
 function showOrderList(which){
