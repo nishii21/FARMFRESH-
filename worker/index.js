@@ -1065,7 +1065,8 @@ export default {
           .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         const withdrawals = (await readCollectionByField(env, "deliveryWithdrawals", "mobile", mobile))
           .sort((a,b) => String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-        const earned = transactions.reduce((sum,x) => sum + (Number(x.amount)||0), 0);
+        const earnings = transactions.filter(x => ["earning","bonus"].includes(String(x.type||"").toLowerCase()));
+        const earned = earnings.reduce((sum,x) => sum + Math.max(0,Number(x.amount)||0), 0);
         const reserved = withdrawals.filter(x => ["pending","approved","paid"].includes(x.status)).reduce((sum,x) => sum + (Number(x.amount)||0), 0);
         const driverDoc = await firestoreRequest(env, "deliveryDrivers/" + encodeURIComponent(mobile)).catch(() => null);
         const bank = driverDoc?.fields?.bankDetails ? fromFirestore(driverDoc.fields.bankDetails) : null;
@@ -1073,7 +1074,7 @@ export default {
         const codPending=codCollections.filter(x=>["pending","submitted"].includes(String(x.status||"pending")));
         const codPendingAmount=codPending.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
         const remittances=(await readCollectionByField(env,"codRemittances","deliveryMobile",mobile)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-        return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions, withdrawals, bank, baseFee:25,
+        return json({ success:true, balance:Math.max(0,earned-reserved), totalEarned:earned, transactions:earnings, withdrawals, bank, baseFee:25,
           codCollections,codPending,codPendingAmount,remittances,
           offers:[{title:"Complete 5 deliveries",reward:50,description:"5 completed orders bonus"},{title:"Complete 10 deliveries",reward:120,description:"10 completed orders bonus"}] },200,origin);
       }
@@ -1550,8 +1551,12 @@ export default {
           const grouped=new Map();
           for(const tx of transactions){
             const mobile=String(tx.mobile||"");if(!mobile)continue;
+            const type=String(tx.type||"").toLowerCase();
+            // Only delivery earnings and incentive bonuses count as partner earnings.
+            if(!["earning","bonus"].includes(type))continue;
+            const amount=Math.max(0,Number(tx.amount)||0);
             const row=grouped.get(mobile)||{mobile,totalEarned:0,transactions:0};
-            row.totalEarned+=Number(tx.amount)||0;row.transactions++;grouped.set(mobile,row);
+            row.totalEarned+=amount;row.transactions++;grouped.set(mobile,row);
           }
           for(const wd of withdrawals){
             const mobile=String(wd.mobile||"");if(!mobile)continue;
