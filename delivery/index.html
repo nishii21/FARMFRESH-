@@ -152,10 +152,11 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user
  <label for="ifsc">IFSC code</label><input id="ifsc" maxlength="11" autocapitalize="characters" placeholder="ABCD0123456">
  <button onclick="saveBankDetails()">Save Bank Details</button><div id="bankMsg" class="notice">Bank details ఇంకా save చేయలేదు.</div>
  </div>
- <div class="card"><h3>Withdraw Money</h3><p class="muted">Minimum withdrawal ₹100. Cash payout ప్రస్తుతం అందుబాటులో ఉంది. Admin నిజంగా నగదు ఇచ్చిన తర్వాతే Paid చేస్తారు.</p>
- <label for="payoutMethod">Payout method</label><select id="payoutMethod"><option value="cash" selected>Cash · Available now</option><option value="bank_upi" disabled>Bank / UPI · After account verification</option></select>
+ <div class="card"><h3>Withdraw Money</h3><p class="muted">Minimum withdrawal ₹100. Cash లేదా మీ UPI QR screenshot ద్వారా payout request చేయవచ్చు. Admin payment చేసిన తర్వాతే Paid చేస్తారు.</p>
+ <label for="payoutMethod">Payout method</label><select id="payoutMethod" onchange="toggleWithdrawalQr()"><option value="cash" selected>Cash · Available now</option><option value="upi_qr">UPI QR · Scan and pay</option><option value="bank_upi" disabled>Bank account · Verification pending</option></select>
+ <div id="withdrawalQrSection" class="hidden"><label for="withdrawalQrFile">మీ GPay / PhonePe / Paytm UPI QR Screenshot</label><input id="withdrawalQrFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="prepareWithdrawalQr(this)"><button type="button" class="secondary" onclick="document.getElementById('withdrawalQrFile').click()">📷 Choose UPI QR Screenshot</button><div id="withdrawalQrPreview" class="hidden"><img id="withdrawalQrImage" alt="UPI QR preview" style="display:block;width:100%;max-height:260px;object-fit:contain;border:1px solid #dce8dd;border-radius:12px;margin-top:10px"><button type="button" class="secondary" onclick="clearWithdrawalQr()">Remove QR</button></div><p class="muted">QR మీ సొంత UPI account‌దే upload చేయండి. Admin UPI appలో payee name verify చేసి payment చేస్తారు.</p></div>
  <label for="withdrawAmount">Withdrawal amount (₹)</label><input id="withdrawAmount" type="number" min="100" step="1" placeholder="100">
- <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Cash payout ఎంచుకొని request చేయండి. Bank / UPI genuine verification setup తర్వాత enable అవుతుంది.</div>
+ <button onclick="requestWithdrawal()">Request Withdrawal</button><div id="withdrawMsg" class="notice">Cash లేదా UPI QR ఎంచుకొని request చేయండి.</div>
  </div>
  <div class="card"><h3>Transaction History</h3><div id="walletTransactions" class="muted">Loading wallet…</div></div>
  <div class="card"><h3>Withdrawal History</h3><div id="withdrawalHistory" class="muted">Loading…</div></div>
@@ -548,11 +549,21 @@ async function saveBankDetails(){
  try{const d=await walletApi("/delivery/bank",{method:"POST",body:JSON.stringify({bankName:$("bankName").value.trim(),accountName:$("accountName").value.trim(),accountNumber:$("accountNumber").value.trim(),ifsc:$("ifsc").value.trim()})});$("bankMsg").textContent=d.message; $("accountNumber").value="";await loadWallet();}
  catch(e){$("bankMsg").textContent=e.message;}
 }
+let withdrawalQrDataUrl="";
+function toggleWithdrawalQr(){const show=$("payoutMethod").value==="upi_qr";$("withdrawalQrSection").classList.toggle("hidden",!show);if(!show)clearWithdrawalQr();}
+function clearWithdrawalQr(){withdrawalQrDataUrl="";$("withdrawalQrFile").value="";$("withdrawalQrPreview").classList.add("hidden");$("withdrawalQrImage").removeAttribute("src");}
+function prepareWithdrawalQr(input){
+ const file=input.files&&input.files[0];if(!file)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)){message("withdrawMsg","JPG, PNG లేదా WEBP QR screenshot మాత్రమే upload చేయండి.");input.value="";return;}
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,700/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);withdrawalQrDataUrl=canvas.toDataURL("image/jpeg",.82);if(withdrawalQrDataUrl.length>420000){clearWithdrawalQr();message("withdrawMsg","QR image చాలా పెద్దగా ఉంది. Clear screenshot మళ్లీ upload చేయండి.");return;}$("withdrawalQrImage").src=withdrawalQrDataUrl;$("withdrawalQrPreview").classList.remove("hidden");message("withdrawMsg","UPI QR screenshot ready.");};img.onerror=()=>message("withdrawMsg","QR image open కాలేదు. మరో screenshot ఎంచుకోండి.");img.src=reader.result;};reader.readAsDataURL(file);
+}
 async function requestWithdrawal(){
  const amount=Number($("withdrawAmount").value),payoutMethod=$("payoutMethod").value;if(!Number.isFinite(amount)||amount<100)return message("withdrawMsg","Minimum withdrawal ₹100.");
- if(payoutMethod!=="cash")return message("withdrawMsg","Bank / UPI payout genuine account verification పూర్తయ్యాక enable అవుతుంది. ప్రస్తుతం Cash ఎంచుకోండి.");
- if(!confirm("₹"+amount+" Cash withdrawal request submit చేయాలా?"))return;
- try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount,payoutMethod})});message("withdrawMsg",d.message);$("withdrawAmount").value="";await loadWallet();}
+ if(payoutMethod==="bank_upi")return message("withdrawMsg","Bank account verification పూర్తయ్యాక మాత్రమే enable అవుతుంది.");
+ if(payoutMethod==="upi_qr"&&!withdrawalQrDataUrl)return message("withdrawMsg","ముందుగా మీ UPI QR screenshot upload చేయండి.");
+ const methodName=payoutMethod==="upi_qr"?"UPI QR":"Cash";
+ if(!confirm("₹"+amount+" "+methodName+" withdrawal request submit చేయాలా?"))return;
+ try{const d=await walletApi("/delivery/withdraw",{method:"POST",body:JSON.stringify({amount,payoutMethod,...(payoutMethod==="upi_qr"?{upiQrDataUrl:withdrawalQrDataUrl}:{})})});message("withdrawMsg",d.message);$("withdrawAmount").value="";clearWithdrawalQr();$("payoutMethod").value="cash";toggleWithdrawalQr();await loadWallet();}
  catch(e){message("withdrawMsg",e.message);}
 }
 
