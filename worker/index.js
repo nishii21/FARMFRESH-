@@ -82,8 +82,8 @@ function fromFirestore(value) {
 // Do not silently convert these failures into "product unavailable" responses.
 export function classifyWorkerError(error) {
   const message = String(error?.message || error || "Request failed");
-  const quota = /RESOURCE_EXHAUSTED|quota(?:\\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
-  const unavailable = /Firestore HTTP 5\\d\\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+  const quota = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+  const unavailable = /Firestore HTTP 5\d\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
   return {
     category: quota ? "quota" : unavailable ? "upstream_unavailable" : "other",
     status: quota ? 429 : unavailable ? 503 : 400,
@@ -1553,7 +1553,7 @@ export default {
         if (path === "/admin/verification-photo" && request.method === "GET") {
           const key=String(url.searchParams.get("key")||"");
           const parts=key.split("/");
-          if(parts.length!==4||parts[0]!=="delivery-verification"||!/^\\d{8,15}$/.test(parts[1])||parts[2].includes(".."))return json({success:false,error:"Photo not found."},404,origin);
+          if(parts.length!==4||parts[0]!=="delivery-verification"||!/^\d{8,15}$/.test(parts[1])||parts[2].includes(".."))return json({success:false,error:"Photo not found."},404,origin);
           const record=await firestoreRequest(env,"deliveryVerifications/"+encodeURIComponent(parts[1]+"__"+parts[2])).catch(()=>null);
           if(!record?.fields)return json({success:false,error:"Photo not found."},404,origin);
           const values=Object.fromEntries(Object.entries(record.fields).map(([k,v])=>[k,fromFirestore(v)]));
