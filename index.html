@@ -740,6 +740,44 @@ const farmFreshCartStorageKey=()=> "farmfreshCart_"+String(currentUser?.mobile||
 function saveFarmFreshCart(){try{localStorage.setItem(farmFreshCartStorageKey(),JSON.stringify(cart));}catch(e){console.warn("Cart could not be saved:",e);}}
 function restoreFarmFreshCart(){try{const key=farmFreshCartStorageKey();let saved=JSON.parse(localStorage.getItem(key)||"null");if(!Array.isArray(saved)&&currentUser?.mobile){saved=JSON.parse(localStorage.getItem("farmfreshCart_guest")||"[]");if(Array.isArray(saved)&&saved.length){localStorage.setItem(key,JSON.stringify(saved));localStorage.removeItem("farmfreshCart_guest");}}cart=Array.isArray(saved)?saved.filter(p=>p&&p.id&&Number(p.count)>0).map(p=>({...p,count:Math.max(1,Math.floor(Number(p.count)||1))})):[];}catch(e){cart=[];console.warn("Saved cart could not be restored:",e);}}
 const $=id=>document.getElementById(id);
+let farmFreshStoreOffline=false;
+let farmFreshStoreRecoveryTimer=null;
+function isFarmFreshStoreOfflineFailure(error){
+ const payload=error?.payload||{};
+ const status=Number(error?.status||payload.status||0);
+ const message=String(error?.message||payload.error||"");
+ return payload.storeOffline===true||payload.code==="STORE_OFFLINE"||status===429||
+  /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|Firestore HTTP 429|Store is Offline/i.test(message);
+}
+function setFarmFreshStoreOffline(){
+ farmFreshStoreOffline=true;
+ let banner=$("farmFreshStoreStatus");
+ if(!banner){
+  banner=document.createElement("div");
+  banner.id="farmFreshStoreStatus";
+  banner.setAttribute("role","alert");
+  banner.setAttribute("aria-live","assertive");
+  banner.style.cssText="display:block;margin:9px auto;max-width:980px;padding:12px 15px;border:1px solid #e2a7a7;border-radius:12px;background:#fff0f0;color:#9b1c1c;font-weight:800;text-align:center;box-shadow:0 2px 9px #8b1b1b12";
+  const notice=$("appNotice");
+  if(notice&&notice.parentNode)notice.parentNode.insertBefore(banner,notice.nextSibling);
+  else document.body.insertBefore(banner,document.body.firstChild);
+ }
+ banner.textContent="Store is Offline · Orders are temporarily unavailable. Your cart is saved. FarmFresh will reconnect automatically.";
+ banner.style.display="block";
+ if(!farmFreshStoreRecoveryTimer){
+  farmFreshStoreRecoveryTimer=window.setInterval(()=>{
+   if(!farmFreshStoreOffline){window.clearInterval(farmFreshStoreRecoveryTimer);farmFreshStoreRecoveryTimer=null;return;}
+   if(!farmFreshProductsRequest)void loadProducts();
+  },30000);
+ }
+}
+function setFarmFreshStoreOnline(){
+ if(!farmFreshStoreOffline)return;
+ farmFreshStoreOffline=false;
+ const banner=$("farmFreshStoreStatus");
+ if(banner)banner.style.display="none";
+ if(farmFreshStoreRecoveryTimer){window.clearInterval(farmFreshStoreRecoveryTimer);farmFreshStoreRecoveryTimer=null;}
+}
 function notify(text,isError=false){const login=$("loginScreen");if(login&&login.style.display!=="none"){$("loginMessage").textContent=text;return}const n=$("appNotice");if(!n)return;n.textContent=text;n.classList.toggle("error",!!isError);n.style.display="block";window.clearTimeout(window.farmFreshNoticeTimer);window.farmFreshNoticeTimer=window.setTimeout(()=>{n.style.display="none"},5000)}
 let homeCategoryFilter="";
 function scrollHomeCategories(direction){const strip=$("homeCategoryStrip");if(strip)strip.scrollBy({left:direction*190,behavior:"smooth"});}
@@ -986,7 +1024,7 @@ function changeCartQty(id,change,button){const item=cart.find(p=>String(p.id)===
 function removeCart(id,button){const item=cart.find(p=>String(p.id)===String(id));if(item&&button)animateCartItemMotion(item,button,"out");cart=cart.filter(p=>String(p.id)!==String(id));showCart();renderProducts()}
 async function dbReady(){if(window.farmFreshDB&&window.farmFreshFirestore)return true;return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve(!!window.farmFreshDB)}};window.addEventListener("farmfresh-firebase-ready",finish,{once:true});setTimeout(finish,5000)})}
 let farmFreshProductsRequest=null;
-async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;try{if(!products.length){const saved=JSON.parse(localStorage.getItem("farmFreshProductsCache_v1")||"[]");if(Array.isArray(saved)&&saved.length){products=saved;renderProducts();}}}catch(e){console.warn("Saved products cache could not load:",e)}farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products",{cache:"no-store"});const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||"Products could not load");const remote=Array.isArray(data.products)?data.products:[];products=remote;try{localStorage.setItem("farmFreshProductsCache_v1",JSON.stringify(remote));}catch(e){console.warn("Products cache could not save:",e)}renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
+async function loadProducts(){if(farmFreshProductsRequest)return farmFreshProductsRequest;try{if(!products.length){const saved=JSON.parse(localStorage.getItem("farmFreshProductsCache_v1")||"[]");if(Array.isArray(saved)&&saved.length){products=saved;renderProducts();}}}catch(e){console.warn("Saved products cache could not load:",e)}farmFreshProductsRequest=(async()=>{try{const res=await fetch(WORKER_URL+"/products",{cache:"no-store"});const data=await res.json().catch(()=>({}));if(!res.ok||!data.success){const failure=new Error(data.error||"Products could not load");failure.status=res.status;failure.payload=data;throw failure;}const remote=Array.isArray(data.products)?data.products:[];products=remote;try{localStorage.setItem("farmFreshProductsCache_v1",JSON.stringify(remote));}catch(e){console.warn("Products cache could not save:",e)}setFarmFreshStoreOnline();renderProducts()}catch(e){console.warn("Could not load FarmFresh API products:",e);if(isFarmFreshStoreOfflineFailure(e))setFarmFreshStoreOffline();renderProducts()}finally{farmFreshProductsRequest=null}})();return farmFreshProductsRequest}
 let selectedProductPhoto="";
 async function previewProductPhoto(input){
  const file=input.files&&input.files[0],preview=$("productPhotoPreview");
@@ -1108,6 +1146,7 @@ async function updateSellerOrderStatus(safeId){
 async function placeOrder(){
  const message=$("orderMessage");
  const showOrderMessage=(text,isError=false)=>{message.textContent=text;message.style.color=isError?"#b42318":"#176b3a";};
+ if(farmFreshStoreOffline)return showOrderMessage("Store is Offline. Your cart is saved. Please try again when FarmFresh is online.",true);
  if(!cart.length)return showOrderMessage("Your cart is empty.",true);
  const address=$("checkoutAddress").value.trim();
  if(!address)return showOrderMessage("Please enter your delivery address.",true);
@@ -1130,8 +1169,9 @@ async function placeOrder(){
  showOrderMessage("Placing your order...");
  try{
   const res=await fetch(WORKER_URL+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionToken:window.farmFreshCustomerSessionToken,order})});
-  const result=await res.json();
-  if(!res.ok||!result.success)throw Error(result.error||"Order could not be saved.");
+  const result=await res.json().catch(()=>({}));
+  if(!res.ok||!result.success){const failure=new Error(result.error||"Order could not be saved.");failure.status=res.status;failure.payload=result;throw failure;}
+  setFarmFreshStoreOnline();
   const placedOrder={...order,id:result.id,customerMobile:currentUser.mobile,createdAt:new Date().toISOString(),status:result.status||"accepted",sellerStatus:result.sellerStatus||"accepted",acceptedAt:result.acceptedAt||new Date().toISOString(),storeLocation:result.storeLocation||null};
   // A newly placed order is eligible for its own tracking popup, even if an older order was dismissed.
   try{const dismissedKey="farmfreshHomeTrackingDismissedOrders_"+String(currentUser.mobile);let dismissed=JSON.parse(localStorage.getItem(dismissedKey)||"[]");if(!Array.isArray(dismissed))dismissed=[];localStorage.setItem(dismissedKey,JSON.stringify(dismissed.filter(id=>String(id)!==String(placedOrder.id)).slice(-200)));}catch(e){console.warn("Could not reset new-order tracking dismissal:",e);}
@@ -1155,9 +1195,14 @@ async function placeOrder(){
   openFarmFreshHomeTracking(latestHomeOrders.some(o=>String(o?.id||"")===String(placedOrder.id))?latestHomeOrders:[placedOrder,...latestHomeOrders]);
   notify("🎉 Order placed successfully! Live tracking is available on Home.");
  }catch(e){
-  await loadProducts();
   console.error("Place order failed:",e);
-  showOrderMessage("Order save failed: "+e.message,true);
+  if(isFarmFreshStoreOfflineFailure(e)){
+   setFarmFreshStoreOffline();
+   showOrderMessage("Store is Offline. Your cart is saved. Please try again when FarmFresh is online.",true);
+  }else{
+   await loadProducts();
+   showOrderMessage("Order save failed: "+e.message,true);
+  }
  }
 }
 
@@ -1369,9 +1414,9 @@ async function loadOrders(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),15000);
     let res,data;
-    try{res=await fetch(WORKER_URL+"/orders",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/json"},signal:controller.signal});data=await res.json();}
+    try{res=await fetch(WORKER_URL+"/orders",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/json"},signal:controller.signal});data=await res.json().catch(()=>({}));}
     finally{clearTimeout(timeout);}
-    if(!res.ok||!data.success)throw Error(data.error||("Orders request failed ("+res.status+")."));
+    if(!res.ok||!data.success){const failure=new Error(data.error||("Orders request failed ("+res.status+")."));failure.status=res.status;failure.payload=data;throw failure;}
     const orders=Array.isArray(data.orders)?data.orders:[];
     if(!orders.length&&cached.length&&attempt<2){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));continue;}
     if(orders.length){
@@ -1386,7 +1431,7 @@ async function loadOrders(){
     else if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
-   }catch(e){lastError=e;if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
+   }catch(e){lastError=e;if(isFarmFreshStoreOfflineFailure(e)){setFarmFreshStoreOffline();break;}if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
   }
   if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
   else $("orderList").textContent="Orders unavailable: "+(lastError?.message||"Please check internet and retry.");

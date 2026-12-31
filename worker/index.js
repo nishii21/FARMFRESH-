@@ -25,7 +25,7 @@ function isAllowedOrigin(origin) {
   }
 }
 
-function json(data, status = 200, origin = "") {
+function json(data, status = 200, origin = "", extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -35,7 +35,8 @@ function json(data, status = 200, origin = "") {
       "Access-Control-Allow-Origin": origin,
       "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Vary": "Origin"
+      "Vary": "Origin",
+      ...extraHeaders
     }
   });
 }
@@ -75,6 +76,22 @@ function fromFirestore(value) {
   );
   if ("timestampValue" in value) return value.timestampValue;
   return null;
+}
+
+// Quota exhaustion and temporary Firestore outages must fail closed for ordering.
+// Do not silently convert these failures into "product unavailable" responses.
+export function classifyWorkerError(error) {
+  const message = String(error?.message || error || "Request failed");
+  const quota = /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|rate.?limit|Firestore HTTP 429/i.test(message);
+  const unavailable = /Firestore HTTP 5\d\d|fetch failed|failed to fetch|network(?: connection)? (?:error|failed|lost)|connection reset|timed? out|timeout|temporarily unavailable|upstream/i.test(message);
+  return {
+    category: quota ? "quota" : unavailable ? "upstream_unavailable" : "other",
+    status: quota ? 429 : unavailable ? 503 : 400,
+    retryAfter: quota ? "30" : unavailable ? "10" : null
+  };
+}
+function isStoreUnavailableError(error) {
+  return ["quota", "upstream_unavailable"].includes(classifyWorkerError(error).category);
 }
 
 async function googleAccessToken(env) {
@@ -1670,7 +1687,7 @@ export default {
             const farmerMobile=productDoc.fields?.farmerMobile?.stringValue||"";
             if(farmerMobile){
               orderData.farmerMobile=farmerMobile;
-              const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(()=>null);
+              const farmerDoc=await firestoreRequest(env,"farmers/"+encodeURIComponent(farmerMobile)).catch(error=>{if(isStoreUnavailableError(error))throw error;return null;});
               if(farmerDoc?.fields){
                 const farmerData=Object.fromEntries(Object.entries(farmerDoc.fields).map(([k,v])=>[k,fromFirestore(v)]));
                 orderData.shopName=farmerData.farmName||farmerData.name||"FarmFresh Shop";
@@ -1678,7 +1695,7 @@ export default {
                 if(farmerData.storeLocation)orderData.storeLocation={...farmerData.storeLocation,storeName:orderData.shopName,address:orderData.shopAddress};
               }
             }
-          }catch(e){console.warn("Could not attach seller store location:",e.message);}
+          }catch(e){if(isStoreUnavailableError(e))throw e;console.warn("Could not attach seller store location:",e.message);}
         }
         // Validate and deduct stock before accepting an order.
         const requestedItems=Array.isArray(orderData.items)?orderData.items:[];
@@ -1687,7 +1704,7 @@ export default {
           if (!item.productId) continue;
           let doc;
           try { doc=await firestoreRequest(env,"products/"+encodeURIComponent(item.productId)); }
-          catch { return json({success:false,error:"This product is not available in the farmer's live product list. Please refresh the Shop and add an available product."},409,origin); }
+          catch (error) { if(isStoreUnavailableError(error))throw error; return json({success:false,error:"This product is not available in the farmer's live product list. Please refresh the Shop and add an available product."},409,origin); }
           if(!doc?.fields) return json({success:false,error:"This product is no longer available. Please refresh the Shop and choose another product."},409,origin);
           const product=Object.fromEntries(Object.entries(doc.fields||{}).map(([k,v])=>[k,fromFirestore(v)]));
           const available=Number(product.stockQuantity ?? product.availableStock);
@@ -1790,7 +1807,17 @@ export default {
         message: error?.message || String(error),
         stack: error?.stack || ""
       });
-      return json({ success: false, error: error.message || "Request failed" }, 400, origin);
+      const failure = classifyWorkerError(error);
+      const storeOffline = failure.category === "quota" || failure.category === "upstream_unavailable";
+      return json({
+        success: false,
+        error: storeOffline
+          ? "Store is Offline. Orders are temporarily unavailable. Please try again when service is restored."
+          : (error.message || "Request failed"),
+        code: storeOffline ? "STORE_OFFLINE" : "REQUEST_FAILED",
+        storeOffline,
+        reason: failure.category
+      }, failure.status, origin, failure.retryAfter ? { "Retry-After": failure.retryAfter } : {});
     }
   }
 };
