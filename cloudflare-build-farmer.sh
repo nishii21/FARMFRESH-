@@ -44,3 +44,5 @@ JSON
 find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|app.js?v=[^"]*|app.js?v=farmer-auto-orders-20261216|g' {} +
 # Add the in-app new-order alert to every Farmer screen.
 find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|</body>|<script src="live-order-alert.js?v=2"></script></body>|' {} +
+# Add quota-aware Store Offline card to every Farmer app screen.
+find dist -maxdepth 1 -type f -name '*.html' -exec sed -i 's|</body>|<script src="store-offline.js?v=20261231"></script></body>|' {} +
