@@ -747,7 +747,7 @@ function isFarmFreshStoreOfflineFailure(error){
  const status=Number(error?.status||payload.status||0);
  const message=String(error?.message||payload.error||"");
  return payload.storeOffline===true||payload.code==="STORE_OFFLINE"||status===429||
-  /RESOURCE_EXHAUSTED|quota(?:\\s+|_)?exceeded|Firestore HTTP 429|Store is Offline/i.test(message);
+  /RESOURCE_EXHAUSTED|quota(?:\s+|_)?exceeded|Firestore HTTP 429|Store is Offline/i.test(message);
 }
 function setFarmFreshStoreOffline(){
  farmFreshStoreOffline=true;
@@ -1414,9 +1414,9 @@ async function loadOrders(){
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),15000);
     let res,data;
-    try{res=await fetch(WORKER_URL+"/orders",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/json"},signal:controller.signal});data=await res.json();}
+    try{res=await fetch(WORKER_URL+"/orders",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+token,"Accept":"application/json"},signal:controller.signal});data=await res.json().catch(()=>({}));}
     finally{clearTimeout(timeout);}
-    if(!res.ok||!data.success)throw Error(data.error||("Orders request failed ("+res.status+")."));
+    if(!res.ok||!data.success){const failure=new Error(data.error||("Orders request failed ("+res.status+")."));failure.status=res.status;failure.payload=data;throw failure;}
     const orders=Array.isArray(data.orders)?data.orders:[];
     if(!orders.length&&cached.length&&attempt<2){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));continue;}
     if(orders.length){
@@ -1431,7 +1431,7 @@ async function loadOrders(){
     else if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Saved orders shown. Server sync is temporarily delayed; retrying shortly."; $("orderList").appendChild(note);}
     else renderFarmFreshOrders([]);
     return;
-   }catch(e){lastError=e;if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
+   }catch(e){lastError=e;if(isFarmFreshStoreOfflineFailure(e)){setFarmFreshStoreOffline();break;}if(e.name==="AbortError"||!navigator.onLine){} if(attempt<2)await new Promise(resolve=>setTimeout(resolve,900*(attempt+1)));}
   }
   if(cached.length){renderFarmFreshOrders(cached);if(document.getElementById("page-home")?.classList.contains("active"))openFarmFreshHomeTracking(cached);const note=document.createElement("p");note.className="muted small";note.textContent="Showing saved orders. Live status could not refresh: "+(lastError?.message||"connection error");$("orderList").appendChild(note);}
   else $("orderList").textContent="Orders unavailable: "+(lastError?.message||"Please check internet and retry.");
